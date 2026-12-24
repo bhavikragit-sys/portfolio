@@ -83,6 +83,7 @@ export function SequencerMode() {
   const [bpmIdx, setBpmIdx] = useState(1);
   const [playhead, setPlayhead] = useState(-1);
 
+  const gridRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const patternRef = useRef(pattern);
   const playingRef = useRef(playing);
@@ -103,9 +104,34 @@ export function SequencerMode() {
   useEffect(() => {
     let accumMs = 0;
     let step = -1;
+    let visible = true;
+
+    const el = gridRef.current;
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? true;
+        // Pause sequencer playback cleanly when scrolled off screen
+        if (!visible && playingRef.current) {
+          playingRef.current = false;
+          setPlaying(false);
+          setPlayhead(-1);
+        }
+      },
+      { threshold: 0.01 }
+    );
+    if (el) io.observe(el);
+
+    const onVisibilityChange = () => {
+      if (document.hidden && playingRef.current) {
+        playingRef.current = false;
+        setPlaying(false);
+        setPlayhead(-1);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const unsubscribe = subscribeToMasterTicker((_t, deltaMs) => {
-      if (!playingRef.current) return;
+      if (!playingRef.current || !visible || document.hidden) return;
       const stepMs = (60_000 / bpmRef.current) / 2; // eighth notes
       accumMs += Math.min(deltaMs, 60);
       if (accumMs >= stepMs) {
@@ -126,28 +152,36 @@ export function SequencerMode() {
     });
 
     return () => {
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       unsubscribe();
       void audioRef.current?.close();
       audioRef.current = null;
     };
   }, []);
 
-  const togglePlay = async () => {
+  const togglePlay = () => {
     if (!playing) {
-      if (!audioRef.current) {
-        const AudioCtx =
-          window.AudioContext ||
-          (window as Window & { webkitAudioContext?: typeof AudioContext })
-            .webkitAudioContext;
-        if (AudioCtx) {
-          audioRef.current = new AudioCtx();
+      try {
+        if (!audioRef.current) {
+          const AudioCtx =
+            window.AudioContext ||
+            (window as Window & { webkitAudioContext?: typeof AudioContext })
+              .webkitAudioContext;
+          if (AudioCtx) {
+            audioRef.current = new AudioCtx();
+          }
         }
+        if (audioRef.current?.state === 'suspended') {
+          void audioRef.current.resume().catch(() => undefined);
+        }
+      } catch {
+        // Keep visual playhead working even when audio output is blocked
       }
-      if (audioRef.current?.state === 'suspended') {
-        await audioRef.current.resume();
-      }
+      playingRef.current = true;
       setPlaying(true);
     } else {
+      playingRef.current = false;
       setPlaying(false);
       setPlayhead(-1);
     }
@@ -165,6 +199,7 @@ export function SequencerMode() {
     <>
       <div className={styles.screen}>
         <div
+          ref={gridRef}
           className={styles.seqGrid}
           role="grid"
           aria-label="8-step 4-channel pixel beat sequencer"
@@ -203,7 +238,7 @@ export function SequencerMode() {
         <button
           type="button"
           className={`${styles.miniBtn} ${playing ? styles.miniBtnHot : ''}`}
-          onClick={() => void togglePlay()}
+          onClick={togglePlay}
         >
           {playing ? 'STOP' : 'PLAY'}
         </button>

@@ -6,6 +6,7 @@ import {
 } from 'next/font/google';
 import { SITE, getSiteUrl } from '@/data/site';
 import { PortfolioUiProvider } from '@/components/interactive/ResumeContext';
+import { CompanionProvider } from '@/components/interactive/CompanionContext';
 import { Loader } from '@/components/layout/Loader';
 import { SmoothScroll } from '@/components/layout/SmoothScroll';
 import { ProjectModal } from '@/components/interactive/ProjectModal';
@@ -86,13 +87,15 @@ export default function RootLayout({
         </a>
         <JsonLd />
         <PortfolioUiProvider>
-          <ScrollSceneMount />
-          <GridCursor />
-          <Loader />
-          <SmoothScroll />
-          {children}
-          <ProjectModal />
-          <CommandPalette />
+          <CompanionProvider>
+            <ScrollSceneMount />
+            <GridCursor />
+            <Loader />
+            <SmoothScroll />
+            {children}
+            <ProjectModal />
+            <CommandPalette />
+          </CompanionProvider>
         </PortfolioUiProvider>
       </body>
     </html>

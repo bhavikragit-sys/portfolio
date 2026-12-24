@@ -5,13 +5,12 @@
   display: flex;
   gap: 28px;
   align-items: center;
-  padding: 22px 44px;
-  margin: 0 -44px;
-  max-width: none !important;
+  width: 100%;
+  padding: 20px 44px;
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 40;
-  background: rgba(8, 8, 8, 0.78);
+  background: rgba(8, 8, 8, 0.84);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   font: 11px/1.4 t.$font-mono;
@@ -20,7 +19,6 @@
   @include m.tablet {
     gap: 16px;
     padding: 14px 32px;
-    margin: 0 -32px;
     background: rgba(8, 8, 8, 0.94);
     border-bottom-color: rgba(255, 255, 255, 0.14);
   }
@@ -28,7 +26,6 @@
   @include m.phone {
     gap: 12px;
     padding: 8px 20px;
-    margin: 0 -20px;
     min-height: 52px;
     background: rgba(8, 8, 8, 0.95);
     border-bottom-color: rgba(255, 255, 255, 0.14);

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import type { ProjectEntry } from '@/data/projects';
 import { usePortfolioUi } from './ResumeContext';
+import { useCompanion } from './CompanionContext';
 import styles from './ProjectCard.module.scss';
 
 interface ProjectCardProps {
@@ -12,13 +13,36 @@ interface ProjectCardProps {
 
 export function ProjectCard({ project, indexLabel }: ProjectCardProps) {
   const { openProject } = usePortfolioUi();
+  const { emit } = useCompanion();
+
+  const handleOpen = () => {
+    emit({
+      type: 'project',
+      action: 'open',
+      title: project.title,
+      status: project.status,
+      firstTech: project.tech[0],
+    });
+    openProject(project.slug);
+  };
+
+  const handleHover = () => {
+    emit({
+      type: 'project',
+      action: 'hover',
+      title: project.title,
+      status: project.status,
+      firstTech: project.tech[0],
+    });
+  };
 
   if (project.status === 'planned') {
     return (
       <button
         type="button"
         className={styles.plannedCard}
-        onClick={() => openProject(project.slug)}
+        onClick={handleOpen}
+        onMouseEnter={handleHover}
         data-proj-reveal
       >
         <span className={styles.plannedMeta}>
@@ -42,11 +66,12 @@ export function ProjectCard({ project, indexLabel }: ProjectCardProps) {
       role="button"
       tabIndex={0}
       aria-label={`Open ${project.title} project details`}
-      onClick={() => openProject(project.slug)}
+      onClick={handleOpen}
+      onMouseEnter={handleHover}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openProject(project.slug);
+          handleOpen();
         }
       }}
       data-proj-reveal

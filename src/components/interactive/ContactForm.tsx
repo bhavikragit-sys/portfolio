@@ -7,6 +7,7 @@ import { SITE } from '@/data/site';
 import { CONTACT_LIMITS } from '@/lib/validation/contact';
 import { MOTION_EASE } from '@/lib/motion/tokens';
 import { usePortfolioUi } from './ResumeContext';
+import { useCompanion } from './CompanionContext';
 import styles from './ContactForm.module.scss';
 
 const INITIAL_STATE: ContactActionState = {
@@ -83,6 +84,7 @@ export function ContactForm() {
     INITIAL_STATE
   );
   const { markPlaneSent } = usePortfolioUi();
+  const { emit } = useCompanion();
   const prefersReducedMotion = useReducedMotion();
 
   const [name, setName] = useState('');
@@ -354,7 +356,10 @@ export function ContactForm() {
                     type="button"
                     aria-pressed={active}
                     className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-                    onClick={() => setTopic(chip)}
+                    onClick={() => {
+                      setTopic(chip);
+                      emit({ type: 'topic', topic: chip });
+                    }}
                   >
                     {chip}
                   </button>

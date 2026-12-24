@@ -141,24 +141,10 @@ textarea {
   border: 0;
 }
 
-// Desktop (>= 1100px) fixed left rail hairline drawn on the exact 264px grid line
+// Single seamless full-width page shell on the continuous 22px drafting grid
 .page-shell {
   position: relative;
   min-height: 100vh;
-
-  @include m.desktop {
-    &::after {
-      content: '';
-      position: fixed;
-      top: 0;
-      bottom: 0;
-      left: t.$side-width;
-      width: 1px;
-      background: #ffffff16;
-      pointer-events: none;
-      z-index: 10;
-    }
-  }
 }
 
 .layout-main {
@@ -166,9 +152,14 @@ textarea {
   overflow-x: clip;
 
   > section,
-  > header,
   > footer {
     max-width: t.$content-max;
+    margin-inline: auto;
+  }
+
+  // Wider centered frame for the 3-column desktop Hero (companion | intro | 3D shape)
+  > #home {
+    max-width: 1240px;
   }
 
   @include m.tablet {
@@ -176,7 +167,6 @@ textarea {
   }
 
   @include m.desktop {
-    margin-left: t.$side-width;
     padding: 0 44px; // Exact 2 * 22px grid multiple
   }
 }

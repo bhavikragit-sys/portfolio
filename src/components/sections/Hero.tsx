@@ -11,6 +11,7 @@ import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import { ensureGsapPlugins, gsap, useGSAP } from '@/lib/motion/gsap';
 import { revealHeadingText } from '@/lib/motion/anime';
 import { useIdleMount } from '@/lib/motion/idle';
+import { useIsDesktop } from '@/lib/motion/useIsDesktop';
 import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
 import styles from './Hero.module.scss';
 
@@ -29,7 +30,7 @@ const PortraitCanvas = dynamic(
           width={452}
           height={532}
           loading="eager"
-          sizes="(max-width: 767px) 96px, (max-width: 1099px) 124px, 232px"
+          sizes="(max-width: 767px) 96px, (max-width: 1099px) 124px, 216px"
           style={{
             width: '100%',
             height: 'auto',
@@ -39,6 +40,29 @@ const PortraitCanvas = dynamic(
           }}
         />
       </div>
+    ),
+  }
+);
+
+const DotMatrixConsole = dynamic(
+  () =>
+    import('@/components/interactive/DotMatrixConsole').then(
+      (mod) => mod.DotMatrixConsole
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        style={{
+          width: '100%',
+          maxWidth: '226px',
+          height: '188px',
+          background: '#0b0b0b',
+          border: '1px solid rgba(255,255,255,0.14)',
+          borderRadius: '6px',
+        }}
+      />
     ),
   }
 );
@@ -81,6 +105,7 @@ export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { loaderDone, markHeroReady } = usePortfolioUi();
+  const isDesktop = useIsDesktop();
   const mountOrb = useIdleMount(1200);
   const mountPortrait = useIdleMount(900);
 
@@ -105,7 +130,7 @@ export function Hero() {
         });
 
         gsap.to('[data-hero-parallax="intro"]', {
-          y: -48,
+          y: -36,
           ease: 'none',
           scrollTrigger: {
             trigger: sectionRef.current,
@@ -116,7 +141,7 @@ export function Hero() {
         });
 
         gsap.to('[data-hero-parallax="stamp"]', {
-          y: -76,
+          y: -64,
           rotation: 95,
           ease: 'none',
           scrollTrigger: {
@@ -155,66 +180,102 @@ export function Hero() {
 
   return (
     <section id="home" className={styles.home} ref={sectionRef}>
+      {/* Left column (desktop): Desk companion + speech bubble + games;
+          Mobile/tablet: compact portrait beside greeting */}
       <div className={styles.leftCol}>
         <div className={styles.identityRow}>
-          <div className={styles.portraitSlot}>
-            {mountPortrait ? (
-              <PortraitCanvas className={styles.face} />
-            ) : (
-              <div style={{ width: '100%', aspectRatio: '452 / 532' }}>
-                <Image
-                  src="/portrait.webp"
-                  alt="Portrait of Bhavik"
-                  width={452}
-                  height={532}
-                  loading="eager"
-                  sizes="(max-width: 767px) 96px, (max-width: 1099px) 124px, 232px"
-                  style={{
-                    width: '100%',
-                    height: 'auto',
-                    display: 'block',
-                    opacity: 0.78,
-                    filter: 'grayscale(1) contrast(1.1)',
-                  }}
-                />
-              </div>
-            )}
+          <div className={styles.companionWrap}>
+            <div className={styles.portraitSlot}>
+              {mountPortrait ? (
+                <PortraitCanvas className={styles.face} />
+              ) : (
+                <div style={{ width: '100%', aspectRatio: '452 / 532' }}>
+                  <Image
+                    src="/portrait.webp"
+                    alt="Portrait of Bhavik"
+                    width={452}
+                    height={532}
+                    loading="eager"
+                    sizes="(max-width: 767px) 96px, (max-width: 1099px) 124px, 216px"
+                    style={{
+                      width: '100%',
+                      height: 'auto',
+                      display: 'block',
+                      opacity: 0.78,
+                      filter: 'grayscale(1) contrast(1.1)',
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+            <span className={styles.desktopHint} aria-hidden="true">
+              move across me
+            </span>
           </div>
-          <span className={styles.desktopHint} aria-hidden="true">
-            move across me
-          </span>
 
-          <h1 ref={headingRef} className={styles.greeting} data-hero-parallax="intro">
-            {SITE.hero.greeting}
-          </h1>
+          {!isDesktop && (
+            <h1 ref={headingRef} className={styles.greeting}>
+              {SITE.hero.greeting}
+            </h1>
+          )}
         </div>
 
-        <div className={styles.introCopy} data-hero-parallax="intro">
-          {SITE.hero.paragraphs.map((text) => (
-            <p key={text} data-hero-reveal>
-              {text}
-            </p>
-          ))}
-        </div>
+        {/* Desktop speech bubble sits right under the companion portrait */}
+        {isDesktop && (
+          <div className={styles.desktopCompanionStack}>
+            <StatusPill />
+            <div className={styles.consoleSlot}>
+              <DotMatrixConsole />
+            </div>
+          </div>
+        )}
 
-        <div className={styles.ctaRow}>
-          <a href="#projects" className={styles.primaryBtn}>
-            Projects
-          </a>
-          <a
-            href={SITE.resumeUrl}
-            download={SITE.resumeFileName}
-            className={styles.secondaryBtn}
-          >
-            Resume
-          </a>
-        </div>
+        {/* Mobile/tablet intro copy + CTAs + pill remain directly in reading order */}
+        {!isDesktop && (
+          <>
+            <div className={styles.introCopy}>
+              {SITE.hero.paragraphs.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+            </div>
 
-        <div className={styles.pillSlot}>
-          <StatusPill />
-        </div>
+            <div className={styles.ctaRow}>
+              <a href="#projects" className={styles.primaryBtn}>
+                Projects
+              </a>
+              <a
+                href={SITE.resumeUrl}
+                download={SITE.resumeFileName}
+                className={styles.secondaryBtn}
+              >
+                Resume
+              </a>
+            </div>
+
+            <div className={styles.pillSlot}>
+              <StatusPill />
+            </div>
+          </>
+        )}
       </div>
 
+      {/* Middle column (desktop only): Intro */}
+      {isDesktop && (
+        <div className={styles.introCol} data-hero-parallax="intro">
+          <h1 ref={headingRef} className={styles.desktopGreeting} data-hero-reveal>
+            {SITE.hero.greeting}
+          </h1>
+          <div className={styles.introCopy}>
+            {SITE.hero.paragraphs.map((text) => (
+              <p key={text} data-hero-reveal>
+                {text}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Right column: 3D orb stage */}
       <div className={styles.stage} data-hero-reveal>
         <div className={styles.orbitRing} aria-hidden="true" />
         <span className={`${styles.corner} ${styles.tl}`} aria-hidden="true" />

@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useIsDesktop } from '@/lib/motion/useIsDesktop';
 import styles from './TakeABreak.module.scss';
 
 const DotMatrixConsole = dynamic(
@@ -25,26 +26,15 @@ const DotMatrixConsole = dynamic(
 );
 
 /**
- * Single DOM console slot:
- * - On desktop (>= 1100px): automatically visible at the bottom of the fixed 264px left rail
- * - On phone/tablet (< 1100px): compact "Take a break" card below About; loads ONLY when tapped
+ * Mobile & tablet (< 1100px) game block below About.
+ * On desktop (>= 1100px), the console lives inside the Hero desk companion column
+ * so only one `#dot-console` instance ever mounts.
  */
 export function TakeABreak() {
-  const [isDesktop, setIsDesktop] = useState(false);
+  const isDesktop = useIsDesktop();
   const [opened, setOpened] = useState(false);
 
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1100px)');
-    const sync = () => setIsDesktop(mq.matches);
-    const t = window.setTimeout(sync, 0);
-    mq.addEventListener('change', sync);
-    return () => {
-      window.clearTimeout(t);
-      mq.removeEventListener('change', sync);
-    };
-  }, []);
-
-  const showConsole = isDesktop || opened;
+  if (isDesktop) return null;
 
   return (
     <div className={styles.wrap} id="take-a-break">
@@ -63,7 +53,7 @@ export function TakeABreak() {
         </button>
       </div>
 
-      {showConsole && (
+      {opened && (
         <div className={styles.consoleArea}>
           <DotMatrixConsole />
         </div>
