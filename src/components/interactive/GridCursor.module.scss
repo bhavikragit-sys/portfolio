@@ -1,0 +1,66 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/mixins' as m;
+
+.cursorLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  display: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: block;
+  }
+
+  @include m.reduced-motion {
+    display: none;
+  }
+}
+
+.ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border: 1px solid rgba(236, 233, 225, 0.42);
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    border-radius 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.ringActive {
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-color: t.$red;
+  border-radius: 4px;
+}
+
+.dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: t.$red;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease, transform 0.08s linear;
+}
+
+.visible {
+  opacity: 1;
+}

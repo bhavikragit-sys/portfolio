@@ -1,0 +1,279 @@
+@use './tokens' as t;
+@use './mixins' as m;
+
+:root {
+  color-scheme: dark;
+  --bg: #{t.$bg};
+  --ink: #{t.$ink};
+  --dim: #{t.$dim};
+  --red: #{t.$red};
+  --green: #{t.$green};
+  --line: #{t.$line};
+  --rule: #{t.$rule};
+  --side: #{t.$side-width};
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px));
+  overflow-x: clip;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background: t.$red;
+    }
+  }
+
+  @include m.reduced-motion {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  background-color: t.$bg;
+  color: t.$ink;
+  font: 14px/1.6 t.$font-sans;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  -webkit-font-smoothing: antialiased;
+
+  // Fixed drafting grid locked across sidebar, header, and scrolling main
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    @include m.grid-bg(t.$grid-size, t.$line);
+    background-position: 0 0;
+  }
+
+  @include m.phone {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+}
+
+// Keep ONLY the main window right vertical scrollbar visible
+aside,
+nav,
+dialog,
+[role='dialog'],
+pre,
+textarea,
+.hide-scrollbar {
+  @include m.hide-scrollbar;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  @include m.focus-ring;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  background: t.$bg;
+  color: t.$green;
+  border: 1px solid t.$green;
+  padding: 8px 14px;
+  font: 700 12px t.$font-mono;
+
+  &:focus {
+    top: 12px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Desktop (>= 1100px) fixed left rail hairline drawn on the exact 264px grid line
+.page-shell {
+  position: relative;
+  min-height: 100vh;
+
+  @include m.desktop {
+    &::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: t.$side-width;
+      width: 1px;
+      background: #ffffff16;
+      pointer-events: none;
+      z-index: 10;
+    }
+  }
+}
+
+.layout-main {
+  padding: 0 20px; // Phone: 20px side padding
+  overflow-x: clip;
+
+  > section,
+  > header,
+  > footer {
+    max-width: t.$content-max;
+  }
+
+  @include m.tablet {
+    padding: 0 32px;
+  }
+
+  @include m.desktop {
+    margin-left: t.$side-width;
+    padding: 0 44px; // Exact 2 * 22px grid multiple
+  }
+}
+
+.section-block {
+  padding: 56px 0; // Phone: 56px between sections
+  scroll-margin-top: 68px;
+  border-bottom: 1px solid t.$rule;
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+
+  @include m.tablet {
+    padding: 72px 0;
+  }
+
+  @include m.desktop {
+    padding: 88px 0; // Exact 4 * 22px grid multiple
+    scroll-margin-top: 66px;
+  }
+}
+
+.section-heading {
+  font: 400 12px/1.4 t.$font-sans;
+  color: t.$dim;
+  margin-bottom: 24px;
+
+  @include m.phone {
+    font-size: 13px;
+    color: t.$dim-aa;
+    margin-bottom: 20px;
+  }
+
+  @include m.desktop {
+    margin-bottom: 28px;
+  }
+}
+
+.open-link {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  justify-self: start;
+  color: t.$ink;
+  font: 700 11px/1.4 t.$font-mono;
+  text-transform: uppercase;
+  padding-bottom: 2px;
+
+  @include m.phone {
+    font-size: 12px;
+    min-height: 44px;
+    padding: 0 2px;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform-origin: left center;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+
+    @include m.phone {
+      bottom: 8px;
+    }
+  }
+
+  &:hover::after {
+    transform: scaleX(0.92);
+  }
+
+  @include m.reduced-motion {
+    &::after {
+      transition: none;
+    }
+  }
+}
+
+.split-char,
+.split-word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}

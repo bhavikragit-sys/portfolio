@@ -1,0 +1,319 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { SITE } from '@/data/site';
+import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { ensureGsapPlugins, gsap, useGSAP } from '@/lib/motion/gsap';
+import { ResumeStamp } from './ResumeStamp';
+import { usePortfolioUi } from './ResumeContext';
+import styles from './ContactBoard.module.scss';
+
+type PieceId = 'gh' | 'in' | 'lc' | 'mail' | 'rs' | 'call' | 'plane';
+
+export function ContactBoard() {
+  const { planeSentCount } = usePortfolioUi();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const zRef = useRef(1);
+  const movedMapRef = useRef<Record<string, boolean>>({});
+  const [copyLabel, setCopyLabel] = useState('Copy address');
+  const [resetTick, setResetTick] = useState(0);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  // Enable free dragging strictly on desktop (>= 1100px); phones & tablets get clean stacked cards
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1100px)');
+    const sync = () => setIsDesktop(mq.matches);
+    const t = window.setTimeout(sync, 0);
+    mq.addEventListener('change', sync);
+    return () => {
+      window.clearTimeout(t);
+      mq.removeEventListener('change', sync);
+    };
+  }, []);
+
+  const bringToFront = useCallback((el: HTMLElement) => {
+    zRef.current += 1;
+    el.style.zIndex = String(zRef.current);
+  }, []);
+
+  const handleCopy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(SITE.email);
+      setCopyLabel('Copied');
+      window.setTimeout(() => setCopyLabel('Copy address'), 2200);
+    } catch {
+      setCopyLabel('Select address above');
+    }
+  }, []);
+
+  const { contextSafe } = useGSAP(
+    () => {
+      ensureGsapPlugins();
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 1100px) and (prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          '[data-board-shell]',
+          { rotateX: 9, y: 34, scale: 0.97, transformPerspective: 1200 },
+          {
+            rotateX: 0,
+            y: 0,
+            scale: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: stage,
+              start: 'top 92%',
+              end: 'top 45%',
+              scrub: 0.6,
+            },
+          }
+        );
+      });
+
+      return () => mm.revert();
+    },
+    { scope: stageRef }
+  );
+
+  const handleTidy = (buttonEl: HTMLButtonElement) => {
+    const board = buttonEl.parentElement;
+    if (!board) return;
+    movedMapRef.current = {};
+    setResetTick((t) => t + 1);
+
+    const pieces = board.querySelectorAll<HTMLElement>('[data-board-piece]');
+    pieces.forEach((el) => {
+      el.style.zIndex = '';
+    });
+
+    const pulseBoard = contextSafe(() => {
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        gsap.fromTo(
+          board,
+          { scale: 0.992 },
+          {
+            scale: 1,
+            duration: MOTION_DURATION.tidy,
+            ease: MOTION_EASE.elasticTidy,
+            clearProps: 'scale',
+          }
+        );
+      }
+    });
+    pulseBoard();
+  };
+
+  const handlePiecePointerDown = (
+    id: PieceId,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (!isDesktop) return;
+    movedMapRef.current[id] = false;
+    bringToFront(e.currentTarget);
+  };
+
+  const handlePieceDragStart = (id: PieceId) => () => {
+    movedMapRef.current[id] = true;
+  };
+
+  const handlePieceDragEnd = (id: PieceId) => () => {
+    window.setTimeout(() => {
+      movedMapRef.current[id] = false;
+    }, 60);
+  };
+
+  const guardClick = (id: PieceId) => (e: React.MouseEvent<HTMLElement>) => {
+    if (isDesktop && movedMapRef.current[id]) {
+      e.preventDefault();
+    }
+  };
+
+  return (
+    <div className={styles.boardStage} ref={stageRef}>
+      <div className={styles.board} id="board" data-board-shell>
+        <motion.a
+          key={`gh-${resetTick}`}
+          className={`${styles.item} ${styles.gh}`}
+          href={SITE.links.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          drag={isDesktop}
+          dragMomentum={false}
+          dragElastic={0.12}
+          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
+          transition={MOTION_EASE.springDrag}
+          onPointerDown={(e) => handlePiecePointerDown('gh', e)}
+          onDragStart={handlePieceDragStart('gh')}
+          onDragEnd={handlePieceDragEnd('gh')}
+          onClick={guardClick('gh')}
+          data-board-piece="gh"
+        >
+          <small>code lives here</small>
+          GitHub
+          <small>{SITE.links.githubHandle}</small>
+        </motion.a>
+
+        <motion.a
+          key={`in-${resetTick}`}
+          className={`${styles.item} ${styles.inPost}`}
+          href={SITE.links.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          drag={isDesktop}
+          dragMomentum={false}
+          dragElastic={0.12}
+          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
+          transition={MOTION_EASE.springDrag}
+          onPointerDown={(e) => handlePiecePointerDown('in', e)}
+          onDragStart={handlePieceDragStart('in')}
+          onDragEnd={handlePieceDragEnd('in')}
+          onClick={guardClick('in')}
+          data-board-piece="in"
+        >
+          <span>Connect on LinkedIn</span>
+          <b>in</b>
+        </motion.a>
+
+        <motion.a
+          key={`lc-${resetTick}`}
+          className={`${styles.item} ${styles.lc}`}
+          href={SITE.links.leetcode}
+          target="_blank"
+          rel="noopener noreferrer"
+          drag={isDesktop}
+          dragMomentum={false}
+          dragElastic={0.12}
+          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          animate={isDesktop ? { x: 0, y: 0, rotate: 3 } : undefined}
+          transition={MOTION_EASE.springDrag}
+          onPointerDown={(e) => handlePiecePointerDown('lc', e)}
+          onDragStart={handlePieceDragStart('lc')}
+          onDragEnd={handlePieceDragEnd('lc')}
+          onClick={guardClick('lc')}
+          data-board-piece="lc"
+        >
+          <pre>{SITE.contact.codeSnippet}</pre>
+          LeetCode, {SITE.links.leetcodeHandle}
+        </motion.a>
+
+        <motion.div
+          key={`mail-${resetTick}`}
+          className={`${styles.item} ${styles.mail}`}
+          drag={isDesktop}
+          dragMomentum={false}
+          dragElastic={0.12}
+          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          animate={isDesktop ? { x: 0, y: 0, rotate: -2 } : undefined}
+          transition={MOTION_EASE.springDrag}
+          onPointerDown={(e) => {
+            if (!isDesktop) return;
+            const target = e.target as HTMLElement;
+            if (target.closest('button')) return;
+            movedMapRef.current.mail = false;
+            bringToFront(e.currentTarget);
+          }}
+          data-board-piece="mail"
+        >
+          Leave an email for {SITE.firstName}
+          <strong>{SITE.email}</strong>
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => void handleCopy()}
+          >
+            {copyLabel}
+          </button>
+        </motion.div>
+
+        <motion.div
+          key={`rs-${resetTick}`}
+          className={`${styles.item} ${styles.rs}`}
+          drag={isDesktop}
+          dragMomentum={false}
+          dragElastic={0.12}
+          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
+          transition={MOTION_EASE.springDrag}
+          onPointerDown={(e) => handlePiecePointerDown('rs', e)}
+          onDragStart={handlePieceDragStart('rs')}
+          onDragEnd={handlePieceDragEnd('rs')}
+          data-board-piece="rs"
+        >
+          <ResumeStamp
+            shouldSuppressClick={() =>
+              isDesktop && Boolean(movedMapRef.current.rs)
+            }
+          />
+        </motion.div>
+
+        <motion.a
+          key={`call-${resetTick}`}
+          className={`${styles.item} ${styles.call}`}
+          href={`mailto:${SITE.email}?subject=${encodeURIComponent(SITE.emailSubject)}`}
+          drag={isDesktop}
+          dragMomentum={false}
+          dragElastic={0.12}
+          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
+          transition={MOTION_EASE.springDrag}
+          onPointerDown={(e) => handlePiecePointerDown('call', e)}
+          onDragStart={handlePieceDragStart('call')}
+          onDragEnd={handlePieceDragEnd('call')}
+          onClick={guardClick('call')}
+          data-board-piece="call"
+        >
+          EMAIL ME
+        </motion.a>
+
+        {planeSentCount > 0 && (
+          <motion.div
+            key={`plane-${planeSentCount}-${resetTick}`}
+            className={`${styles.item} ${styles.planeNote}`}
+            drag={isDesktop}
+            dragMomentum={false}
+            dragElastic={0.12}
+            whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+            initial={{ y: 24, opacity: 0 }}
+            animate={
+              isDesktop
+                ? { x: 0, y: 0, scale: 1, rotate: -6, opacity: 1 }
+                : { x: 0, y: 0, opacity: 1 }
+            }
+            transition={MOTION_EASE.springDrag}
+            onPointerDown={(e) => handlePiecePointerDown('plane', e)}
+            onDragStart={handlePieceDragStart('plane')}
+            onDragEnd={handlePieceDragEnd('plane')}
+            data-board-piece="plane"
+          >
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true">
+              <path d="M29 5L3 15L14 18L29 5Z" fill="#141414" />
+              <path d="M29 5L17 28L14 18L29 5Z" fill="#ff2b24" />
+            </svg>
+            <span>
+              Note received
+              <small>
+                {planeSentCount === 1
+                  ? '1 plane on desk'
+                  : `${planeSentCount} planes on desk`}
+              </small>
+            </span>
+          </motion.div>
+        )}
+
+        <motion.button
+          type="button"
+          className={styles.tidy}
+          whileTap={{ scale: 0.94 }}
+          onClick={(e) => handleTidy(e.currentTarget)}
+        >
+          Tidy the desk
+        </motion.button>
+      </div>
+    </div>
+  );
+}

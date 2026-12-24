@@ -1,0 +1,469 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/mixins' as m;
+
+.wrap {
+  position: relative;
+  margin: 48px auto 0;
+  max-width: 800px;
+  border-top: 1px solid t.$rule;
+  padding-top: 36px;
+
+  @include m.phone {
+    margin-top: 40px;
+    padding-top: 28px;
+  }
+}
+
+.heading {
+  font: 700 12px/1.4 t.$font-mono;
+  color: t.$dim-aa;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 24px;
+  text-align: center;
+
+  @include m.phone {
+    text-align: left;
+    margin-bottom: 18px;
+  }
+
+  @include m.desktop {
+    font-size: 11px;
+    color: t.$dim;
+  }
+}
+
+.form {
+  display: grid;
+  gap: 24px;
+}
+
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// Large Instrument Serif fill-in-the-sentence
+.sentence {
+  font: 400 24px/1.48 t.$font-serif;
+  color: t.$ink;
+  letter-spacing: -0.005em;
+  text-align: left;
+
+  @include m.tablet {
+    font-size: 32px;
+    line-height: 1.44;
+    text-align: center;
+  }
+
+  @include m.desktop {
+    font-size: 40px;
+    line-height: 1.42;
+    text-align: center;
+  }
+}
+
+.phrase {
+  color: t.$ink;
+}
+
+.punctDesktop {
+  color: t.$ink;
+
+  @include m.phone {
+    display: none;
+  }
+}
+
+// Inline growing blank using CSS grid overlay (sizer matches exact text width)
+.blankWrap {
+  display: block;
+  width: 100%;
+  margin: 4px 0 14px;
+  position: relative;
+  vertical-align: baseline;
+
+  @include m.tablet {
+    display: inline-grid;
+    width: auto;
+    max-width: 100%;
+    margin: 0 2px;
+    align-items: baseline;
+  }
+
+  @include m.desktop {
+    display: inline-grid;
+    width: auto;
+    max-width: 100%;
+    margin: 0 2px;
+    align-items: baseline;
+  }
+}
+
+.sizer {
+  display: none;
+
+  @include m.tablet {
+    display: inline-block;
+    grid-area: 1 / 1;
+    visibility: hidden;
+    white-space: pre;
+    font: inherit;
+    padding: 0 4px 2px;
+    min-width: 120px;
+    max-width: 520px;
+    overflow: hidden;
+  }
+
+  @include m.desktop {
+    display: inline-block;
+    grid-area: 1 / 1;
+    visibility: hidden;
+    white-space: pre;
+    font: inherit;
+    padding: 0 4px 2px;
+    min-width: 136px;
+    max-width: 560px;
+    overflow: hidden;
+  }
+}
+
+.blankInput {
+  width: 100%;
+  min-height: 44px;
+  scroll-margin-bottom: 140px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid rgba(236, 233, 225, 0.38);
+  border-radius: 0;
+  padding: 4px 4px 3px;
+  font: inherit;
+  color: t.$green;
+  caret-color: t.$red;
+  transition: border-color 0.2s ease, color 0.2s ease;
+
+  @include m.tablet {
+    grid-area: 1 / 1;
+    min-height: 0;
+    padding: 0 6px 2px;
+    text-align: center;
+  }
+
+  @include m.desktop {
+    grid-area: 1 / 1;
+    min-height: 0;
+    padding: 0 8px 2px;
+    text-align: center;
+  }
+
+  &::placeholder {
+    color: rgba(166, 162, 154, 0.62);
+    font-style: italic;
+  }
+
+  &:focus {
+    outline: none;
+    border-bottom-color: t.$red;
+    border-bottom-width: 2px;
+  }
+}
+
+.blankInvalid {
+  border-bottom-color: t.$red;
+  border-bottom-style: dashed;
+}
+
+.errorList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  font: 12px/1.45 t.$font-mono;
+  color: t.$red;
+
+  @include m.phone {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+// Quick topic chips
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+
+  @include m.phone {
+    justify-content: flex-start;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #ffffff24;
+  background: rgba(16, 16, 16, 0.72);
+  color: t.$dim-aa;
+  font: 12px/1 t.$font-mono;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+
+  @include m.desktop {
+    min-height: 36px;
+    padding: 0 13px;
+    color: t.$dim;
+  }
+
+  &:hover {
+    color: t.$ink;
+    border-color: rgba(236, 233, 225, 0.45);
+  }
+}
+
+.chipActive {
+  color: t.$bg;
+  background: t.$ink;
+  border-color: t.$ink;
+
+  &:hover {
+    color: t.$bg;
+    border-color: t.$ink;
+  }
+}
+
+// Optional details toggle + textarea
+.detailsSection {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+
+  @include m.phone {
+    justify-items: stretch;
+  }
+}
+
+.detailsToggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  font: 700 12px/1 t.$font-mono;
+  color: t.$dim-aa;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: t.$ink;
+  }
+
+  @include m.phone {
+    justify-self: flex-start;
+  }
+}
+
+.detailsWrap {
+  width: 100%;
+  max-width: 600px;
+  overflow: hidden;
+}
+
+.detailsInput {
+  width: 100%;
+  min-height: 112px;
+  scroll-margin-bottom: 140px;
+  resize: vertical;
+  background: rgba(12, 12, 12, 0.85);
+  border: 1px solid #ffffff26;
+  border-radius: 6px;
+  padding: 12px 14px;
+  font: 16px/1.55 t.$font-sans;
+  color: t.$ink;
+  transition: border-color 0.2s ease;
+
+  @include m.desktop {
+    font-size: 15px;
+  }
+
+  &::placeholder {
+    color: rgba(166, 162, 154, 0.62);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: t.$red;
+  }
+}
+
+// Submit row
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+
+  @include m.phone {
+    align-items: stretch;
+  }
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 180px;
+  padding: 0 28px;
+  border-radius: 6px;
+  border: 1px solid t.$red;
+  background: t.$red;
+  color: t.$bg;
+  font: 700 13px/1 t.$font-mono;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+
+  @include m.phone {
+    width: 100%;
+    min-height: 50px;
+  }
+
+  &:hover:not(:disabled) {
+    background: transparent;
+    color: t.$red;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+}
+
+.privacy {
+  font: 12px/1.4 t.$font-mono;
+  color: t.$dim-aa;
+  text-align: center;
+
+  @include m.desktop {
+    font-size: 11px;
+    color: t.$dim;
+  }
+}
+
+.feedbackErr {
+  font: 12px/1.55 t.$font-mono;
+  color: t.$red;
+  text-align: center;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 43, 36, 0.45);
+  border-radius: 6px;
+  background: rgba(255, 43, 36, 0.06);
+}
+
+.backupLink {
+  color: t.$ink;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+// Success fold card
+.successCard {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 28px 24px;
+  border: 1px solid rgba(53, 242, 106, 0.42);
+  border-radius: 8px;
+  background: rgba(12, 22, 14, 0.72);
+}
+
+.successLeft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.successEnvelope {
+  width: 52px;
+  height: 36px;
+  flex: none;
+}
+
+.successCopy {
+  display: grid;
+  gap: 4px;
+
+  strong {
+    font: 400 26px/1.15 t.$font-serif;
+    color: t.$green;
+
+    @include m.phone {
+      font-size: 22px;
+    }
+  }
+
+  span {
+    font: 12px/1.4 t.$font-mono;
+    color: t.$dim-aa;
+  }
+}
+
+.againBtn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #ffffff2e;
+  border-radius: 6px;
+  font: 700 12px/1 t.$font-mono;
+  color: t.$ink;
+  text-transform: uppercase;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  @include m.phone {
+    width: 100%;
+  }
+
+  &:hover {
+    border-color: t.$red;
+    color: t.$red;
+  }
+}
+
+// Dot-matrix envelope & particle burst (rendered strictly during success animation)
+.burstLayer {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.flyingEnvelope {
+  position: absolute;
+  left: -44px;
+  top: -30px;
+  width: 88px;
+  height: 60px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+}
+
+.burstDot {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  border-radius: 50%;
+}

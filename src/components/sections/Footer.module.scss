@@ -1,0 +1,85 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/mixins' as m;
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 16px;
+  padding: 22px 0;
+  border-top: 1px solid t.$rule;
+  font: 12px/1.6 t.$font-mono;
+  color: t.$dim-aa;
+
+  @include m.desktop {
+    font-size: 10px;
+    color: t.$dim;
+  }
+}
+
+.left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: t.$green;
+  box-shadow: 0 0 8px rgba(53, 242, 106, 0.8);
+  animation: footPulse 2s ease-in-out infinite;
+  flex: none;
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+@keyframes footPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.right {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.avail {
+  color: t.$ink;
+  opacity: 0.78;
+}
+
+.topBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: t.$red;
+  font: 700 12px/1 t.$font-mono;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(255, 43, 36, 0.45);
+  border-radius: 4px;
+  padding: 0 14px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  @include m.desktop {
+    min-height: auto;
+    font-size: 10px;
+    padding: 6px 10px;
+  }
+
+  &:hover {
+    background: t.$red;
+    color: t.$bg;
+  }
+}

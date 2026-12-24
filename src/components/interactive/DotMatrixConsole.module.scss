@@ -1,0 +1,237 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/mixins' as m;
+
+.console {
+  margin-top: 14px;
+  width: 100%;
+  max-width: 226px;
+  background: #0b0b0b;
+  border: 1px solid #ffffff24;
+  border-radius: 6px;
+  padding: 8px;
+  font-family: t.$font-mono;
+  color: t.$ink;
+  flex: none;
+  box-shadow: inset 0 1px 0 #ffffff0d;
+
+  @include m.mobile {
+    margin-top: 16px;
+    max-width: 260px;
+  }
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 2px;
+  font: 700 8px/1 t.$font-mono;
+  letter-spacing: 0.08em;
+  color: t.$dim;
+  background: #141414;
+  border: 1px solid #ffffff14;
+  border-radius: 3px;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    color: t.$ink;
+    border-color: #ffffff33;
+  }
+}
+
+.tabActive {
+  color: t.$ink;
+  border-color: t.$red;
+  background: #181010;
+}
+
+.led {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #333;
+  flex: none;
+}
+
+.ledOn {
+  background: t.$red;
+  box-shadow: 0 0 6px rgba(255, 43, 36, 0.75);
+}
+
+.screen {
+  position: relative;
+  background: #060606;
+  border: 1px solid #ffffff14;
+  border-radius: 4px;
+  padding: 6px;
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+
+.overlayBtn {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 6, 6, 0.56);
+  font: 700 9px/1 t.$font-mono;
+  letter-spacing: 0.12em;
+  color: t.$ink;
+  text-transform: uppercase;
+  border-radius: 3px;
+
+  span {
+    border: 1px solid t.$red;
+    color: t.$red;
+    background: #080808;
+    padding: 5px 10px;
+    border-radius: 3px;
+  }
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 7px;
+  font: 8px/1 t.$font-mono;
+  color: t.$dim;
+}
+
+.readout {
+  font-variant-numeric: tabular-nums;
+  color: t.$ink;
+  white-space: nowrap;
+
+  em {
+    font-style: normal;
+    color: t.$dim;
+  }
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.miniBtn {
+  padding: 3px 5px;
+  font: 700 8px/1 t.$font-mono;
+  color: t.$dim;
+  border: 1px solid #ffffff1a;
+  border-radius: 3px;
+  background: #141414;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    color: t.$ink;
+    border-color: #ffffff40;
+  }
+}
+
+.miniBtnHot {
+  color: t.$red;
+  border-color: t.$red;
+  background: #1a0f0f;
+}
+
+// Flip-dot 16x10 grid
+.flipGrid {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2.5px;
+  width: 100%;
+}
+
+.flipDot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #181818;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transform: scaleY(1);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.14s ease;
+
+  @include m.reduced-motion {
+    transition: none;
+  }
+}
+
+.flipWhite {
+  background: t.$ink;
+  transform: scaleY(0.92);
+}
+
+.flipRed {
+  background: t.$red;
+  box-shadow: 0 0 5px rgba(255, 43, 36, 0.65);
+  transform: scaleY(0.92);
+}
+
+// 8x4 step sequencer
+.seqGrid {
+  display: grid;
+  gap: 5px;
+}
+
+.seqRow {
+  display: grid;
+  grid-template-columns: 18px repeat(8, 1fr);
+  align-items: center;
+  gap: 3px;
+}
+
+.seqLabel {
+  font: 700 7px/1 t.$font-mono;
+  color: t.$dim;
+  letter-spacing: 0.04em;
+}
+
+.seqStep {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #181818;
+  border: 1px solid #ffffff12;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.1s ease, border-color 0.1s ease;
+
+  &:hover {
+    border-color: #ffffff44;
+  }
+}
+
+.seqStepOn {
+  background: t.$ink;
+  border-color: t.$ink;
+}
+
+.seqStepHead {
+  border-color: t.$red;
+}
+
+.seqStepHeadOn {
+  background: t.$red;
+  border-color: t.$red;
+  box-shadow: 0 0 6px rgba(255, 43, 36, 0.8);
+  transform: scale(1.12);
+}

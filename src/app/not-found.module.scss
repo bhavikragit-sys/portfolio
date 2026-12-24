@@ -1,0 +1,103 @@
+@use '../styles/tokens' as t;
+@use '../styles/mixins' as m;
+
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 44px 22px;
+  text-align: center;
+  font-family: t.$font-mono;
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  max-width: 440px;
+}
+
+.path {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 11px/1 t.$font-mono;
+  color: t.$dim;
+  letter-spacing: 0.08em;
+}
+
+.redDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: t.$red;
+  box-shadow: 0 0 10px rgba(255, 43, 36, 0.8);
+}
+
+.matrix {
+  display: grid;
+  grid-template-columns: repeat(17, 1fr);
+  gap: 4px;
+  padding: 16px;
+  background: #0b0b0b;
+  border: 1px solid #ffffff1e;
+  border-radius: 6px;
+  width: min(340px, 86vw);
+}
+
+.dot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #171717;
+}
+
+.dotOn {
+  background: t.$ink;
+}
+
+.dotHot {
+  background: t.$red;
+  box-shadow: 0 0 6px rgba(255, 43, 36, 0.75);
+}
+
+.message {
+  font: 14px/1.6 t.$font-sans;
+  color: t.$dim;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.homeBtn {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid t.$red;
+  color: t.$red;
+  border-radius: 5px;
+  padding: 10px 20px;
+  font: 700 11px/1 t.$font-mono;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background: t.$red;
+    color: t.$bg;
+  }
+}
+
+.egg {
+  font: 10px/1.4 t.$font-mono;
+  color: t.$dim;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: t.$ink;
+  }
+}

@@ -1,0 +1,31 @@
+// Design tokens (desktop >= 1100px kept exact)
+$bg: #080808;
+$ink: #ece9e1;
+$dim: #8d8a84;
+$dim-aa: #a6a29a; // High-contrast muted ink for phone labels
+$red: #ff2b24;
+$green: #35f26a;
+$line: #ffffff0d;
+$rule: #ffffff1a;
+$board: #149a60;
+$board-line: #ffffff1c;
+$linkedin: #46b4f2;
+$paper-warm: #e8d9b5;
+$paper-light: #f4f1e8;
+$dialog-bg: #efece3;
+$dark-ink: #141414;
+
+$side-width: 264px; // Exact 12 * 22px grid multiple on desktop (>= 1100px)
+$content-max: 1056px; // Exact 48 * 22px grid multiple
+$grid-size: 22px;
+$board-grid-size: 18px;
+
+// Explicit responsive breakpoints
+$bp-phone-max: 767px;
+$bp-tablet-min: 768px;
+$bp-tablet-max: 1099px;
+$bp-desktop-min: 1100px;
+
+$font-sans: var(--font-instrument-sans), 'Instrument Sans', system-ui, sans-serif;
+$font-serif: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
+$font-mono: var(--font-space-mono), 'Space Mono', ui-monospace, monospace;
