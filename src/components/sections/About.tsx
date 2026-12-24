@@ -9,7 +9,7 @@ export function About() {
     <section id="about" className="section-block">
       <ScrollHeading mode="chars">{SITE.about.heading}</ScrollHeading>
       <AboutEditor />
-      <p style={{ marginTop: '20px' }}>
+      <div style={{ marginTop: '20px' }}>
         <Magnetic>
           <ScrambleLink
             href={SITE.links.leetcode}
@@ -19,7 +19,7 @@ export function About() {
             {SITE.about.leetcodeLabel}
           </ScrambleLink>
         </Magnetic>
-      </p>
+      </div>
     </section>
   );
 }

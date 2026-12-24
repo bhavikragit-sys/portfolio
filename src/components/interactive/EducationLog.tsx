@@ -59,9 +59,9 @@ export function EducationLog() {
       <h3 className={styles.subHeading}>Education</h3>
 
       <ol className={styles.gitLog}>
-        <div className={styles.rail} aria-hidden="true">
+        <li className={styles.rail} aria-hidden="true">
           <div className={styles.railFill} data-edu-rail />
-        </div>
+        </li>
 
         {EDUCATION_ENTRIES.map((entry) => (
           <li key={entry.id} className={styles.entry} data-edu-entry>
