@@ -220,9 +220,19 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
               />
             )}
 
+            {/* Horizontal month tick marks along the chronological axis */}
+            <div className={styles.monthTicks} aria-hidden="true">
+              {twelveMonths.map((m) => (
+                <div key={m.monthKey} className={styles.tickRow}>
+                  <span className={styles.tickLabel}>{m.label.split(' ')[0]}</span>
+                  <span className={styles.tickLine} />
+                </div>
+              ))}
+            </div>
+
             <div className={styles.axisLabels} aria-hidden="true">
               <span>{data.weeks[0]?.weekStart ?? 'oldest'}</span>
-              <span>scroll to rotate</span>
+              <span>scroll to rotate · hover or click a dot</span>
               <span>
                 {data.weeks[data.weeks.length - 1]?.weekEnd ?? 'latest'}
               </span>
@@ -232,26 +242,26 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
               <div
                 className={styles.tooltip}
                 style={{
-                  left: Math.min(Math.max(12, hoverInfo.x + 14), 680),
+                  left: Math.min(Math.max(82, hoverInfo.x + 14), 660),
                   top: Math.max(12, hoverInfo.y - 16),
                 }}
               >
                 <div className={styles.tooltipDate}>{hoverInfo.week.label}</div>
                 <div className={styles.tooltipRow}>
-                  <span className={styles.ghText}>GitHub</span>
-                  <span>
+                  <span className={styles.ghText}>GitHub commit</span>
+                  <strong>
                     {hoverInfo.week.github === null
                       ? 'unavailable'
                       : `${hoverInfo.week.github}`}
-                  </span>
+                  </strong>
                 </div>
                 <div className={styles.tooltipRow}>
-                  <span className={styles.lcText}>LeetCode</span>
-                  <span>
+                  <span className={styles.lcText}>LeetCode submission</span>
+                  <strong>
                     {hoverInfo.week.leetcode === null
                       ? 'unavailable'
                       : `${hoverInfo.week.leetcode}`}
-                  </span>
+                  </strong>
                 </div>
               </div>
             )}

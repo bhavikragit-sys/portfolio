@@ -4,78 +4,128 @@ import { useEffect, useRef } from 'react';
 import { subscribeToMasterTicker } from '@/lib/motion/ticker';
 import styles from './GridCursor.module.scss';
 
+const GRID_SIZE = 18;
+const FADE_MS = 650;
+
+/**
+ * Red pixel trail that snaps to the 22×22px drafting grid behind page content.
+ * Active cells light up in #ff2b24 and smoothly decay to dark crimson → transparent.
+ */
 export function GridCursor() {
-  const ringRef = useRef<HTMLDivElement>(null);
-  const dotRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!canHover || calm) return;
 
-    const ring = ringRef.current;
-    const dot = dotRef.current;
-    if (!ring || !dot) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    const visibleCls = styles.visible ?? '';
-    const activeCls = styles.ringActive ?? '';
+    const cells = new Map<string, number>();
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let lastCol = -999;
+    let lastRow = -999;
+    let hasPainted = false;
 
-    let tx = -100;
-    let ty = -100;
-    let rx = -100;
-    let ry = -100;
-    let visible = false;
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      hasPainted = false;
+    };
+
+    const stamp = (col: number, row: number, now: number) => {
+      if (col < 0 || row < 0) return;
+      cells.set(`${col},${row}`, now);
+    };
 
     const onMove = (e: PointerEvent) => {
-      tx = e.clientX;
-      ty = e.clientY;
-      if (!visible) {
-        visible = true;
-        rx = tx;
-        ry = ty;
-        if (visibleCls) {
-          ring.classList.add(visibleCls);
-          dot.classList.add(visibleCls);
+      const col = Math.floor(e.clientX / GRID_SIZE);
+      const row = Math.floor(e.clientY / GRID_SIZE);
+      if (col === lastCol && row === lastRow) return;
+
+      const now = performance.now();
+      // Interpolate fast mouse jumps so the pixel trail stays continuous
+      if (lastCol !== -999 && lastRow !== -999) {
+        const dc = col - lastCol;
+        const dr = row - lastRow;
+        const steps = Math.min(Math.max(Math.abs(dc), Math.abs(dr)), 24);
+        for (let i = 1; i <= steps; i++) {
+          const ic = Math.round(lastCol + (dc * i) / steps);
+          const ir = Math.round(lastRow + (dr * i) / steps);
+          stamp(ic, ir, now);
         }
+      } else {
+        stamp(col, row, now);
       }
 
-      const target = e.target as HTMLElement | null;
-      const interactive = Boolean(
-        target?.closest('a, button, input, textarea, canvas, [data-magnetic]')
-      );
-      if (activeCls) ring.classList.toggle(activeCls, interactive);
+      lastCol = col;
+      lastRow = row;
     };
 
     const onLeave = () => {
-      visible = false;
-      if (visibleCls) {
-        ring.classList.remove(visibleCls);
-        dot.classList.remove(visibleCls);
-      }
+      lastCol = -999;
+      lastRow = -999;
     };
 
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
 
     const unsubscribe = subscribeToMasterTicker(() => {
-      if (!visible) return;
-      rx += (tx - rx) * 0.18;
-      ry += (ty - ry) * 0.18;
-      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-      dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      if (cells.size === 0) {
+        if (hasPainted) {
+          ctx.clearRect(0, 0, width, height);
+          hasPainted = false;
+        }
+        return;
+      }
+
+      const now = performance.now();
+      ctx.clearRect(0, 0, width, height);
+
+      for (const [key, ts] of cells) {
+        const age = now - ts;
+        if (age >= FADE_MS) {
+          cells.delete(key);
+          continue;
+        }
+
+        const t = 1 - age / FADE_MS;
+        // Crisp ease-out fade: stays vibrant red briefly, then dims to deep crimson
+        const alpha = Math.pow(t, 1.35) * 0.92;
+        const g = Math.round(43 * Math.pow(t, 1.8));
+        const b = Math.round(36 * Math.pow(t, 1.8));
+        const r = Math.round(90 + 165 * Math.pow(t, 0.7));
+
+        const sep = key.indexOf(',');
+        const col = Number(key.slice(0, sep));
+        const row = Number(key.slice(sep + 1));
+
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+        // Leave 1px for the drafting grid line so the square snaps inside the cell
+        ctx.fillRect(col * GRID_SIZE + 1, row * GRID_SIZE + 1, GRID_SIZE - 1, GRID_SIZE - 1);
+      }
+
+      hasPainted = cells.size > 0;
     });
 
     return () => {
       unsubscribe();
+      window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
     };
   }, []);
 
-  return (
-    <div className={styles.cursorLayer} aria-hidden="true">
-      <div ref={ringRef} className={styles.ring} />
-      <div ref={dotRef} className={styles.dot} />
-    </div>
-  );
+  return <canvas ref={canvasRef} className={styles.cursorCanvas} aria-hidden="true" />;
 }

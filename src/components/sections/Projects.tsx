@@ -35,9 +35,6 @@ export function Projects() {
 
   const hasMore = filteredProjects.length > INITIAL_VISIBLE_COUNT;
 
-  const activeProjects = visibleProjects.filter((p) => p.status !== 'planned');
-  const plannedProjects = visibleProjects.filter((p) => p.status === 'planned');
-
   useGSAP(
     () => {
       ensureGsapPlugins();
@@ -48,12 +45,12 @@ export function Projects() {
           y: 20,
           opacity: 0,
           duration: MOTION_DURATION.reveal,
-          stagger: 0.06,
+          stagger: 0.08,
           ease: MOTION_EASE.out,
           clearProps: 'opacity,y',
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 80%',
+            start: 'top 82%',
             once: true,
           },
         });
@@ -64,7 +61,6 @@ export function Projects() {
     { scope: sectionRef }
   );
 
-  // Preserve consistent index numbering matching the master PROJECTS list
   const getIndexLabel = (slug: string): string => {
     const idx = PROJECTS.findIndex((p) => p.slug === slug);
     return String(idx + 1).padStart(2, '0');
@@ -107,35 +103,15 @@ export function Projects() {
           No projects match &ldquo;{selectedTech}&rdquo;.
         </p>
       ) : (
-        <>
-          {activeProjects.length > 0 && (
-            <div
-              className={`${styles.activeGrid} ${
-                activeProjects.length === 1 ? styles.singleGrid : ''
-              }`}
-            >
-              {activeProjects.map((project) => (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  indexLabel={getIndexLabel(project.slug)}
-                />
-              ))}
-            </div>
-          )}
-
-          {plannedProjects.length > 0 && (
-            <div className={styles.plannedGrid}>
-              {plannedProjects.map((project) => (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  indexLabel={getIndexLabel(project.slug)}
-                />
-              ))}
-            </div>
-          )}
-        </>
+        <div className={styles.galleryGrid}>
+          {visibleProjects.map((project) => (
+            <ProjectCard
+              key={project.slug}
+              project={project}
+              indexLabel={getIndexLabel(project.slug)}
+            />
+          ))}
+        </div>
       )}
 
       {hasMore && (

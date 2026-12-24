@@ -2,385 +2,162 @@
 @use '../../styles/mixins' as m;
 
 .home {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px 0 44px;
-  border-bottom: 1px solid t.$rule;
+  display: block;
+  padding: 28px 0 28px;
+  border-bottom: 0;
   scroll-margin-top: 64px;
 
   @include m.tablet {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 28px;
-    align-items: center;
-    padding: 40px 0 56px;
-  }
-
-  // Seamless desktop 3-column layout: companion + games | intro | 3D shape
-  @include m.desktop {
-    display: grid;
-    grid-template-columns: 226px minmax(0, 1fr) minmax(320px, 420px);
-    gap: 44px;
-    align-items: center;
-    min-height: calc(100vh - 68px);
-    padding: 36px 0 48px;
-  }
-
-  // Compact laptops (1100px–1366px): scale companion and 3D shape down slightly
-  @media (min-width: 1100px) and (max-width: 1366px) {
-    grid-template-columns: 204px minmax(0, 1fr) minmax(290px, 340px);
-    gap: 28px;
-  }
-}
-
-.leftCol {
-  position: relative;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-
-  @include m.desktop {
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-}
-
-.identityRow {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-
-  @include m.desktop {
-    display: block;
-    width: 100%;
-  }
-}
-
-.companionWrap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex: none;
-
-  @include m.desktop {
-    align-items: center;
-    width: 100%;
-  }
-}
-
-.portraitSlot {
-  width: 96px;
-  flex: none;
-
-  @include m.tablet {
-    width: 124px;
+    padding: 40px 0 32px;
   }
 
   @include m.desktop {
-    width: 204px;
+    padding: 96px 0 32px;
+    min-height: 0;
   }
 
-  @media (min-width: 1100px) and (max-width: 1366px) {
-    width: 172px;
-  }
-}
-
-.face {
-  width: 100%;
-  height: auto;
-  cursor: crosshair;
-  touch-action: pan-y;
-}
-
-.desktopHint {
-  display: none;
-
-  @include m.desktop {
-    display: block;
-    margin-top: 6px;
-    font: 9px/1.3 t.$font-mono;
-    color: t.$red;
-    text-align: center;
+  @media (min-width: 1100px) and (max-height: 800px) {
+    padding: 58px 0 28px;
   }
 }
 
-.desktopCompanionStack {
+// Fixed left rail on desktop only — transparent, zero divider, continuous with 22px grid
+.sideRail {
   display: none;
 
   @include m.desktop {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    margin-top: 4px;
+    justify-content: space-between;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: t.$side-width;
+    padding: 22px 22px 18px;
+    z-index: 25;
+    gap: 14px;
+    background: transparent;
+    border-right: 0;
+    overflow-y: auto;
+    @include m.hide-scrollbar;
   }
 }
 
-.consoleSlot {
-  width: 100%;
+.railTop {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 18px;
 }
 
-// Mobile/tablet greeting inside identityRow; hidden on desktop (shown in middle introCol)
-.greeting {
-  font: 400 clamp(28px, 8vw, 34px)/1.05 t.$font-serif;
-  color: t.$ink;
+.portraitWrap {
+  width: 156px;
 
-  @include m.tablet {
-    font-size: 36px;
+  @media (min-width: 1100px) and (max-height: 780px) {
+    width: 132px;
   }
 }
 
-.mobileGreeting {
+.redBio {
+  display: grid;
+  gap: 12px;
+  font: 400 10.5px/1.46 var(--font-bio), 'Instrument Sans', system-ui, sans-serif;
+  color: t.$red;
+  max-width: 212px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+
+  @media (min-width: 1100px) and (max-height: 780px) {
+    gap: 8px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+}
+
+.railBottom {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  padding-top: 4px;
+}
+
+// Main Hero body matching both mobile reference (stacked, RESUME stamp below)
+// and desktop reference (2 columns, RESUME stamp on right)
+.heroBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+
   @include m.desktop {
-    display: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 44px;
+    align-items: center;
   }
 }
 
 .introCol {
-  display: none;
-
-  @include m.desktop {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    max-width: 480px;
-    margin-inline: auto;
-  }
+  max-width: 680px;
 }
 
-.desktopGreeting {
-  font: 400 12px/1.4 t.$font-sans;
-  color: t.$dim;
-  margin-bottom: 22px;
+.greeting {
+  font: 400 12.5px/1.4 t.$font-sans;
+  color: t.$dim-aa;
+  margin-bottom: 14px;
+
+  @include m.desktop {
+    color: t.$dim;
+    margin-bottom: 18px;
+  }
 }
 
 .introCopy {
   display: grid;
-  gap: 10px;
+  gap: 20px;
 
   p {
-    font-size: 16px;
-    line-height: 1.5;
+    font: 400 19px/1.48 t.$font-sans;
     color: t.$ink;
+    letter-spacing: -0.012em;
   }
-
-  @include m.desktop {
-    gap: 18px;
-
-    p {
-      font-size: 19px;
-      line-height: 1.65;
-    }
-  }
-
-  @media (min-width: 1100px) and (max-width: 1366px) {
-    p {
-      font-size: 17px;
-      line-height: 1.6;
-    }
-  }
-}
-
-// Phone & tablet primary action buttons (Projects + Resume)
-.ctaRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 2px;
-
-  @include m.desktop {
-    display: none;
-  }
-}
-
-.primaryBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 6px;
-  background: t.$red;
-  color: t.$bg;
-  font: 700 12px/1 t.$font-mono;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.secondaryBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 6px;
-  border: 1px solid #ffffff38;
-  color: t.$ink;
-  font: 700 12px/1 t.$font-mono;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  background: #101010;
-}
-
-.pillSlot {
-  margin-top: 2px;
-
-  @include m.desktop {
-    display: none;
-  }
-}
-
-.stage {
-  position: relative;
-  height: 290px;
-  width: 100%;
-  overflow: visible;
 
   @include m.tablet {
-    height: 360px;
+    p {
+      font-size: 22px;
+    }
   }
 
   @include m.desktop {
-    height: 420px;
+    gap: 22px;
+
+    p {
+      font-size: clamp(22px, 2.05vw, 27px);
+      line-height: 1.45;
+      letter-spacing: -0.015em;
+    }
   }
 
-  @media (min-width: 1100px) and (max-width: 1366px) {
-    height: 330px;
-  }
-}
+  @media (min-width: 1100px) and (max-height: 780px) {
+    gap: 16px;
 
-.orbitRing {
-  position: absolute;
-  inset: 22px;
-  border: 1px dashed rgba(236, 233, 225, 0.14);
-  border-radius: 50%;
-  pointer-events: none;
-  animation: orbitSpin 42s linear infinite;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: -3px;
-    left: 50%;
-    width: 6px;
-    height: 6px;
-    margin-left: -3px;
-    border-radius: 50%;
-    background: t.$red;
-    box-shadow: 0 0 10px rgba(255, 43, 36, 0.8);
-  }
-
-  @include m.below-desktop {
-    display: none;
-  }
-
-  @include m.reduced-motion {
-    animation: none;
+    p {
+      font-size: 21px;
+      line-height: 1.44;
+    }
   }
 }
 
-@keyframes orbitSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.corner {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  pointer-events: none;
-  opacity: 0.55;
-
-  @include m.below-desktop {
-    display: none;
-  }
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    background: t.$red;
-  }
-
-  &::before {
-    left: 5px;
-    top: 0;
-    width: 1px;
-    height: 11px;
-  }
-
-  &::after {
-    left: 0;
-    top: 5px;
-    width: 11px;
-    height: 1px;
-  }
-}
-
-.tl {
-  top: 0;
-  left: 0;
-}
-
-.tr {
-  top: 0;
-  right: 0;
-}
-
-.bl {
-  bottom: 0;
-  left: 0;
-}
-
-.orb {
-  width: 100%;
-  height: 100%;
-  display: block;
-  cursor: grab;
-  touch-action: pan-y;
-
-  &:active {
-    cursor: grabbing;
-  }
-}
-
-.stampPos {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  background: transparent;
-  margin: 0;
-  color: t.$ink;
-
-  @include m.below-desktop {
-    display: none;
-  }
-}
-
-.caption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  text-align: center;
-  font: 12px/1.4 t.$font-mono;
-  color: t.$dim-aa;
+.stampCol {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
 
   @include m.desktop {
-    left: 20px;
-    right: auto;
-    text-align: left;
-    font-size: 9px;
-    color: t.$dim;
+    justify-content: center;
+    padding-top: 24px;
+    padding-right: 12px;
   }
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { subscribeToMasterTicker } from '@/lib/motion/ticker';
-import { useCompanion } from '../CompanionContext';
 import styles from '../DotMatrixConsole.module.scss';
 
 const COLS = 16;
@@ -19,11 +18,6 @@ function makeBricks(): number[] {
 }
 
 export function BreakoutMode() {
-  const { emit } = useCompanion();
-  const emitRef = useRef(emit);
-  useEffect(() => {
-    emitRef.current = emit;
-  }, [emit]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<'ready' | 'playing' | 'over'>('ready');
   const [score, setScore] = useState(0);
@@ -70,7 +64,6 @@ export function BreakoutMode() {
     s.phase = autoPlay ? 'playing' : 'ready';
     setScore(0);
     setPhase(s.phase);
-    if (autoPlay) emitRef.current({ type: 'game', action: 'start' });
   };
 
   useEffect(() => {
@@ -177,10 +170,8 @@ export function BreakoutMode() {
               s.score += 1;
               setScore(s.score);
               if (s.score > s.hi) {
-                const isNewRecord = s.hi > 0;
                 s.hi = s.score;
                 setHighScore(s.hi);
-                if (isNewRecord) emitRef.current({ type: 'game', action: 'highscore' });
                 try {
                   window.localStorage.setItem(HI_KEY, String(s.hi));
                 } catch {
@@ -213,7 +204,6 @@ export function BreakoutMode() {
           if (s.ballY > ROWS + 0.4) {
             s.phase = 'over';
             setPhase('over');
-            emitRef.current({ type: 'game', action: 'gameover' });
           }
         }
       }

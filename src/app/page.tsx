@@ -6,7 +6,6 @@ import { TakeABreak } from '@/components/interactive/TakeABreak';
 import { Journey } from '@/components/sections/Journey';
 import { Contact } from '@/components/sections/Contact';
 import { Footer } from '@/components/sections/Footer';
-import { MiniCompanion } from '@/components/interactive/MiniCompanion';
 
 // Prerendered and refreshed daily on the server for GitHub/LeetCode Journey data
 export const revalidate = 86400;
@@ -24,7 +23,6 @@ export default function HomePage() {
         <Contact />
         <Footer />
       </main>
-      <MiniCompanion />
     </div>
   );
 }

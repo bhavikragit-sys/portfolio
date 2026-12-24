@@ -1,323 +1,278 @@
 @use '../../styles/tokens' as t;
 @use '../../styles/mixins' as m;
 
-.card {
+// Borderless editorial showcase item sitting directly on the drafting grid
+.item {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  background: rgba(11, 11, 11, 0.86);
-  backdrop-filter: blur(6px);
-  border: 1px solid #ffffff1c;
-  border-radius: 8px;
-  overflow: hidden;
-  text-align: left;
+  gap: 14px;
   cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease,
-    box-shadow 0.25s ease;
+  outline: none;
 
-  &:hover {
-    transform: translateY(-4px);
-    border-color: rgba(255, 43, 36, 0.55);
-    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+  &:focus-visible .showcase {
+    outline: 2px solid t.$red;
+    outline-offset: 4px;
   }
 
-  &:focus-visible {
-    @include m.focus-ring;
+  &:hover .showcase {
+    transform: translateY(-4px);
+  }
+
+  &:hover .title {
+    color: #fff;
   }
 
   @include m.reduced-motion {
-    transition: none;
-    &:hover {
+    &:hover .showcase {
       transform: none;
     }
   }
 }
 
-.media {
+.showcase {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  background: #121212;
-  border-bottom: 1px solid t.$rule;
+  border-radius: 10px;
   overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+// 3-screen triptych mockup row (mirrors reference items 02 / 03 / 04)
+.triptych {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  background: transparent;
+}
+
+.phoneFrame {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #141414;
+  border: 2px solid #2b2b2b;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
 
   img {
     object-fit: cover;
     object-position: top center;
-    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .card:hover & img {
-    transform: scale(1.03);
+    display: block;
   }
 }
 
-.mediaContain {
-  background: #f3f1ec;
+// Single framed app/web showcase (mirrors reference item 05)
+.singleFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #141414;
+  border: 1.5px solid #2b2b2b;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+
+  img {
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+}
+
+.frameContain {
+  background: #f4f3ef;
 
   img {
     object-fit: contain;
     object-position: center top;
-    padding: 6px;
   }
 }
 
-.placeholder {
-  position: absolute;
-  inset: 0;
+// Minimal bento wireframe blueprint for planned projects (mirrors reference item 01 vibe)
+.blueprint {
+  width: 100%;
+  height: 100%;
+  padding: 10px;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 6px;
-  @include m.grid-bg(16px, #ffffff0a);
-  background-color: #0e0e0e;
-  font: 12px/1.3 t.$font-mono;
-  color: t.$dim-aa;
-  text-align: center;
-  padding: 16px;
-
-  strong {
-    color: t.$ink;
-    font: 400 22px/1 t.$font-serif;
-  }
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  background: #0f0f0f;
+  border: 1px solid #262626;
+  border-radius: 10px;
 }
 
-.badges {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  z-index: 2;
+.bpTop {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.statusBadge {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  padding: 5px 9px;
+}
+
+.bpPill {
+  width: 34px;
+  height: 8px;
   border-radius: 999px;
-  background: rgba(8, 8, 8, 0.85);
-  border: 1px solid #ffffff24;
-  font: 700 10px/1 t.$font-mono;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: t.$ink;
-
-  @include m.phone {
-    font-size: 12px;
-  }
+  background: #232323;
 }
 
-.dotLive {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: t.$green;
-  box-shadow: 0 0 6px rgba(53, 242, 106, 0.85);
+.bpChip {
+  font: 700 8px/1 t.$font-mono;
+  color: t.$dim-aa;
+  letter-spacing: 0.08em;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #191919;
+  border: 1px solid #2b2b2b;
 }
 
-.dotBuilding {
-  width: 6px;
-  height: 6px;
+.bpDot {
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: t.$red;
-  box-shadow: 0 0 6px rgba(255, 43, 36, 0.85);
+  opacity: 0.65;
 }
 
-.featuredTag {
-  padding: 5px 8px;
-  border-radius: 3px;
-  background: rgba(8, 8, 8, 0.85);
-  border: 1px solid rgba(255, 43, 36, 0.45);
-  color: t.$red;
-  font: 700 10px/1 t.$font-mono;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-
-  @include m.phone {
-    font-size: 12px;
-  }
+.bpBody {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 8px;
 }
 
-.body {
+.bpMainCard {
+  padding: 10px;
+  border-radius: 8px;
+  background: linear-gradient(155deg, #1a1a1a 0%, #121212 100%);
+  border: 1px solid #252525;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  padding: 16px 18px 18px;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 5px;
 }
 
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+.bpBarWide {
+  width: 72%;
+  height: 6px;
+  border-radius: 3px;
+  background: #2d2d2d;
+}
 
-  h3 {
-    font: 500 20px/1.25 t.$font-sans;
-    color: t.$ink;
+.bpBarMid {
+  width: 48%;
+  height: 5px;
+  border-radius: 3px;
+  background: #232323;
+}
+
+.bpTitle {
+  margin-top: 2px;
+  font: 600 13px/1 t.$font-sans;
+  color: #cfccc4;
+  letter-spacing: -0.01em;
+}
+
+.bpSideCol {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 8px;
+}
+
+.bpTile {
+  border-radius: 8px;
+  background: #171717;
+  border: 1px solid #242424;
+}
+
+.bpTileAccent {
+  border-radius: 8px;
+  background: linear-gradient(145deg, rgba(53, 242, 106, 0.14), rgba(20, 20, 20, 0.9));
+  border: 1px solid rgba(53, 242, 106, 0.28);
+}
+
+.bpFooter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bpTrack {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: #1a1a1a;
+  overflow: hidden;
+
+  i {
+    display: block;
+    width: 34%;
+    height: 100%;
+    border-radius: 999px;
+    background: rgba(53, 242, 106, 0.45);
   }
+}
+
+.bpMiniPill {
+  width: 24px;
+  height: 8px;
+  border-radius: 999px;
+  background: #262626;
+}
+
+// Reference-style typography below the visual
+.meta {
+  display: grid;
+  gap: 6px;
+}
+
+.indexRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 12px/1.2 t.$font-mono;
+  color: t.$dim-aa;
 }
 
 .index {
-  font: 400 12px/1 t.$font-mono;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusTag {
+  font-size: 11px;
   color: t.$dim-aa;
-  flex: none;
+  letter-spacing: 0.04em;
 }
 
-.summary {
-  font: 16px/1.55 t.$font-sans;
-  color: #c8c4bc;
-
-  @include m.desktop {
-    font-size: 13px;
-    color: #b8b4ac;
-  }
-}
-
-.techRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.techChip {
-  font: 12px/1 t.$font-mono;
-  color: t.$dim-aa;
-  border: 1px solid #ffffff1a;
-  background: #141414;
-  padding: 5px 7px;
-  border-radius: 3px;
-
-  @include m.desktop {
-    font-size: 9px;
-    padding: 4px 6px;
-    color: t.$dim;
-  }
-}
-
-.footer {
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid t.$rule;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font: 700 12px/1 t.$font-mono;
-
-  @include m.desktop {
-    font-size: 9.5px;
-  }
-}
-
-.links {
+.liveTag {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 5px;
+  font-size: 10px;
+  color: t.$green;
+  letter-spacing: 0.06em;
 
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 4px;
-    border: 1px solid #ffffff26;
-    color: t.$ink;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-
-    @include m.desktop {
-      min-height: auto;
-      padding: 0 0 2px;
-      border: 0;
-      border-radius: 0;
-      border-bottom: 1px solid transparent;
-
-      &:hover {
-        color: t.$red;
-        border-bottom-color: t.$red;
-      }
-    }
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: t.$green;
   }
 }
 
-.detailsHint {
-  display: inline-flex;
-  align-items: center;
-  color: t.$red;
-  margin-left: auto;
+.title {
+  font: 500 20px/1.25 t.$font-sans;
+  color: t.$ink;
+  letter-spacing: -0.015em;
+  transition: color 0.16s ease;
 
   @include m.phone {
-    min-height: 44px;
-  }
-
-  @include m.desktop {
-    color: t.$dim;
-    font-weight: 400;
+    font-size: 19px;
   }
 }
 
-.plannedCard {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  height: 100%;
-  min-height: 44px;
-  border-top: 1px dashed #4a4a4a;
-  padding: 14px 4px 6px;
-  text-align: left;
-  cursor: pointer;
-  color: t.$dim-aa;
-  font: 16px/1.5 t.$font-sans;
-  transition: transform 0.22s ease, border-color 0.2s ease, color 0.2s ease;
-
-  &:hover {
-    transform: translateY(-3px);
-    border-top-color: t.$red;
-    color: #d2cec7;
-  }
-
-  h3 {
-    font: 500 18px/1.3 t.$font-sans;
-    color: t.$ink;
-  }
-
-  @include m.desktop {
-    font-size: 12px;
-    color: t.$dim;
-
-    h3 {
-      font-size: 16px;
-    }
-  }
-
-  @include m.reduced-motion {
-    transition: none;
-    &:hover {
-      transform: none;
-    }
-  }
-}
-
-.plannedMeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font: 12px/1 t.$font-mono;
-  color: t.$dim-aa;
-  text-transform: uppercase;
-
-  @include m.desktop {
-    font-size: 9.5px;
-    color: t.$dim;
-  }
+.skillsLine {
+  font: 400 13px/1.45 t.$font-sans;
+  color: t.$dim;
 }

@@ -6,7 +6,9 @@ import {
   ABOUT_MD,
   BHAVIK_JAVA,
   NOW_LOG_ITEMS,
+  NOW_LOG_UPDATED,
   SKILL_CATEGORIES,
+  SKILL_USAGE,
 } from '@/data/about';
 import { PROJECTS } from '@/data/projects';
 import { MOTION_EASE } from '@/lib/motion/tokens';
@@ -112,35 +114,87 @@ export function AboutEditor() {
     const matched = PROJECTS.filter((p) =>
       p.tech.some((t) => t.toLowerCase() === target)
     ).map((p) => ({ slug: p.slug, title: p.title, status: p.status }));
-
-    if (matched.length === 0) {
-      setConsoleLines([
-        {
-          id: lineIdRef.current++,
-          text: `> grep -i "${skill}" data/projects.ts`,
-          muted: true,
-        },
-        {
-          id: lineIdRef.current++,
-          text: `No listed project uses ${skill} yet.`,
-          muted: true,
-        },
-      ]);
-      return;
-    }
+    const note = SKILL_USAGE[skill];
 
     setConsoleLines([
       {
         id: lineIdRef.current++,
-        text: `> grep -i "${skill}" data/projects.ts`,
+        text: `> inspect "${skill}"`,
         muted: true,
       },
-      {
-        id: lineIdRef.current++,
-        text: `Found ${matched.length} project${matched.length === 1 ? '' : 's'} using ${skill}:`,
-        projectSlugs: matched,
-      },
+      ...(note
+        ? [
+            {
+              id: lineIdRef.current++,
+              text: note,
+            },
+          ]
+        : []),
+      ...(matched.length > 0
+        ? [
+            {
+              id: lineIdRef.current++,
+              text: `Open in portfolio:`,
+              projectSlugs: matched,
+            },
+          ]
+        : []),
     ]);
+  };
+
+  const renderMarkdownLine = (raw: string, idx: number) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return <div key={idx} className={styles.mdSpacer} />;
+    if (trimmed.startsWith('## ')) {
+      return (
+        <div key={idx} className={styles.mdH2}>
+          <span className={styles.mdHash}>## </span>
+          {trimmed.slice(3)}
+        </div>
+      );
+    }
+    if (trimmed.startsWith('# ')) {
+      return (
+        <div key={idx} className={styles.mdH1}>
+          <span className={styles.mdHash}># </span>
+          {trimmed.slice(2)}
+        </div>
+      );
+    }
+    if (trimmed.startsWith('//')) {
+      return (
+        <div key={idx} className={styles.mdComment}>
+          {trimmed}
+        </div>
+      );
+    }
+
+    // Inline **bold** and `code` tokens
+    const parts = raw.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    return (
+      <div
+        key={idx}
+        className={trimmed.startsWith('- ') ? styles.mdBullet : styles.mdPara}
+      >
+        {parts.map((part, i) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return (
+              <strong key={i} className={styles.mdBold}>
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          if (part.startsWith('`') && part.endsWith('`')) {
+            return (
+              <code key={i} className={styles.mdCodeChip}>
+                {part.slice(1, -1)}
+              </code>
+            );
+          }
+          return <span key={i}>{part}</span>;
+        })}
+      </div>
+    );
   };
 
   const handleTabKeyDown = (
@@ -268,8 +322,16 @@ export function AboutEditor() {
               }}
               title={!typingDone ? 'Click to finish typing immediately' : undefined}
             >
-              {typingDone ? ABOUT_MD : ABOUT_MD.slice(0, typedLen)}
-              {!typingDone && <span className={styles.caret} aria-hidden="true" />}
+              {typingDone ? (
+                <div className={styles.mdDoc}>
+                  {ABOUT_MD.split('\n').map((ln, idx) => renderMarkdownLine(ln, idx))}
+                </div>
+              ) : (
+                <>
+                  {ABOUT_MD.slice(0, typedLen)}
+                  <span className={styles.caret} aria-hidden="true" />
+                </>
+              )}
             </motion.div>
           )}
 
@@ -366,7 +428,9 @@ export function AboutEditor() {
             >
               <div className={styles.codeLine}>
                 <span className={styles.lineNum}>1</span>
-                <span className={styles.cmt}># current focus log</span>
+                <span className={styles.cmt}>
+                  # live log · last updated: {NOW_LOG_UPDATED}
+                </span>
               </div>
               {NOW_LOG_ITEMS.map((item, idx) => (
                 <div key={item.text} className={styles.codeLine}>
@@ -377,6 +441,13 @@ export function AboutEditor() {
                   </span>
                 </div>
               ))}
+              <div className={styles.codeLine}>
+                <span className={styles.lineNum}>{NOW_LOG_ITEMS.length + 2}</span>
+                <span className={styles.lineBody}>
+                  <span className={styles.cmt}>$ tail -f now.log</span>
+                  <span className={styles.caret} aria-hidden="true" />
+                </span>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

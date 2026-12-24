@@ -3,14 +3,14 @@
 
 .wrap {
   position: relative;
-  margin: 48px auto 0;
+  margin: 32px auto 0;
   max-width: 800px;
-  border-top: 1px solid t.$rule;
-  padding-top: 36px;
+  border-top: 0;
+  padding-top: 12px;
 
   @include m.phone {
-    margin-top: 40px;
-    padding-top: 28px;
+    margin-top: 28px;
+    padding-top: 8px;
   }
 }
 
@@ -48,22 +48,22 @@
   pointer-events: none;
 }
 
-// Large Instrument Serif fill-in-the-sentence
+// Clean Instrument Sans fill-in-the-sentence (2-font system)
 .sentence {
-  font: 400 24px/1.48 t.$font-serif;
+  font: 400 22px/1.52 t.$font-sans;
   color: t.$ink;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.015em;
   text-align: left;
 
   @include m.tablet {
-    font-size: 32px;
-    line-height: 1.44;
+    font-size: 28px;
+    line-height: 1.5;
     text-align: center;
   }
 
   @include m.desktop {
-    font-size: 40px;
-    line-height: 1.42;
+    font-size: 32px;
+    line-height: 1.5;
     text-align: center;
   }
 }
@@ -407,11 +407,12 @@
   gap: 4px;
 
   strong {
-    font: 400 26px/1.15 t.$font-serif;
+    font: 600 22px/1.2 t.$font-sans;
+    letter-spacing: -0.015em;
     color: t.$green;
 
     @include m.phone {
-      font-size: 22px;
+      font-size: 19px;
     }
   }
 

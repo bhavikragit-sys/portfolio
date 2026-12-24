@@ -153,14 +153,50 @@
   cursor: crosshair;
 }
 
+// Horizontal month tick marks along the left chronological axis
+.monthTicks {
+  position: absolute;
+  left: 14px;
+  top: 42px;
+  bottom: 42px;
+  width: 68px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.tickRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tickLabel {
+  font: 700 8px/1 t.$font-mono;
+  color: rgba(236, 233, 225, 0.42);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  width: 26px;
+  flex: none;
+}
+
+.tickLine {
+  width: 18px;
+  height: 1px;
+  background: rgba(236, 233, 225, 0.16);
+}
+
 .axisLabels {
   position: absolute;
-  left: 16px;
+  right: 16px;
   top: 14px;
   bottom: 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  align-items: flex-end;
   pointer-events: none;
   font: 8.5px/1 t.$font-mono;
   color: t.$dim;

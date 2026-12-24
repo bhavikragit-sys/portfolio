@@ -167,26 +167,39 @@ textarea {
   }
 
   @include m.desktop {
+    margin-left: t.$side-width;
     padding: 0 44px; // Exact 2 * 22px grid multiple
+
+    > section,
+    > footer {
+      max-width: 1144px; // Exact 52 * 22px grid multiple
+      margin-inline: 0;
+    }
+
+    > #home {
+      max-width: 1144px;
+    }
   }
 }
 
 .section-block {
-  padding: 56px 0; // Phone: 56px between sections
-  scroll-margin-top: 68px;
-  border-bottom: 1px solid t.$rule;
-
-  &:last-of-type {
-    border-bottom: 0;
-  }
+  padding: 36px 0;
+  scroll-margin-top: 64px;
+  border-bottom: 0;
 
   @include m.tablet {
-    padding: 72px 0;
+    padding: 44px 0;
   }
 
   @include m.desktop {
-    padding: 88px 0; // Exact 4 * 22px grid multiple
+    padding: 48px 0;
     scroll-margin-top: 66px;
+  }
+}
+
+#projects.section-block {
+  @include m.desktop {
+    padding-top: 32px;
   }
 }
 

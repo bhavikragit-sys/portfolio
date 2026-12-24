@@ -193,6 +193,66 @@
   }
 }
 
+// Styled Markdown view inside about.md
+.mdDoc {
+  display: grid;
+  gap: 3px;
+  white-space: normal;
+}
+
+.mdH1 {
+  font: 600 18px/1.3 t.$font-sans;
+  color: t.$ink;
+  letter-spacing: -0.015em;
+}
+
+.mdH2 {
+  font: 600 13px/1.4 t.$font-sans;
+  color: t.$ink;
+  margin-top: 6px;
+}
+
+.mdHash {
+  font-family: t.$font-mono;
+  color: t.$red;
+  font-weight: 400;
+}
+
+.mdComment {
+  font: 11.5px/1.5 t.$font-mono;
+  color: #6b6863;
+  margin-bottom: 4px;
+}
+
+.mdPara {
+  font: 13px/1.65 t.$font-sans;
+  color: #d4d0c8;
+}
+
+.mdBullet {
+  font: 12.5px/1.6 t.$font-sans;
+  color: #d4d0c8;
+  padding-left: 6px;
+}
+
+.mdBold {
+  color: t.$ink;
+  font-weight: 600;
+}
+
+.mdCodeChip {
+  font: 11.5px/1.2 t.$font-mono;
+  color: t.$green;
+  background: rgba(53, 242, 106, 0.08);
+  border: 1px solid rgba(53, 242, 106, 0.24);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.mdSpacer {
+  height: 6px;
+}
+
 .caret {
   display: inline-block;
   width: 7px;

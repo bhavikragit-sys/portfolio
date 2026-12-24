@@ -7,17 +7,17 @@ $red: #ff2b24;
 $green: #35f26a;
 $line: #ffffff0d;
 $rule: #ffffff1a;
-$board: #149a60;
-$board-line: #ffffff1c;
+$board: #10613e; // Refined architect's cutting-mat emerald
+$board-line: #ffffff14;
 $linkedin: #46b4f2;
 $paper-warm: #e8d9b5;
 $paper-light: #f4f1e8;
 $dialog-bg: #efece3;
 $dark-ink: #141414;
 
-$side-width: 264px; // Exact 12 * 22px grid multiple on desktop (>= 1100px)
-$content-max: 1056px; // Exact 48 * 22px grid multiple
-$grid-size: 22px;
+$side-width: 252px; // Exact 14 * 18px grid multiple on desktop (>= 1100px)
+$content-max: 1044px; // Exact 58 * 18px grid multiple
+$grid-size: 18px;
 $board-grid-size: 18px;
 
 // Explicit responsive breakpoints
@@ -26,6 +26,5 @@ $bp-tablet-min: 768px;
 $bp-tablet-max: 1099px;
 $bp-desktop-min: 1100px;
 
-$font-sans: var(--font-instrument-sans), 'Instrument Sans', system-ui, sans-serif;
-$font-serif: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
-$font-mono: var(--font-space-mono), 'Space Mono', ui-monospace, monospace;
+$font-sans: var(--font-sans), 'Space Grotesk', system-ui, sans-serif;
+$font-mono: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;

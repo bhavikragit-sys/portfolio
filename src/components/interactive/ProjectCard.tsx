@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import type { ProjectEntry } from '@/data/projects';
 import { usePortfolioUi } from './ResumeContext';
-import { useCompanion } from './CompanionContext';
 import styles from './ProjectCard.module.scss';
 
 interface ProjectCardProps {
@@ -11,63 +10,59 @@ interface ProjectCardProps {
   indexLabel: string;
 }
 
+function PlannedBlueprint({ title, slug }: { title: string; slug: string }) {
+  return (
+    <div className={styles.blueprint} aria-hidden="true">
+      <div className={styles.bpTop}>
+        <span className={styles.bpPill} />
+        <span className={styles.bpChip}>{slug.toUpperCase()}</span>
+        <span className={styles.bpDot} />
+      </div>
+      <div className={styles.bpBody}>
+        <div className={styles.bpMainCard}>
+          <span className={styles.bpBarWide} />
+          <span className={styles.bpBarMid} />
+          <strong className={styles.bpTitle}>{title.split(':')[0]}</strong>
+        </div>
+        <div className={styles.bpSideCol}>
+          <span className={styles.bpTile} />
+          <span className={styles.bpTileAccent} />
+        </div>
+      </div>
+      <div className={styles.bpFooter}>
+        <span className={styles.bpTrack}>
+          <i />
+        </span>
+        <span className={styles.bpMiniPill} />
+      </div>
+    </div>
+  );
+}
+
 export function ProjectCard({ project, indexLabel }: ProjectCardProps) {
   const { openProject } = usePortfolioUi();
-  const { emit } = useCompanion();
 
   const handleOpen = () => {
-    emit({
-      type: 'project',
-      action: 'open',
-      title: project.title,
-      status: project.status,
-      firstTech: project.tech[0],
-    });
     openProject(project.slug);
   };
 
-  const handleHover = () => {
-    emit({
-      type: 'project',
-      action: 'hover',
-      title: project.title,
-      status: project.status,
-      firstTech: project.tech[0],
-    });
-  };
+  const statusTag =
+    project.status === 'live'
+      ? null
+      : project.status === 'building'
+        ? '[ WIP ]'
+        : '[ PLANNED ]';
 
-  if (project.status === 'planned') {
-    return (
-      <button
-        type="button"
-        className={styles.plannedCard}
-        onClick={handleOpen}
-        onMouseEnter={handleHover}
-        data-proj-reveal
-      >
-        <span className={styles.plannedMeta}>
-          <span>{indexLabel}, planned</span>
-          <span>details →</span>
-        </span>
-        <h3>{project.title}</h3>
-        <span>{project.summary}</span>
-      </button>
-    );
-  }
-
-  const cover = project.images[0];
-  const visibleTech = project.tech.slice(0, 5);
-  const extraTechCount = Math.max(0, project.tech.length - visibleTech.length);
-  const hasLinks = Boolean(project.liveUrl || project.githubUrl);
+  const hasTriptych = project.images.length >= 3;
+  const singleCover = project.images[0];
 
   return (
     <article
-      className={styles.card}
+      className={styles.item}
       role="button"
       tabIndex={0}
-      aria-label={`Open ${project.title} project details`}
+      aria-label={`Open ${project.title} details and timeline`}
       onClick={handleOpen}
-      onMouseEnter={handleHover}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -76,87 +71,62 @@ export function ProjectCard({ project, indexLabel }: ProjectCardProps) {
       }}
       data-proj-reveal
     >
-      <div
-        className={`${styles.media} ${cover?.contain ? styles.mediaContain : ''}`}
-      >
-        <div className={styles.badges}>
-          <span className={styles.statusBadge}>
-            <i
-              className={
-                project.status === 'live' ? styles.dotLive : styles.dotBuilding
-              }
-              aria-hidden="true"
-            />
-            {project.status}
-          </span>
-          {project.featured && (
-            <span className={styles.featuredTag}>Featured</span>
-          )}
-        </div>
-
-        {cover ? (
-          <Image
-            src={cover.src}
-            alt={cover.alt}
-            fill
-            sizes="(max-width: 860px) 100vw, 480px"
-          />
-        ) : (
-          <div className={styles.placeholder}>
-            <strong>{project.title}</strong>
-            <span>preview coming soon</span>
+      {/* Visual showcase directly on the drafting grid */}
+      <div className={styles.showcase}>
+        {hasTriptych ? (
+          <div className={styles.triptych}>
+            {project.images.slice(0, 3).map((img) => (
+              <div
+                key={img.src}
+                className={`${styles.phoneFrame} ${
+                  img.contain ? styles.frameContain : ''
+                }`}
+              >
+                <Image
+                  src={img.src}
+                  alt={img.alt}
+                  fill
+                  sizes="(max-width: 767px) 32vw, (max-width: 1099px) 16vw, 120px"
+                />
+              </div>
+            ))}
           </div>
+        ) : singleCover ? (
+          <div
+            className={`${styles.singleFrame} ${
+              singleCover.contain ? styles.frameContain : ''
+            }`}
+          >
+            <Image
+              src={singleCover.src}
+              alt={singleCover.alt}
+              fill
+              sizes="(max-width: 767px) 100vw, (max-width: 1099px) 50vw, 340px"
+            />
+          </div>
+        ) : (
+          <PlannedBlueprint title={project.title} slug={project.slug} />
         )}
       </div>
 
-      <div className={styles.body}>
-        <div className={styles.head}>
-          <h3>{project.title}</h3>
+      {/* Reference-style minimal meta + title + comma-separated skills */}
+      <div className={styles.meta}>
+        <div className={styles.indexRow}>
           <span className={styles.index}>{indexLabel}</span>
-        </div>
-
-        <p className={styles.summary}>{project.summary}</p>
-
-        {visibleTech.length > 0 && (
-          <div className={styles.techRow}>
-            {visibleTech.map((tag) => (
-              <span key={tag} className={styles.techChip}>
-                {tag}
-              </span>
-            ))}
-            {extraTechCount > 0 && (
-              <span className={styles.techChip}>+{extraTechCount}</span>
-            )}
-          </div>
-        )}
-
-        <div className={styles.footer}>
-          {hasLinks && (
-            <div className={styles.links}>
-              {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  Live ↗
-                </a>
-              )}
-              {project.githubUrl && (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  GitHub
-                </a>
-              )}
-            </div>
+          {statusTag && <span className={styles.statusTag}>{statusTag}</span>}
+          {project.status === 'live' && (
+            <span className={styles.liveTag}>
+              <i aria-hidden="true" />
+              LIVE
+            </span>
           )}
-          <span className={styles.detailsHint}>Details →</span>
         </div>
+
+        <h3 className={styles.title}>{project.title}</h3>
+
+        {project.tech.length > 0 && (
+          <p className={styles.skillsLine}>{project.tech.join(', ')}</p>
+        )}
       </div>
     </article>
   );

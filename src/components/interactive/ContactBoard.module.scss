@@ -66,20 +66,23 @@
   border-radius: 6px;
   color: #fff;
   text-align: center;
-  font: 38px/1 t.$font-serif;
+  font: 600 34px/1.05 t.$font-sans;
+  letter-spacing: -0.025em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 
   small {
     display: block;
     font: 12px/1.5 t.$font-mono;
+    letter-spacing: 0;
   }
 
   @include m.desktop {
-    left: 4%;
-    top: 6%;
+    left: 5%;
+    top: 8%;
     min-height: auto;
     padding: 0;
     border: 0;
-    font-size: clamp(34px, 4.5vw, 58px);
+    font-size: clamp(32px, 4.1vw, 52px);
 
     small {
       font-size: 10px;
@@ -98,15 +101,17 @@
   padding: 14px 16px;
   font: 600 16px/1.2 t.$font-sans;
   color: t.$dark-ink;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.18);
 
   b {
-    font: 56px/1 t.$font-serif;
+    font: 600 50px/1 t.$font-sans;
+    letter-spacing: -0.04em;
   }
 
   @include m.desktop {
     display: block;
-    right: 3%;
-    top: 5%;
+    right: 4%;
+    top: 6%;
     width: 190px;
     height: 220px;
     border-width: 7px;
@@ -115,8 +120,8 @@
 
     b {
       display: block;
-      font-size: 110px;
-      line-height: 1.2;
+      font-size: 98px;
+      line-height: 1.25;
       text-align: center;
     }
   }
@@ -125,7 +130,7 @@
 .mail {
   background: t.$paper-warm;
   padding: 16px;
-  box-shadow: 3px 5px 0 rgba(0, 0, 0, 0.2);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32), 0 2px 5px rgba(0, 0, 0, 0.18);
   font: 14px/1.4 t.$font-sans;
 
   strong {
@@ -183,6 +188,7 @@
   padding: 12px;
   color: t.$dark-ink;
   font: 13px/1.4 t.$font-sans;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32), 0 2px 5px rgba(0, 0, 0, 0.18);
 
   pre {
     background: #171717;

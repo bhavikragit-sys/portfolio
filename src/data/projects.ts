@@ -8,6 +8,15 @@ export interface ProjectImage {
   contain?: boolean;
 }
 
+export interface ProjectTimelineStep {
+  phase: string;
+  title: string;
+  description: string;
+  state: 'done' | 'active' | 'upcoming';
+  /** Optional date label. Omit if not set. */
+  date?: string;
+}
+
 export interface ProjectEntry {
   slug: string;
   title: string;
@@ -23,6 +32,7 @@ export interface ProjectEntry {
     whatIBuilt: string;
     highlights?: readonly string[];
   };
+  timeline?: readonly ProjectTimelineStep[];
 }
 
 /**
@@ -32,8 +42,8 @@ export interface ProjectEntry {
 export const PROJECTS: readonly ProjectEntry[] = [
   {
     slug: 'stayora',
-    title: 'STAYORA',
-    summary: 'Rentals, from browsing to booking.',
+    title: 'STAYORA: Rentals, from Browsing to Booking',
+    summary: 'Full-stack rental discovery, secure sessions, reservations, and reviews.',
     status: 'live',
     featured: true,
     tech: [
@@ -80,14 +90,44 @@ export const PROJECTS: readonly ProjectEntry[] = [
         'Responsive desktop and mobile browsing-to-booking flow',
       ],
     },
+    timeline: [
+      {
+        phase: '01 · Planning & Schema',
+        title: 'Data modeling & user flows',
+        description:
+          'Mapped the browsing-to-booking journey and designed MongoDB collections for users, listings, reservations, and reviews.',
+        state: 'done',
+      },
+      {
+        phase: '02 · Backend API',
+        title: 'REST endpoints & cookie auth',
+        description:
+          'Built Node + Express routes with HTTP-only JWT cookie sessions, Zod payload validation, and Cloudinary image uploads.',
+        state: 'done',
+      },
+      {
+        phase: '03 · Frontend UI',
+        title: 'Discovery, search & property pages',
+        description:
+          'Implemented responsive React screens for home discovery, mobile listings search, detailed property views, and booking flows.',
+        state: 'done',
+      },
+      {
+        phase: '04 · Hardening & Launch',
+        title: 'Security headers & deployment',
+        description:
+          'Added Helmet headers, rate limiting, and deployed the live application to Vercel.',
+        state: 'done',
+      },
+    ],
   },
   {
     slug: 'craveit',
-    title: 'CRAVEIT',
-    summary: 'Discover food places through reels.',
+    title: 'CRAVEIT: Discover Food Places Through Reels',
+    summary: 'Short-form reel discovery experience focused on exploring local food spots.',
     status: 'planned',
     featured: false,
-    tech: [],
+    tech: ['Planned', 'Short-form Video', 'Discovery UX'],
     images: [],
     details: {
       problem:
@@ -95,14 +135,43 @@ export const PROJECTS: readonly ProjectEntry[] = [
       whatIBuilt:
         'Planned: a short-form reel discovery experience focused on exploring local food places.',
     },
+    timeline: [
+      {
+        phase: '01 · Concept',
+        title: 'Problem framing & scope',
+        description:
+          'Defined the core reel-first browsing idea to evaluate dishes and atmosphere faster than text lists.',
+        state: 'done',
+      },
+      {
+        phase: '02 · Design',
+        title: 'Wireframes & feed flow',
+        description:
+          'Upcoming: layout for vertical video cards, quick place details, and saved spots.',
+        state: 'upcoming',
+      },
+      {
+        phase: '03 · Build',
+        title: 'Media pipeline & frontend',
+        description:
+          'Upcoming: build the core discovery feed, backend API, and responsive mobile player.',
+        state: 'upcoming',
+      },
+      {
+        phase: '04 · Launch',
+        title: 'Testing & release',
+        description: 'Upcoming: polish performance and ship the first version.',
+        state: 'upcoming',
+      },
+    ],
   },
   {
     slug: 'tark',
-    title: 'TARK',
-    summary: 'An app for trading and financial markets.',
+    title: 'TARK: App for Trading & Financial Markets',
+    summary: 'Focused workspace for trading ideas and financial market context.',
     status: 'planned',
     featured: false,
-    tech: [],
+    tech: ['Planned', 'Markets', 'Workspace UI'],
     images: [],
     details: {
       problem:
@@ -110,14 +179,42 @@ export const PROJECTS: readonly ProjectEntry[] = [
       whatIBuilt:
         'Planned: a focused application for trading workflows and financial markets.',
     },
+    timeline: [
+      {
+        phase: '01 · Concept',
+        title: 'Workflow definition',
+        description:
+          'Identified the goal of consolidating market context and trading notes in one clean interface.',
+        state: 'done',
+      },
+      {
+        phase: '02 · Design',
+        title: 'Information architecture',
+        description:
+          'Upcoming: design calm, readable screens for tracking views and ideas.',
+        state: 'upcoming',
+      },
+      {
+        phase: '03 · Build',
+        title: 'Core app & data layer',
+        description: 'Upcoming: implement backend models and interactive UI.',
+        state: 'upcoming',
+      },
+      {
+        phase: '04 · Launch',
+        title: 'Review & release',
+        description: 'Upcoming: refine usability and publish.',
+        state: 'upcoming',
+      },
+    ],
   },
   {
     slug: 'evolv',
-    title: 'EVOLV',
-    summary: 'Habits, goals and progress tracking.',
+    title: 'EVOLV: Habits, Goals & Progress Tracking',
+    summary: 'Minimal workspace connecting daily actions to long-term progress.',
     status: 'planned',
     featured: false,
-    tech: [],
+    tech: ['Planned', 'Productivity', 'Progress UI'],
     images: [],
     details: {
       problem:
@@ -125,6 +222,33 @@ export const PROJECTS: readonly ProjectEntry[] = [
       whatIBuilt:
         'Planned: a minimal workspace for habits, goals, and progress tracking.',
     },
+    timeline: [
+      {
+        phase: '01 · Concept',
+        title: 'Goal & habit loop',
+        description:
+          'Scoped a distraction-free model linking daily habits directly to milestone progress.',
+        state: 'done',
+      },
+      {
+        phase: '02 · Design',
+        title: 'Check-in & streak UI',
+        description: 'Upcoming: design simple daily check-ins and progress summaries.',
+        state: 'upcoming',
+      },
+      {
+        phase: '03 · Build',
+        title: 'Full-stack implementation',
+        description: 'Upcoming: build API, persistence, and responsive dashboard.',
+        state: 'upcoming',
+      },
+      {
+        phase: '04 · Launch',
+        title: 'Polish & release',
+        description: 'Upcoming: test daily workflows and ship.',
+        state: 'upcoming',
+      },
+    ],
   },
 ];
 

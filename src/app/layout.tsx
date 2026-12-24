@@ -1,39 +1,37 @@
 import type { Metadata, Viewport } from 'next';
 import {
+  Space_Grotesk,
+  JetBrains_Mono,
   Instrument_Sans,
-  Instrument_Serif,
-  Space_Mono,
 } from 'next/font/google';
 import { SITE, getSiteUrl } from '@/data/site';
 import { PortfolioUiProvider } from '@/components/interactive/ResumeContext';
-import { CompanionProvider } from '@/components/interactive/CompanionContext';
 import { Loader } from '@/components/layout/Loader';
 import { SmoothScroll } from '@/components/layout/SmoothScroll';
 import { ProjectModal } from '@/components/interactive/ProjectModal';
 import { CommandPalette } from '@/components/interactive/CommandPalette';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { ScrollSceneMount } from '@/components/interactive/ScrollSceneMount';
 import { GridCursor } from '@/components/interactive/GridCursor';
 import '@/styles/globals.scss';
 
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-mono',
+  display: 'swap',
+});
+
 const instrumentSans = Instrument_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-instrument-sans',
-  display: 'swap',
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-instrument-serif',
-  display: 'swap',
-});
-
-const spaceMono = Space_Mono({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-space-mono',
+  weight: ['400', '500'],
+  variable: '--font-bio',
   display: 'swap',
 });
 
@@ -79,7 +77,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrumentSans.variable} ${instrumentSerif.variable} ${spaceMono.variable}`}
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${instrumentSans.variable}`}
     >
       <body>
         <a href="#home" className="skip-link">
@@ -87,15 +85,12 @@ export default function RootLayout({
         </a>
         <JsonLd />
         <PortfolioUiProvider>
-          <CompanionProvider>
-            <ScrollSceneMount />
-            <GridCursor />
-            <Loader />
-            <SmoothScroll />
-            {children}
-            <ProjectModal />
-            <CommandPalette />
-          </CompanionProvider>
+          <GridCursor />
+          <Loader />
+          <SmoothScroll />
+          {children}
+          <ProjectModal />
+          <CommandPalette />
         </PortfolioUiProvider>
       </body>
     </html>

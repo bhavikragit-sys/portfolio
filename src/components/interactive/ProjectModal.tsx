@@ -236,6 +236,39 @@ export function ProjectModal() {
                     ))}
                   </ul>
                 )}
+
+              {project.timeline && project.timeline.length > 0 && (
+                <div className={styles.timelineSection}>
+                  <small className={styles.timelineHead}>Project Timeline</small>
+                  <ol className={styles.timelineList}>
+                    {project.timeline.map((step) => (
+                      <li key={step.phase} className={styles.timelineStep}>
+                        <span
+                          className={`${styles.timelineDot} ${
+                            step.state === 'done'
+                              ? styles.dotDone
+                              : step.state === 'active'
+                                ? styles.dotActive
+                                : styles.dotUpcoming
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className={styles.timelineMeta}>
+                          <span className={styles.timelinePhase}>{step.phase}</span>
+                          {step.date && (
+                            <span className={styles.timelineDate}>{step.date}</span>
+                          )}
+                          <span className={styles.timelineState}>{step.state}</span>
+                        </div>
+                        <strong className={styles.timelineTitle}>
+                          {step.title}
+                        </strong>
+                        <p className={styles.timelineDesc}>{step.description}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </div>
           </motion.div>
         </motion.div>

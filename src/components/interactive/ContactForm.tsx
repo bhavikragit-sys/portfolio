@@ -7,7 +7,6 @@ import { SITE } from '@/data/site';
 import { CONTACT_LIMITS } from '@/lib/validation/contact';
 import { MOTION_EASE } from '@/lib/motion/tokens';
 import { usePortfolioUi } from './ResumeContext';
-import { useCompanion } from './CompanionContext';
 import styles from './ContactForm.module.scss';
 
 const INITIAL_STATE: ContactActionState = {
@@ -22,6 +21,14 @@ const TOPIC_CHIPS = [
   'Java/DSA',
   'AI',
 ] as const;
+
+const TOPIC_PLACEHOLDERS: Record<string, string> = {
+  'an internship': 'Role, team, timeline, or link to the JD...',
+  'a project': 'Share a quick brief, stack, or deadline...',
+  'an idea': 'Tell me what you are sketching or want to validate...',
+  'Java/DSA': 'Drop the problem link or topic...',
+  AI: 'Share the workflow, model, or prototype you have in mind...',
+};
 
 // Envelope particle burst dots (shown ONLY during the success animation)
 const ENVELOPE_DOTS = Array.from({ length: 24 }, (_, i) => {
@@ -84,7 +91,6 @@ export function ContactForm() {
     INITIAL_STATE
   );
   const { markPlaneSent } = usePortfolioUi();
-  const { emit } = useCompanion();
   const prefersReducedMotion = useReducedMotion();
 
   const [name, setName] = useState('');
@@ -358,7 +364,6 @@ export function ContactForm() {
                     className={`${styles.chip} ${active ? styles.chipActive : ''}`}
                     onClick={() => {
                       setTopic(chip);
-                      emit({ type: 'topic', topic: chip });
                     }}
                   >
                     {chip}
@@ -396,7 +401,10 @@ export function ContactForm() {
                       id="contact-message"
                       name="message"
                       maxLength={CONTACT_LIMITS.messageMax}
-                      placeholder="Anything else you'd like to share (optional)..."
+                      placeholder={
+                        TOPIC_PLACEHOLDERS[topic.trim()] ??
+                        "Anything else you'd like to share (optional)..."
+                      }
                       value={details}
                       onChange={(e) => setDetails(e.target.value)}
                       onFocus={(e) => scrollFieldIntoView(e.currentTarget)}
