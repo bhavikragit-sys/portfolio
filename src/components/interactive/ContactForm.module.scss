@@ -239,6 +239,10 @@
   caret-color: t.$red;
   transition: border-color 0.16s ease;
 
+  @include m.phone {
+    font-size: 16px;
+  }
+
   &::placeholder {
     color: rgba(166, 162, 154, 0.56);
   }

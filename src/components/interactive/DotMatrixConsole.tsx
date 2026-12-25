@@ -240,15 +240,17 @@ export function DotMatrixConsole() {
     };
 
     const drawSprite = (
-      frame: SpriteFrame,
+      frame: SpriteFrame | undefined,
       startX: number,
       startY: number,
       facing: 1 | -1
     ) => {
+      if (!frame || frame.length === 0) return;
       const h = frame.length;
       const w = frame[0]?.length ?? 0;
       for (let r = 0; r < h; r += 1) {
-        const rowStr = frame[r]!;
+        const rowStr = frame[r];
+        if (!rowStr) continue;
         for (let c = 0; c < w; c += 1) {
           const ch = rowStr[c] ?? '.';
           if (ch === '.') continue;
@@ -270,13 +272,15 @@ export function DotMatrixConsole() {
       }
 
       // 2. Choose active sprite frame
-      let list: readonly SpriteFrame[];
+      let list: readonly SpriteFrame[] | undefined;
       if (sim.state === 'idle' && sim.stretching && pet.frames.stretch) {
         list = pet.frames.stretch;
       } else {
         list = pet.frames[sim.state];
       }
-      const frame = list[sim.frameIdx % list.length]!;
+      if (!list || list.length === 0) return;
+      const frame = list[sim.frameIdx % list.length];
+      if (!frame) return;
       const drawX = Math.round(sim.x);
 
       let bobY = 0;

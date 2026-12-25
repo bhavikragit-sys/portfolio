@@ -34,6 +34,19 @@
     color: t.$red;
   }
 
+  // Sticky cascading dossier deck on mobile (< 768px) — keeps all file tabs visible
+  @include m.phone {
+    position: sticky;
+    top: calc(108px + env(safe-area-inset-top, 0px) + var(--stack-i, 0) * 20px);
+    z-index: calc(1 + var(--stack-i, 0));
+    will-change: auto;
+    box-shadow: 0 -10px 26px rgba(0, 0, 0, 0.78);
+
+    &:hover {
+      transform: none;
+    }
+  }
+
   @include m.reduced-motion {
     &:hover {
       transform: none;

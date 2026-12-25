@@ -127,6 +127,12 @@ textarea,
 a {
   color: inherit;
   text-decoration: none;
+  touch-action: manipulation;
+}
+
+button,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 button {
@@ -138,9 +144,15 @@ button {
 }
 
 input,
-textarea {
+textarea,
+select {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
+
+  @include m.phone {
+    font-size: max(16px, 1em);
+  }
 }
 
 :focus-visible {

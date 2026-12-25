@@ -8,7 +8,7 @@
   z-index: 0;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 28px;
+  gap: 22px;
   padding-top: 22px;
 
   @include m.tablet {
@@ -62,12 +62,14 @@
   border-radius: 0;
   padding: 16px 16px 14px;
   color: t.$ink;
-  will-change: transform;
+  touch-action: pan-y;
+  will-change: auto;
 
   @include m.desktop {
     cursor: grab;
     user-select: none;
     touch-action: none;
+    will-change: transform;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
 
     &:active {
@@ -208,12 +210,22 @@
   width: 100%;
   height: auto;
   cursor: crosshair;
+
+  @include m.phone {
+    max-height: 112px;
+    object-fit: cover;
+    touch-action: pan-y;
+  }
 }
 
 // CTRL.SYS live sliders
 .sliders {
   display: grid;
   gap: 11px;
+
+  @include m.phone {
+    gap: 6px;
+  }
 }
 
 .sliderRow {
@@ -222,6 +234,13 @@
   font: 700 9px/1 t.$font-mono;
   letter-spacing: 0.08em;
   color: t.$dim-aa;
+
+  @include m.phone {
+    min-height: 44px;
+    align-content: center;
+    gap: 4px;
+    font-size: 10px;
+  }
 
   span {
     display: flex;
@@ -241,6 +260,11 @@
     height: 12px;
     background: transparent;
     cursor: pointer;
+    touch-action: pan-x;
+
+    @include m.phone {
+      height: 28px;
+    }
 
     &::-webkit-slider-runnable-track {
       height: 1px;
@@ -255,6 +279,12 @@
       background: t.$red;
       border: 1px solid #ece9e1;
       border-radius: 0;
+
+      @include m.phone {
+        width: 16px;
+        height: 16px;
+        margin-top: -8px;
+      }
     }
 
     &::-moz-range-track {
@@ -268,6 +298,11 @@
       background: t.$red;
       border: 1px solid #ece9e1;
       border-radius: 0;
+
+      @include m.phone {
+        width: 16px;
+        height: 16px;
+      }
     }
   }
 }

@@ -9,19 +9,25 @@
 
 .board {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'gh in'
+    'mail mail'
+    'lc rs'
+    'call call';
+  gap: 10px;
+  padding: 14px;
   background-color: t.$board;
   @include m.grid-bg(t.$board-grid-size, t.$board-line);
   color: t.$dark-ink;
-  border-radius: 6px;
-  will-change: transform;
+  border-radius: 0;
+  will-change: auto;
 
   @include m.tablet {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: none;
     gap: 14px;
     padding: 20px;
   }
@@ -33,6 +39,7 @@
     padding: 0;
     border-radius: 0;
     overflow: hidden;
+    will-change: transform;
   }
 }
 
@@ -56,27 +63,40 @@
 }
 
 .gh {
+  grid-area: gh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 84px;
-  padding: 14px;
+  min-height: 82px;
+  padding: 10px 8px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 6px;
+  border-radius: 0;
   color: #fff;
   text-align: center;
-  font: 600 34px/1.05 t.$font-sans;
+  font: 600 24px/1.05 t.$font-sans;
   letter-spacing: -0.025em;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 
   small {
     display: block;
-    font: 12px/1.5 t.$font-mono;
+    font: 10px/1.4 t.$font-mono;
     letter-spacing: 0;
   }
 
+  @include m.tablet {
+    grid-area: auto;
+    font-size: 34px;
+    padding: 14px;
+
+    small {
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+
   @include m.desktop {
+    grid-area: auto;
     left: 5%;
     top: 8%;
     min-height: auto;
@@ -92,23 +112,42 @@
 }
 
 .inPost {
+  grid-area: in;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  min-height: 76px;
+  min-height: 82px;
   background: t.$linkedin;
-  border: 6px dotted t.$board;
-  padding: 14px 16px;
-  font: 600 16px/1.2 t.$font-sans;
+  border: 5px dotted t.$board;
+  padding: 10px 12px;
+  font: 600 12px/1.2 t.$font-sans;
   color: t.$dark-ink;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.18);
 
   b {
-    font: 600 50px/1 t.$font-sans;
+    align-self: flex-end;
+    font: 600 32px/0.9 t.$font-sans;
     letter-spacing: -0.04em;
   }
 
+  @include m.tablet {
+    grid-area: auto;
+    flex-direction: row;
+    align-items: center;
+    border-width: 6px;
+    padding: 14px 16px;
+    font-size: 16px;
+
+    b {
+      align-self: auto;
+      font-size: 50px;
+      line-height: 1;
+    }
+  }
+
   @include m.desktop {
+    grid-area: auto;
     display: block;
     right: 4%;
     top: 6%;
@@ -128,38 +167,56 @@
 }
 
 .mail {
+  grid-area: mail;
   background: t.$paper-warm;
-  padding: 16px;
+  padding: 12px 14px;
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32), 0 2px 5px rgba(0, 0, 0, 0.18);
-  font: 14px/1.4 t.$font-sans;
+  font: 13px/1.35 t.$font-sans;
 
   strong {
     display: block;
     border: 2px solid t.$dark-ink;
-    margin-top: 12px;
-    padding: 10px 8px;
-    font: 700 13px t.$font-mono;
+    margin-top: 8px;
+    padding: 8px;
+    font: 700 12px t.$font-mono;
     text-align: center;
     overflow-wrap: anywhere;
   }
 
   button {
-    margin-top: 10px;
+    margin-top: 8px;
     min-height: 44px;
+    width: 100%;
     padding: 0 12px;
     border: 1px solid t.$dark-ink;
-    border-radius: 4px;
-    font: 700 12px t.$font-mono;
+    border-radius: 0;
+    font: 700 11px t.$font-mono;
     color: t.$dark-ink;
     background: transparent;
     cursor: pointer;
   }
 
   @include m.tablet {
+    grid-area: auto;
     grid-column: span 2;
+    padding: 16px;
+    font-size: 14px;
+
+    strong {
+      margin-top: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+    }
+
+    button {
+      width: auto;
+      font-size: 12px;
+    }
   }
 
   @include m.desktop {
+    grid-area: auto;
+    grid-column: auto;
     right: 12%;
     top: 33%;
     width: min(330px, 80%);
@@ -173,6 +230,7 @@
     button {
       margin-top: 8px;
       min-height: auto;
+      width: auto;
       padding: 0;
       border: 0;
       font: 10px t.$font-mono;
@@ -183,23 +241,38 @@
 }
 
 .lc {
+  grid-area: lc;
   display: block;
   background: t.$paper-light;
-  padding: 12px;
+  padding: 8px 8px 10px;
   color: t.$dark-ink;
-  font: 13px/1.4 t.$font-sans;
+  font: 11px/1.3 t.$font-sans;
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32), 0 2px 5px rgba(0, 0, 0, 0.18);
 
   pre {
     background: #171717;
     color: t.$green;
-    font: 12px/1.6 t.$font-mono;
-    padding: 12px;
-    margin-bottom: 8px;
+    font: 9.5px/1.45 t.$font-mono;
+    padding: 8px;
+    margin-bottom: 6px;
     overflow: hidden;
   }
 
+  @include m.tablet {
+    grid-area: auto;
+    padding: 12px;
+    font-size: 13px;
+
+    pre {
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+  }
+
   @include m.desktop {
+    grid-area: auto;
     left: 5%;
     top: 39%;
     width: 210px;
@@ -217,12 +290,20 @@
 }
 
 .rs {
+  grid-area: rs;
   display: flex;
+  align-items: center;
   justify-content: center;
   color: #fff;
-  padding: 6px 0;
+  padding: 4px 0;
+
+  @include m.tablet {
+    grid-area: auto;
+    padding: 6px 0;
+  }
 
   @include m.desktop {
+    grid-area: auto;
     display: block;
     left: 36%;
     bottom: 5%;
@@ -231,21 +312,31 @@
 }
 
 .call {
+  grid-area: call;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
+  min-height: 46px;
   border: 2px solid #fff;
-  border-radius: 8px;
+  border-radius: 0;
   color: #fff;
-  font: 700 18px/1 t.$font-mono;
-  padding: 12px 24px;
+  font: 700 14px/1 t.$font-mono;
+  padding: 10px 20px;
   background: t.$board;
 
+  @include m.tablet {
+    grid-area: auto;
+    min-height: 52px;
+    font-size: 18px;
+    padding: 12px 24px;
+  }
+
   @include m.desktop {
+    grid-area: auto;
     right: 4%;
     bottom: 12%;
     min-height: auto;
+    border-radius: 8px;
     font: 22px/2.6 t.$font-mono;
     padding: 0 34px;
   }

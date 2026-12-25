@@ -43,7 +43,7 @@ export function HelixCanvas({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || weeks.length === 0) return;
+    if (!canvas || !Array.isArray(weeks) || weeks.length === 0) return;
 
     let cancelled = false;
     let cleanup: (() => void) | undefined;

@@ -40,7 +40,7 @@ export function Projects() {
       ensureGsapPlugins();
       const mm = gsap.matchMedia();
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.from('[data-proj-reveal]', {
           y: 24,
           opacity: 0,
@@ -104,11 +104,12 @@ export function Projects() {
         </p>
       ) : (
         <div className={styles.galleryGrid}>
-          {visibleProjects.map((project) => (
+          {visibleProjects.map((project, idx) => (
             <ProjectCard
               key={project.slug}
               project={project}
               indexLabel={getIndexLabel(project.slug)}
+              stackIndex={idx}
             />
           ))}
         </div>

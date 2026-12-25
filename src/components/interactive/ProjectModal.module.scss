@@ -109,6 +109,12 @@
     color: t.$ink;
     border-color: t.$red;
   }
+
+  @include m.phone {
+    width: 44px;
+    height: 44px;
+    font-size: 14px;
+  }
 }
 
 .counter {
@@ -133,6 +139,12 @@
   &:hover {
     color: t.$red;
     border-color: t.$red;
+  }
+
+  @include m.phone {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 10px;
   }
 }
 
@@ -279,6 +291,14 @@
   &:hover {
     color: t.$ink;
   }
+
+  @include m.phone {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 4px;
+    font-size: 10px;
+  }
 }
 
 .tabBtnActive {
@@ -317,6 +337,7 @@
 .primaryBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding: 8px 13px;
   border-radius: 0;
   background: #ff4f24;
@@ -330,11 +351,20 @@
     background: transparent;
     color: #ff4f24;
   }
+
+  @include m.phone {
+    min-height: 44px;
+    flex: 1;
+    padding: 0 10px;
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
 }
 
 .secondaryBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding: 8px 12px;
   border-radius: 0;
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -346,6 +376,14 @@
   &:hover {
     border-color: t.$red;
     color: t.$red;
+  }
+
+  @include m.phone {
+    min-height: 44px;
+    flex: 1;
+    padding: 0 10px;
+    font-size: 9.5px;
+    white-space: nowrap;
   }
 }
 

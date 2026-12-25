@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import type { ProjectEntry } from '@/data/projects';
 import { usePortfolioUi } from './ResumeContext';
@@ -8,6 +9,7 @@ import styles from './ProjectCard.module.scss';
 interface ProjectCardProps {
   project: ProjectEntry;
   indexLabel: string;
+  stackIndex?: number;
 }
 
 export function getProjectTabMeta(slug: string): {
@@ -153,7 +155,11 @@ function CornerHandles() {
   );
 }
 
-export function ProjectCard({ project, indexLabel }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  indexLabel,
+  stackIndex = 0,
+}: ProjectCardProps) {
   const { openProject } = usePortfolioUi();
   const tab = getProjectTabMeta(project.slug);
   const coverImage = project.images[0];
@@ -165,6 +171,7 @@ export function ProjectCard({ project, indexLabel }: ProjectCardProps) {
   return (
     <article
       className={styles.card}
+      style={{ '--stack-i': stackIndex } as CSSProperties}
       role="button"
       tabIndex={0}
       aria-label={`Inspect ${project.title}`}

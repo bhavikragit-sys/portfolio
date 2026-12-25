@@ -145,18 +145,23 @@ export function PetPreloader() {
         }
 
         // Draw crisp pixel pet sprite frame
-        const frameIdx = Math.floor(elapsed / 95) % runFrames.length;
-        const frame = runFrames[frameIdx]!;
-        const drawY = Math.round(BASELINE_Y - petH + hopY);
-        const drawX = Math.round(x);
+        if (runFrames.length > 0) {
+          const frameIdx = Math.floor(elapsed / 95) % runFrames.length;
+          const frame = runFrames[frameIdx];
+          if (frame) {
+            const drawY = Math.round(BASELINE_Y - petH + hopY);
+            const drawX = Math.round(x);
 
-        for (let r = 0; r < frame.length; r += 1) {
-          const row = frame[r]!;
-          for (let c = 0; c < row.length; c += 1) {
-            const ch = row[c] ?? '.';
-            if (ch === '.') continue;
-            ctx.fillStyle = PIXEL_COLORS[ch] ?? '#ff2b24';
-            ctx.fillRect(drawX + c * PX, drawY + r * PX, PX, PX);
+            for (let r = 0; r < frame.length; r += 1) {
+              const row = frame[r];
+              if (!row) continue;
+              for (let c = 0; c < row.length; c += 1) {
+                const ch = row[c] ?? '.';
+                if (ch === '.') continue;
+                ctx.fillStyle = PIXEL_COLORS[ch] ?? '#ff2b24';
+                ctx.fillRect(drawX + c * PX, drawY + r * PX, PX, PX);
+              }
+            }
           }
         }
       }
