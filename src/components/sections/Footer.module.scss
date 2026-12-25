@@ -2,6 +2,7 @@
 @use '../../styles/mixins' as m;
 
 .footer {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,9 +13,34 @@
   font: 12px/1.6 t.$font-mono;
   color: t.$dim-aa;
 
+  @include m.phone {
+    margin-top: 38px;
+    padding: 18px 0 24px;
+    background: #0a0a0a;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
   @include m.desktop {
     font-size: 10px;
     color: t.$dim;
+  }
+}
+
+// Mobile-only patrolling pet rail sitting directly along the 1px top hairline
+.petTrack {
+  display: none;
+
+  @include m.phone {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 34px;
+    pointer-events: auto;
   }
 }
 
@@ -28,8 +54,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: t.$green;
-  box-shadow: 0 0 8px rgba(53, 242, 106, 0.8);
+  background: #00e676;
+  box-shadow: 0 0 8px rgba(0, 230, 118, 0.72);
   animation: footPulse 2s ease-in-out infinite;
   flex: none;
 
@@ -52,6 +78,12 @@
   display: inline-flex;
   align-items: center;
   gap: 20px;
+
+  @include m.phone {
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
 }
 
 .avail {
@@ -62,18 +94,21 @@
 .topBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
   color: t.$red;
   font: 700 12px/1 t.$font-mono;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   border: 1px solid rgba(255, 43, 36, 0.45);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 0 14px;
+  white-space: nowrap;
   transition: background-color 0.2s ease, color 0.2s ease;
 
   @include m.desktop {
     min-height: auto;
+    border-radius: 4px;
     font-size: 10px;
     padding: 6px 10px;
   }

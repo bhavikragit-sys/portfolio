@@ -23,6 +23,17 @@ const DotMatrixConsole = dynamic(
   }
 );
 
+function CornerHandles() {
+  return (
+    <>
+      <span className={`${styles.handle} ${styles.hTL}`} aria-hidden="true" />
+      <span className={`${styles.handle} ${styles.hTR}`} aria-hidden="true" />
+      <span className={`${styles.handle} ${styles.hBL}`} aria-hidden="true" />
+      <span className={`${styles.handle} ${styles.hBR}`} aria-hidden="true" />
+    </>
+  );
+}
+
 /**
  * Mobile & tablet (< 1100px) game block below About.
  * On desktop (>= 1100px), the console lives inside the Hero desk companion column
@@ -37,17 +48,20 @@ export function TakeABreak() {
   return (
     <div className={styles.wrap} id="take-a-break">
       <div className={styles.card}>
+        <CornerHandles />
+        <span className={styles.tab}>PET.SYS</span>
+
         <div className={styles.copy}>
-          <strong>Interactive pet</strong>
           <span>Dot-matrix Cat, Robot, Bunny &amp; Horse.</span>
         </div>
+
         <button
           type="button"
           className={styles.playBtn}
           aria-expanded={opened}
           onClick={() => setOpened((v) => !v)}
         >
-          {opened ? 'Hide' : 'Play'}
+          {opened ? 'HIDE' : 'PLAY'}
         </button>
       </div>
 

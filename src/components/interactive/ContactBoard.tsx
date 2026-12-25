@@ -16,6 +16,7 @@ export function ContactBoard() {
   const stageRef = useRef<HTMLDivElement>(null);
   const zRef = useRef(1);
   const movedMapRef = useRef<Record<string, boolean>>({});
+  const downPosRef = useRef<Record<string, { x: number; y: number }>>({});
   const [copyLabel, setCopyLabel] = useState('Copy address');
   const [resetTick, setResetTick] = useState(0);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -39,11 +40,30 @@ export function ContactBoard() {
 
   const handleCopy = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(SITE.email);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(SITE.email);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
       setCopyLabel('Copied');
       window.setTimeout(() => setCopyLabel('Copy address'), 2200);
     } catch {
-      setCopyLabel('Select address above');
+      // Fallback for non-HTTPS local/LAN contexts (e.g. testing on mobile Wi-Fi)
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = SITE.email;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopyLabel(ok ? 'Copied' : 'Select address above');
+        if (ok) window.setTimeout(() => setCopyLabel('Copy address'), 2200);
+      } catch {
+        setCopyLabel('Select address above');
+      }
     }
   }, []);
 
@@ -126,17 +146,33 @@ export function ContactBoard() {
   ) => {
     if (!isDesktop) return;
     movedMapRef.current[id] = false;
+    downPosRef.current[id] = { x: e.clientX, y: e.clientY };
     bringToFront(e.currentTarget);
   };
 
   const handlePieceDragStart = (id: PieceId) => () => {
-    movedMapRef.current[id] = true;
+    // Wait for drag end distance check rather than blocking tiny click jitters
+    movedMapRef.current[id] = false;
   };
 
-  const handlePieceDragEnd = (id: PieceId) => () => {
-    window.setTimeout(() => {
-      movedMapRef.current[id] = false;
-    }, 60);
+  const handlePieceDragEnd = (id: PieceId) => (
+    e: MouseEvent | TouchEvent | PointerEvent
+  ) => {
+    const start = downPosRef.current[id];
+    const point =
+      'clientX' in e
+        ? { x: e.clientX, y: e.clientY }
+        : 'changedTouches' in e && e.changedTouches[0]
+          ? { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY }
+          : null;
+    const dist =
+      start && point ? Math.hypot(point.x - start.x, point.y - start.y) : 0;
+    if (dist > 6) {
+      movedMapRef.current[id] = true;
+      window.setTimeout(() => {
+        movedMapRef.current[id] = false;
+      }, 120);
+    }
   };
 
   const guardClick = (id: PieceId) => (e: React.MouseEvent<HTMLElement>) => {
@@ -232,14 +268,22 @@ export function ContactBoard() {
           onPointerDown={(e) => {
             if (!isDesktop) return;
             const target = e.target as HTMLElement;
-            if (target.closest('button')) return;
+            if (target.closest('button, a')) return;
             movedMapRef.current.mail = false;
+            downPosRef.current.mail = { x: e.clientX, y: e.clientY };
             bringToFront(e.currentTarget);
           }}
           data-board-piece="mail"
         >
           Leave an email for {SITE.firstName}
-          <strong>{SITE.email}</strong>
+          <strong>
+            <a
+              href={`mailto:${SITE.email}?subject=${encodeURIComponent(SITE.emailSubject)}`}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {SITE.email}
+            </a>
+          </strong>
           <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}

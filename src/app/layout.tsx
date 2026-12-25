@@ -7,11 +7,8 @@ import {
 import { SITE, getSiteUrl } from '@/data/site';
 import { PortfolioUiProvider } from '@/components/interactive/ResumeContext';
 import { PetPreloader } from '@/components/layout/PetPreloader';
-import { SmoothScroll } from '@/components/layout/SmoothScroll';
-import { ProjectModal } from '@/components/interactive/ProjectModal';
-import { CommandPalette } from '@/components/interactive/CommandPalette';
+import { ClientOverlays } from '@/components/layout/ClientOverlays';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { GridCursor } from '@/components/interactive/GridCursor';
 import '@/styles/globals.scss';
 
 const spaceGrotesk = Space_Grotesk({
@@ -82,12 +79,9 @@ export default function RootLayout({
       <body>
         <JsonLd />
         <PortfolioUiProvider>
-          <GridCursor />
           <PetPreloader />
-          <SmoothScroll />
           {children}
-          <ProjectModal />
-          <CommandPalette />
+          <ClientOverlays />
         </PortfolioUiProvider>
       </body>
     </html>

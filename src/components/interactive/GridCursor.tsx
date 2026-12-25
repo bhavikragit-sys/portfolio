@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { subscribeToMasterTicker } from '@/lib/motion/ticker';
 import styles from './GridCursor.module.scss';
 
@@ -8,17 +8,24 @@ const GRID_SIZE = 18;
 const FADE_MS = 650;
 
 /**
- * Red pixel trail that snaps to the 22×22px drafting grid behind page content.
- * Active cells light up in #ff2b24 and smoothly decay to dark crimson → transparent.
+ * Red pixel trail that snaps to the 18×18px drafting grid behind page content.
+ * Skips mounting completely on touch/mobile and reduced-motion devices.
  */
 export function GridCursor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!canHover || calm) return;
+    if (canHover && !calm) {
+      const t = window.setTimeout(() => setEnabled(true), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, []);
 
+  useEffect(() => {
+    if (!enabled) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -53,7 +60,6 @@ export function GridCursor() {
       if (col === lastCol && row === lastRow) return;
 
       const now = performance.now();
-      // Interpolate fast mouse jumps so the pixel trail stays continuous
       if (lastCol !== -999 && lastRow !== -999) {
         const dc = col - lastCol;
         const dr = row - lastRow;
@@ -101,7 +107,6 @@ export function GridCursor() {
         }
 
         const t = 1 - age / FADE_MS;
-        // Crisp ease-out fade: stays vibrant red briefly, then dims to deep crimson
         const alpha = Math.pow(t, 1.35) * 0.92;
         const g = Math.round(43 * Math.pow(t, 1.8));
         const b = Math.round(36 * Math.pow(t, 1.8));
@@ -112,7 +117,6 @@ export function GridCursor() {
         const row = Number(key.slice(sep + 1));
 
         ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-        // Leave 1px for the drafting grid line so the square snaps inside the cell
         ctx.fillRect(col * GRID_SIZE + 1, row * GRID_SIZE + 1, GRID_SIZE - 1, GRID_SIZE - 1);
       }
 
@@ -125,7 +129,9 @@ export function GridCursor() {
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
     };
-  }, []);
+  }, [enabled]);
+
+  if (!enabled) return null;
 
   return <canvas ref={canvasRef} className={styles.cursorCanvas} aria-hidden="true" />;
 }
