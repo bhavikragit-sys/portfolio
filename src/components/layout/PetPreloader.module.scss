@@ -1,0 +1,31 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #0a0a0a;
+  display: grid;
+  place-items: center;
+  clip-path: inset(0 0 0% 0);
+  opacity: 1;
+  transition: clip-path 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.15s ease;
+  will-change: clip-path, opacity;
+}
+
+.exiting {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+
+.quickFade {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.track {
+  display: block;
+  width: min(380px, 84vw);
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}

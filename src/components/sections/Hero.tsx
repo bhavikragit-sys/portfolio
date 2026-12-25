@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { SITE } from '@/data/site';
 import { ResumeStamp } from '@/components/interactive/ResumeStamp';
 import { Magnetic } from '@/components/interactive/Magnetic';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
+import type { PortraitMode } from '@/components/interactive/PortraitCanvas';
 import { ensureGsapPlugins, gsap, useGSAP } from '@/lib/motion/gsap';
 import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
 import styles from './Hero.module.scss';
@@ -45,6 +46,7 @@ const DotMatrixConsole = dynamic(
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const { loaderDone, markHeroReady } = usePortfolioUi();
+  const [portraitMode, setPortraitMode] = useState<PortraitMode>('render');
 
   useEffect(() => {
     const timer = window.setTimeout(markHeroReady, 300);
@@ -90,18 +92,34 @@ export function Hero() {
       <aside className={styles.sideRail} aria-label="Profile sidebar">
         <div className={styles.railTop}>
           <div className={styles.portraitWrap}>
-            <PortraitCanvas />
+            <PortraitCanvas mode={portraitMode} />
+            <div className={styles.modeToggle} role="group" aria-label="Portrait display mode">
+              <button
+                type="button"
+                aria-pressed={portraitMode === 'render'}
+                className={portraitMode === 'render' ? styles.modeActive : undefined}
+                onClick={() => setPortraitMode('render')}
+              >
+                RENDER
+              </button>
+              <span aria-hidden="true">/</span>
+              <button
+                type="button"
+                aria-pressed={portraitMode === 'raw'}
+                className={portraitMode === 'raw' ? styles.modeActive : undefined}
+                onClick={() => setPortraitMode('raw')}
+              >
+                RAW
+              </button>
+            </div>
           </div>
 
           <div className={styles.redBio}>
             <p>
-              Bhavik Ragit is a Computer Science Engineering student at YCCE
-              Nagpur (B.Tech, 2025–2029) building full-stack web apps with
-              React, Node, Express and MongoDB.
-            </p>
-            <p>
-              Focused on clean UI, Java, data structures &amp; algorithms, and
-              practical AI tools—always learning by shipping real projects.
+              Bhavik Ragit is a software developer and computer science student
+              based in Nagpur. He builds full-stack web software with a focus on
+              clear structure, calm interfaces, and thoughtful interaction
+              details.
             </p>
           </div>
         </div>
@@ -119,14 +137,11 @@ export function Hero() {
           </h1>
           <div className={styles.introCopy}>
             <p data-hero-reveal>
-              I&apos;m a Computer Science Engineering student at YCCE Nagpur
-              who enjoys turning ideas into real, usable products. I build
-              full-stack web applications with React, Node, Express, and
-              MongoDB—focusing on clean interfaces and thoughtful details.
-            </p>
-            <p data-hero-reveal>
-              Right now my focus is Java, DSA, advanced React, and exploring
-              practical AI in web apps.
+              I build web applications that aim to stay straightforward under
+              the hood and deliberate on screen. Most of my attention goes toward
+              clean architecture, readable code, and the small interface
+              decisions that make software easier to trust and use. Good
+              engineering and good presentation rarely need to be loud.
             </p>
           </div>
         </div>

@@ -6,7 +6,7 @@ import {
 } from 'next/font/google';
 import { SITE, getSiteUrl } from '@/data/site';
 import { PortfolioUiProvider } from '@/components/interactive/ResumeContext';
-import { Loader } from '@/components/layout/Loader';
+import { PetPreloader } from '@/components/layout/PetPreloader';
 import { SmoothScroll } from '@/components/layout/SmoothScroll';
 import { ProjectModal } from '@/components/interactive/ProjectModal';
 import { CommandPalette } from '@/components/interactive/CommandPalette';
@@ -80,13 +80,10 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${instrumentSans.variable}`}
     >
       <body>
-        <a href="#home" className="skip-link">
-          Skip to main content
-        </a>
         <JsonLd />
         <PortfolioUiProvider>
           <GridCursor />
-          <Loader />
+          <PetPreloader />
           <SmoothScroll />
           {children}
           <ProjectModal />

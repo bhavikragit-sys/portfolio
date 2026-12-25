@@ -5,57 +5,52 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 24px;
 }
 
 .filterBtn {
   position: relative;
-  padding: 6px 11px;
-  min-height: 34px;
-  border-radius: 4px;
-  border: 1px solid #ffffff1c;
-  background: rgba(12, 12, 12, 0.72);
+  padding: 6px 10px;
+  min-height: 32px;
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #0a0a0a;
   font: 700 9.5px/1 t.$font-mono;
-  color: t.$dim;
+  color: t.$dim-aa;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  transition: color 0.15s ease, border-color 0.15s ease;
-
-  @include m.phone {
-    min-height: 44px;
-    padding: 0 14px;
-    font-size: 12px;
-    color: t.$dim-aa;
-  }
+  letter-spacing: 0.06em;
+  transition: color 0.14s ease, border-color 0.14s ease;
 
   &:hover {
     color: t.$ink;
-    border-color: #ffffff44;
+    border-color: rgba(255, 255, 255, 0.55);
   }
 }
 
 .filterActive {
-  color: t.$ink;
-  border-color: t.$red;
-  background: rgba(255, 43, 36, 0.12);
+  color: #080808;
+  background: t.$ink;
+  border-color: t.$ink;
 }
 
-// Clean borderless 3-column showcase grid sitting directly on the drafting grid
+// Balanced 2x2 modular dossier grid (no orphan card on desktop)
 .galleryGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 40px;
-  align-items: start;
+  gap: 36px 28px;
+  align-items: stretch;
+  max-width: 860px;
+  padding-top: 14px;
 
   @include m.tablet {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 40px 26px;
+    gap: 36px 24px;
   }
 
   @include m.desktop {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 48px 28px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 28px;
   }
 }
 
@@ -66,22 +61,22 @@
 }
 
 .moreRow {
-  margin-top: 32px;
+  margin-top: 28px;
   display: flex;
   justify-content: flex-start;
 }
 
 .moreBtn {
-  min-height: 44px;
-  border: 1px solid #ffffff2b;
-  border-radius: 5px;
+  min-height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 0;
   padding: 10px 18px;
-  font: 700 12px/1 t.$font-mono;
+  font: 700 10.5px/1 t.$font-mono;
   color: t.$ink;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: rgba(12, 12, 12, 0.72);
-  transition: border-color 0.2s ease, color 0.2s ease;
+  letter-spacing: 0.07em;
+  background: #0a0a0a;
+  transition: border-color 0.16s ease, color 0.16s ease;
 
   &:hover {
     border-color: t.$red;

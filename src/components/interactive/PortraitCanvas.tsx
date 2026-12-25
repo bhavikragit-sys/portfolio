@@ -12,6 +12,7 @@ interface Dot {
   vx: number;
   vy: number;
   r: number;
+  v: number;
   bucket: number;
   seed: number;
 }
@@ -22,6 +23,8 @@ const STEP = 7;
 const BUCKETS = 12;
 const BRUSH_RADIUS = 115;
 const GLYPHS = '012479{};<>#/=()[]+';
+// ASCII character density ramp for RAW mode (sparse -> dense)
+const ASCII_RAMP = ' .:-=+*#%@';
 
 const BUCKET_COLORS = Array.from({ length: BUCKETS }, (_, i) => {
   const v = i / (BUCKETS - 1);
@@ -29,13 +32,26 @@ const BUCKET_COLORS = Array.from({ length: BUCKETS }, (_, i) => {
   return `rgb(${l},${l},${l})`;
 });
 
+export type PortraitMode = 'render' | 'raw';
+
 /**
- * Pixelated monochrome portrait that ripples fluidly under the pointer/touch
- * and morphs nearby dots into glowing numbers & code characters.
+ * Pixelated monochrome portrait that ripples fluidly under the pointer/touch,
+ * morphs hovered dots into numbers & code characters, and supports RENDER / RAW modes.
  */
-export function PortraitCanvas({ className }: { className?: string }) {
+export function PortraitCanvas({
+  className,
+  mode = 'render',
+}: {
+  className?: string;
+  mode?: PortraitMode;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const modeRef = useRef<PortraitMode>(mode);
   const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -83,6 +99,7 @@ export function PortraitCanvas({ className }: { className?: string }) {
             vx: 0,
             vy: 0,
             r: 1.05 + 2.25 * v,
+            v,
             bucket,
             seed: x * 13 + y * 7,
           });
@@ -91,7 +108,54 @@ export function PortraitCanvas({ className }: { className?: string }) {
       setReady(true);
     };
 
+    const drawRawFrame = (scan: number, glyphTick: number) => {
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.font = '700 8px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i < dots.length; i += 1) {
+        const o = dots[i]!;
+        let near = 0;
+        let pushX = 0;
+        let pushY = 0;
+        if (pointerActive && !calm) {
+          const dx = o.x - mx;
+          const dy = o.y - my;
+          const dist = Math.hypot(dx, dy) || 1;
+          near = Math.max(0, 1 - dist / BRUSH_RADIUS);
+          if (near > 0) {
+            const ease = near * near;
+            pushX = (dx / dist) * ease * 24;
+            pushY = (dy / dist) * ease * 24;
+          }
+        }
+        const springK = pointerActive ? 0.16 : 0.2;
+        o.vx = (o.vx + (o.x + pushX - o.px) * springK) * 0.72;
+        o.vy = (o.vy + (o.y + pushY - o.py) * springK) * 0.72;
+        o.px += o.vx;
+        o.py += o.vy;
+
+        const isRed = near > 0.35 || Math.abs(o.y - scan) < 4.5;
+        const rampIdx = Math.min(
+          ASCII_RAMP.length - 1,
+          Math.floor(o.v * ASCII_RAMP.length)
+        );
+        const ch =
+          near > 0.25
+            ? GLYPHS[(o.seed + glyphTick) % GLYPHS.length] ?? '0'
+            : ASCII_RAMP[rampIdx] ?? '.';
+        if (ch === ' ') continue;
+        ctx.fillStyle = isRed ? '#ff2b24' : BUCKET_COLORS[o.bucket]!;
+        ctx.fillText(ch, o.px, o.py);
+      }
+    };
+
     const drawStaticFrame = () => {
+      if (modeRef.current === 'raw') {
+        drawRawFrame(-999, 0);
+        return;
+      }
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       for (let i = 0; i < dots.length; i += 1) {
         const o = dots[i]!;
@@ -133,14 +197,14 @@ export function PortraitCanvas({ className }: { className?: string }) {
     const redDots: Dot[] = [];
     const codeGlyphs: { dot: Dot; ch: string; red: boolean }[] = [];
     let startTime = -1;
-    let drewStatic = false;
+    let lastStaticMode: PortraitMode | null = null;
 
     const unsubscribe = subscribeToMasterTicker((timeSec) => {
       if (!visible || dots.length === 0) return;
 
       if (calm) {
-        if (!drewStatic) {
-          drewStatic = true;
+        if (lastStaticMode !== modeRef.current) {
+          lastStaticMode = modeRef.current;
           drawStaticFrame();
         }
         return;
@@ -155,6 +219,11 @@ export function PortraitCanvas({ className }: { className?: string }) {
       const tMs = timeSec * 1000;
       const scan = (tMs / 9) % 820 - 140;
       const glyphTick = Math.floor(tMs / 110);
+
+      if (modeRef.current === 'raw') {
+        drawRawFrame(scan, glyphTick);
+        return;
+      }
 
       for (let b = 0; b < BUCKETS; b += 1) bucketDots[b]!.length = 0;
       redDots.length = 0;
@@ -172,7 +241,6 @@ export function PortraitCanvas({ className }: { className?: string }) {
           const dist = Math.hypot(dx, dy) || 1;
           near = Math.max(0, 1 - dist / BRUSH_RADIUS);
           if (near > 0) {
-            // Smooth fluid radial push with slight swirl
             const ease = near * near;
             const force = ease * 32;
             pushX = (dx / dist) * force - (dy / dist) * ease * 9;
@@ -229,7 +297,7 @@ export function PortraitCanvas({ className }: { className?: string }) {
       }
 
       if (codeGlyphs.length > 0) {
-        ctx.font = 'bold 11px "Space Mono", monospace';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (let j = 0; j < codeGlyphs.length; j += 1) {

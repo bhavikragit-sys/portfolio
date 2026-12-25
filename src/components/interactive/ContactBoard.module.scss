@@ -272,6 +272,51 @@
   }
 }
 
+// Translucent architect's drafting ruler (desktop draggable)
+.ruler {
+  display: none;
+
+  @include m.desktop {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    left: 32%;
+    top: 16%;
+    width: 224px;
+    height: 36px;
+    padding: 5px 10px;
+    background: linear-gradient(
+      180deg,
+      rgba(236, 233, 225, 0.22) 0%,
+      rgba(236, 233, 225, 0.1) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 3px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.26);
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.55) 0,
+      rgba(255, 255, 255, 0.55) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+    background-size: 100% 8px;
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    font: 700 8px/1 t.$font-mono;
+    color: rgba(255, 255, 255, 0.85);
+    letter-spacing: 0.06em;
+
+    em {
+      font-style: normal;
+      font-weight: 400;
+      opacity: 0.72;
+    }
+  }
+}
+
 .planeNote {
   background: #f4f1e8;
   color: t.$dark-ink;

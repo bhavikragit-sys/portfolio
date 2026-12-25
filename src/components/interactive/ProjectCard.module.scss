@@ -1,278 +1,207 @@
 @use '../../styles/tokens' as t;
 @use '../../styles/mixins' as m;
 
-// Borderless editorial showcase item sitting directly on the drafting grid
-.item {
+// Solid matte system-module project card (0px corners, 1px border, 4px white anchors)
+.card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  height: 100%;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 0;
   cursor: pointer;
   outline: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+  will-change: transform;
 
-  &:focus-visible .showcase {
+  &:focus-visible {
     outline: 2px solid t.$red;
     outline-offset: 4px;
   }
 
-  &:hover .showcase {
-    transform: translateY(-4px);
+  &:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.7);
   }
 
-  &:hover .title {
-    color: #fff;
+  &:hover .imgWrap img {
+    transform: scale(1.03);
+  }
+
+  &:hover .inspect {
+    color: t.$red;
   }
 
   @include m.reduced-motion {
-    &:hover .showcase {
+    &:hover {
+      transform: none;
+    }
+    &:hover .imgWrap img {
       transform: none;
     }
   }
 }
 
-.showcase {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  overflow: hidden;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+// Tiny 4x4px white corner anchor handles
+.handle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #ece9e1;
+  pointer-events: none;
+  z-index: 3;
 }
 
-// 3-screen triptych mockup row (mirrors reference items 02 / 03 / 04)
-.triptych {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  padding: 6px;
-  background: transparent;
+.hTL {
+  top: -2px;
+  left: -2px;
+}
+.hTR {
+  top: -2px;
+  right: -2px;
+}
+.hBL {
+  bottom: -2px;
+  left: -2px;
+}
+.hBR {
+  bottom: -2px;
+  right: -2px;
 }
 
-.phoneFrame {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #141414;
-  border: 2px solid #2b2b2b;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
-
-  img {
-    object-fit: cover;
-    object-position: top center;
-    display: block;
-  }
-}
-
-// Single framed app/web showcase (mirrors reference item 05)
-.singleFrame {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #141414;
-  border: 1.5px solid #2b2b2b;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-
-  img {
-    object-fit: cover;
-    object-position: top center;
-    display: block;
-  }
-}
-
-.frameContain {
-  background: #f4f3ef;
-
-  img {
-    object-fit: contain;
-    object-position: center top;
-  }
-}
-
-// Minimal bento wireframe blueprint for planned projects (mirrors reference item 01 vibe)
-.blueprint {
-  width: 100%;
-  height: 100%;
-  padding: 10px;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 8px;
-  background: #0f0f0f;
-  border: 1px solid #262626;
-  border-radius: 10px;
-}
-
-.bpTop {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bpPill {
-  width: 34px;
-  height: 8px;
-  border-radius: 999px;
-  background: #232323;
-}
-
-.bpChip {
-  font: 700 8px/1 t.$font-mono;
-  color: t.$dim-aa;
-  letter-spacing: 0.08em;
-  padding: 3px 6px;
-  border-radius: 4px;
-  background: #191919;
-  border: 1px solid #2b2b2b;
-}
-
-.bpDot {
-  margin-left: auto;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: t.$red;
-  opacity: 0.65;
-}
-
-.bpBody {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 8px;
-}
-
-.bpMainCard {
-  padding: 10px;
-  border-radius: 8px;
-  background: linear-gradient(155deg, #1a1a1a 0%, #121212 100%);
-  border: 1px solid #252525;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 5px;
-}
-
-.bpBarWide {
-  width: 72%;
-  height: 6px;
-  border-radius: 3px;
-  background: #2d2d2d;
-}
-
-.bpBarMid {
-  width: 48%;
-  height: 5px;
-  border-radius: 3px;
-  background: #232323;
-}
-
-.bpTitle {
-  margin-top: 2px;
-  font: 600 13px/1 t.$font-sans;
-  color: #cfccc4;
-  letter-spacing: -0.01em;
-}
-
-.bpSideCol {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  gap: 8px;
-}
-
-.bpTile {
-  border-radius: 8px;
-  background: #171717;
-  border: 1px solid #242424;
-}
-
-.bpTileAccent {
-  border-radius: 8px;
-  background: linear-gradient(145deg, rgba(53, 242, 106, 0.14), rgba(20, 20, 20, 0.9));
-  border: 1px solid rgba(53, 242, 106, 0.28);
-}
-
-.bpFooter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bpTrack {
-  flex: 1;
-  height: 8px;
-  border-radius: 999px;
-  background: #1a1a1a;
-  overflow: hidden;
-
-  i {
-    display: block;
-    width: 34%;
-    height: 100%;
-    border-radius: 999px;
-    background: rgba(53, 242, 106, 0.45);
-  }
-}
-
-.bpMiniPill {
-  width: 24px;
-  height: 8px;
-  border-radius: 999px;
-  background: #262626;
-}
-
-// Reference-style typography below the visual
-.meta {
-  display: grid;
-  gap: 6px;
-}
-
-.indexRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 400 12px/1.2 t.$font-mono;
-  color: t.$dim-aa;
-}
-
-.index {
-  font-variant-numeric: tabular-nums;
-}
-
-.statusTag {
-  font-size: 11px;
-  color: t.$dim-aa;
-  letter-spacing: 0.04em;
-}
-
-.liveTag {
+// Colored pixel/mono tab sitting on the top-left edge
+.tab {
+  position: absolute;
+  top: -17px;
+  left: -1px;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
-  color: t.$green;
-  letter-spacing: 0.06em;
+  padding: 3px 6px;
+  font: 700 8.5px/1 t.$font-mono;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 
-  i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: t.$green;
+.tabDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #080808;
+  animation: livePulse 1.6s ease-in-out infinite;
+
+  @include m.reduced-motion {
+    animation: none;
   }
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.tabGreen {
+  background: t.$green;
+  color: #080808;
+}
+
+.tabOrange {
+  background: #ff4f24;
+  color: #080808;
+}
+
+.tabBlue {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.tabInk {
+  background: #cfccc4;
+  color: #080808;
+}
+
+// Sharp 0px-corner visual preview frame
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: #060606;
+}
+
+.imgWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  img {
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+}
+
+.schematic {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: #060606;
+}
+
+.schemSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+// Consistent card footer aligned evenly across all 4 cards
+.footer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 700 9.5px/1 t.$font-mono;
+  letter-spacing: 0.06em;
+}
+
+.index {
+  color: t.$dim;
+  font-variant-numeric: tabular-nums;
+}
+
+.inspect {
+  color: t.$dim-aa;
+  transition: color 0.15s ease;
 }
 
 .title {
-  font: 500 20px/1.25 t.$font-sans;
-  color: t.$ink;
+  font: 600 17px/1.25 t.$font-sans;
   letter-spacing: -0.015em;
-  transition: color 0.16s ease;
-
-  @include m.phone {
-    font-size: 19px;
-  }
+  color: t.$ink;
 }
 
-.skillsLine {
-  font: 400 13px/1.45 t.$font-sans;
-  color: t.$dim;
+.summary {
+  font: 400 13px/1.5 t.$font-sans;
+  color: #bab6ae;
 }

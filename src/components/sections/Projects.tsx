@@ -6,7 +6,7 @@ import { PROJECTS, getProjectTechFilters } from '@/data/projects';
 import { ProjectCard } from '@/components/interactive/ProjectCard';
 import { ScrollHeading } from '@/components/interactive/ScrollHeading';
 import { ensureGsapPlugins, gsap, useGSAP } from '@/lib/motion/gsap';
-import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { MOTION_EASE } from '@/lib/motion/tokens';
 import styles from './Projects.module.scss';
 
 const INITIAL_VISIBLE_COUNT = 6;
@@ -42,15 +42,15 @@ export function Projects() {
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from('[data-proj-reveal]', {
-          y: 20,
+          y: 24,
           opacity: 0,
-          duration: MOTION_DURATION.reveal,
-          stagger: 0.08,
+          duration: 0.42,
+          stagger: 0.06,
           ease: MOTION_EASE.out,
           clearProps: 'opacity,y',
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 82%',
+            start: 'top 84%',
             once: true,
           },
         });

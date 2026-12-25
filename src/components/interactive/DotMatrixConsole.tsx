@@ -552,7 +552,7 @@ export function DotMatrixConsole() {
         tabIndex={0}
         role="application"
         aria-label="Pet canvas. Click the pet to pet it, click empty space to throw a ball. Keyboard: Enter or Space throws ball, P pets, Z naps."
-        className={styles.canvas}
+        className={`${styles.canvas} pet-canvas`}
         onPointerDown={handleCanvasPointerDown}
         onKeyDown={handleKeyDown}
       />

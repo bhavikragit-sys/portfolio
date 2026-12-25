@@ -62,6 +62,40 @@ body {
   padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   -webkit-font-smoothing: antialiased;
 
+  // Crisp 16x16 pixel SVG cursors strictly on fine-pointer desktop devices
+  @media (hover: hover) and (pointer: fine) {
+    html,
+    body,
+    *,
+    canvas {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M1 1h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2H6v1H5v1H4v1H1z' fill='%23080808'/%3E%3Cpath d='M2 2h1v1h1v1h1v1h1v1h1v1h1v1H5v1H4v1H2z' fill='%23ece9e1'/%3E%3C/svg%3E") 1 1, auto !important;
+    }
+
+    a,
+    a *,
+    button,
+    button *,
+    [role='button'],
+    [role='button'] *,
+    label,
+    select,
+    input[type='range'],
+    canvas.pet-canvas {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M5 1h3v5h2V5h2v2h2v5h-1v2h-1v1H6v-1H5v-1H4v-2H3V9h2z' fill='%23080808'/%3E%3Cpath d='M6 2h1v5h1V6h1v1h1v1h1v4h-1v2H6v-1H5v-2H4v-1h2z' fill='%23ece9e1'/%3E%3C/svg%3E") 6 1, pointer !important;
+    }
+
+    [data-sys-mod],
+    [data-board-piece] {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M4 4h2V3h2v1h2V3h2v2h2v6h-1v2h-1v1H5v-1H4v-2H3V6h1z' fill='%23080808'/%3E%3Cpath d='M5 5h1V4h1v2h1V4h1v2h1V5h1v6h-1v2H6v-1H5v-2H4V7h1z' fill='%23ece9e1'/%3E%3C/svg%3E") 7 6, grab !important;
+    }
+
+    [data-sys-mod]:active,
+    [data-board-piece]:active,
+    [data-dragging='true'] {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M4 4h2V3h2v1h2V3h2v2h2v6h-1v2h-1v1H5v-1H4v-2H3V6h1z' fill='%23080808'/%3E%3Cpath d='M5 5h1V4h1v2h1V4h1v2h1V5h1v6h-1v2H6v-1H5v-2H4V7h1z' fill='%23ece9e1'/%3E%3C/svg%3E") 7 6, grabbing !important;
+    }
+  }
+
   // Fixed drafting grid locked across sidebar, header, and scrolling main
   &::before {
     content: '';

@@ -57,7 +57,7 @@ export function ContactBoard() {
       mm.add('(min-width: 1100px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.fromTo(
           '[data-board-shell]',
-          { rotateX: 9, y: 34, scale: 0.97, transformPerspective: 1200 },
+          { rotateX: 7, y: 28, scale: 0.98, transformPerspective: 1200 },
           {
             rotateX: 0,
             y: 0,
@@ -66,11 +66,25 @@ export function ContactBoard() {
             scrollTrigger: {
               trigger: stage,
               start: 'top 92%',
-              end: 'top 45%',
-              scrub: 0.6,
+              end: 'top 46%',
+              scrub: 0.5,
             },
           }
         );
+
+        gsap.from('[data-board-piece]', {
+          y: -18,
+          opacity: 0,
+          duration: 0.42,
+          stagger: 0.055,
+          ease: 'back.out(1.4)',
+          clearProps: 'opacity,y',
+          scrollTrigger: {
+            trigger: stage,
+            start: 'top 78%',
+            once: true,
+          },
+        });
       });
 
       return () => mm.revert();
@@ -131,6 +145,11 @@ export function ContactBoard() {
     }
   };
 
+  const tidyTransition = (idx: number) =>
+    resetTick > 0
+      ? { type: 'spring' as const, stiffness: 380, damping: 28, delay: idx * 0.06 }
+      : MOTION_EASE.springDrag;
+
   return (
     <div className={styles.boardStage} ref={stageRef}>
       <div className={styles.board} id="board" data-board-shell>
@@ -143,9 +162,9 @@ export function ContactBoard() {
           drag={isDesktop}
           dragMomentum={false}
           dragElastic={0.12}
-          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          whileDrag={isDesktop ? { scale: 1.03, filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.42))' } : undefined}
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
-          transition={MOTION_EASE.springDrag}
+          transition={tidyTransition(0)}
           onPointerDown={(e) => handlePiecePointerDown('gh', e)}
           onDragStart={handlePieceDragStart('gh')}
           onDragEnd={handlePieceDragEnd('gh')}
@@ -166,9 +185,9 @@ export function ContactBoard() {
           drag={isDesktop}
           dragMomentum={false}
           dragElastic={0.12}
-          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          whileDrag={isDesktop ? { scale: 1.03, filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.42))' } : undefined}
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
-          transition={MOTION_EASE.springDrag}
+          transition={tidyTransition(1)}
           onPointerDown={(e) => handlePiecePointerDown('in', e)}
           onDragStart={handlePieceDragStart('in')}
           onDragEnd={handlePieceDragEnd('in')}
@@ -188,9 +207,9 @@ export function ContactBoard() {
           drag={isDesktop}
           dragMomentum={false}
           dragElastic={0.12}
-          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          whileDrag={isDesktop ? { scale: 1.03, filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.42))' } : undefined}
           animate={isDesktop ? { x: 0, y: 0, rotate: 3 } : undefined}
-          transition={MOTION_EASE.springDrag}
+          transition={tidyTransition(2)}
           onPointerDown={(e) => handlePiecePointerDown('lc', e)}
           onDragStart={handlePieceDragStart('lc')}
           onDragEnd={handlePieceDragEnd('lc')}
@@ -207,9 +226,9 @@ export function ContactBoard() {
           drag={isDesktop}
           dragMomentum={false}
           dragElastic={0.12}
-          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          whileDrag={isDesktop ? { scale: 1.03, filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.42))' } : undefined}
           animate={isDesktop ? { x: 0, y: 0, rotate: -2 } : undefined}
-          transition={MOTION_EASE.springDrag}
+          transition={tidyTransition(3)}
           onPointerDown={(e) => {
             if (!isDesktop) return;
             const target = e.target as HTMLElement;
@@ -236,9 +255,9 @@ export function ContactBoard() {
           drag={isDesktop}
           dragMomentum={false}
           dragElastic={0.12}
-          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          whileDrag={isDesktop ? { scale: 1.03, filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.42))' } : undefined}
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
-          transition={MOTION_EASE.springDrag}
+          transition={tidyTransition(4)}
           onPointerDown={(e) => handlePiecePointerDown('rs', e)}
           onDragStart={handlePieceDragStart('rs')}
           onDragEnd={handlePieceDragEnd('rs')}
@@ -258,9 +277,9 @@ export function ContactBoard() {
           drag={isDesktop}
           dragMomentum={false}
           dragElastic={0.12}
-          whileDrag={isDesktop ? { scale: 1.05 } : undefined}
+          whileDrag={isDesktop ? { scale: 1.03, filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.42))' } : undefined}
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
-          transition={MOTION_EASE.springDrag}
+          transition={tidyTransition(5)}
           onPointerDown={(e) => handlePiecePointerDown('call', e)}
           onDragStart={handlePieceDragStart('call')}
           onDragEnd={handlePieceDragEnd('call')}
@@ -304,6 +323,24 @@ export function ContactBoard() {
             </span>
           </motion.div>
         )}
+
+        {/* Translucent architect's drafting ruler */}
+        <motion.div
+          key={`ruler-${resetTick}`}
+          className={`${styles.item} ${styles.ruler}`}
+          aria-hidden="true"
+          drag={isDesktop}
+          dragMomentum={false}
+          dragElastic={0.12}
+          whileDrag={isDesktop ? { scale: 1.03, filter: 'drop-shadow(0 14px 20px rgba(0,0,0,0.38))' } : undefined}
+          animate={isDesktop ? { x: 0, y: 0, rotate: -4 } : undefined}
+          transition={tidyTransition(6)}
+          onPointerDown={(e) => handlePiecePointerDown('plane', e)}
+          data-board-piece="ruler"
+        >
+          <span>18px · GRID</span>
+          <em>0 · 2 · 4 · 6 · 8 · 10 · 12</em>
+        </motion.div>
 
         <motion.button
           type="button"

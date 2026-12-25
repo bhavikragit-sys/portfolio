@@ -139,9 +139,9 @@
     display: block;
     position: relative;
     height: min(600px, 74vh);
-    border: 1px solid #ffffff18;
-    border-radius: 8px;
-    background: rgba(8, 8, 8, 0.48);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     overflow: hidden;
   }
 }

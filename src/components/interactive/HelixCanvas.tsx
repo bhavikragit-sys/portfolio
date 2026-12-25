@@ -179,6 +179,7 @@ export function HelixCanvas({
         const pointer = new THREE.Vector2();
         let visible = true;
         let smoothProgress = 0;
+        let velocity = 0;
 
         const pickRung = (clientX: number, clientY: number) => {
           const rect = canvas.getBoundingClientRect();
@@ -237,10 +238,13 @@ export function HelixCanvas({
         const unsubscribe = subscribeToMasterTicker((timeSec) => {
           if (!visible) return;
           const p = progressRef.current ?? 0;
-          smoothProgress += (p - smoothProgress) * 0.1;
+          // Weighted spring-damped inertia so the helix coasts smoothly to rest
+          const force = (p - smoothProgress) * 0.045;
+          velocity = (velocity + force) * 0.82;
+          smoothProgress += velocity;
 
           // Smoothly rotate helix & glide camera vertically through time
-          group.rotation.y = smoothProgress * Math.PI * 2.4 + timeSec * 0.09;
+          group.rotation.y = smoothProgress * Math.PI * 2.4 + timeSec * 0.085;
           const scanY = HELIX_HEIGHT / 2 - smoothProgress * HELIX_HEIGHT;
           scannerRing.position.y = scanY;
 

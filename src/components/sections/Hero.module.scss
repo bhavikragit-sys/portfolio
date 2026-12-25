@@ -58,6 +58,30 @@
   }
 }
 
+.modeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font: 700 8.5px/1 t.$font-mono;
+  letter-spacing: 0.08em;
+  color: rgba(141, 138, 132, 0.72);
+
+  button {
+    padding: 2px 0;
+    color: inherit;
+    transition: color 0.16s ease;
+
+    &:hover {
+      color: t.$ink;
+    }
+  }
+}
+
+.modeActive {
+  color: t.$red !important;
+}
+
 .redBio {
   display: grid;
   gap: 12px;

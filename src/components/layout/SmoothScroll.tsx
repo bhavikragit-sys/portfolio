@@ -17,7 +17,8 @@ export function SmoothScroll() {
     const lenis = new Lenis({
       autoRaf: false,
       anchors: true,
-      lerp: 0.1,
+      lerp: 0.085,
+      wheelMultiplier: 0.95,
       smoothWheel: true,
       prevent: (node) =>
         Boolean(

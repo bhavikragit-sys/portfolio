@@ -43,7 +43,8 @@ export const PROJECTS: readonly ProjectEntry[] = [
   {
     slug: 'stayora',
     title: 'STAYORA: Rentals, from Browsing to Booking',
-    summary: 'Full-stack rental discovery, secure sessions, reservations, and reviews.',
+    summary:
+      'End-to-end rental discovery and booking platform built with HTTP-only session cookies, validated inputs, and hosted media.',
     status: 'live',
     featured: true,
     tech: [
@@ -80,9 +81,9 @@ export const PROJECTS: readonly ProjectEntry[] = [
     githubUrl: 'https://github.com/bhavikragit-sys',
     details: {
       problem:
-        'Rental platforms need a clean end-to-end flow that connects property discovery, secure user sessions, bookings, and reviews without exposing sensitive auth tokens or unvalidated inputs.',
+        'Rental apps need listing search, authentication, reservations, and reviews to work together without leaking session tokens to client-side scripts or trusting unvalidated payloads.',
       whatIBuilt:
-        'A full-stack MERN rental platform with HTTP-only JWT cookie authentication, validated REST APIs using Zod, Helmet security headers, rate limiting, Cloudinary media hosting, property listings, reservations, and guest reviews.',
+        'Built the full discovery-to-booking stack around HTTP-only JWT cookies so auth tokens stay out of browser storage, Zod schemas to reject malformed requests before database writes, and Cloudinary to keep API payloads light.',
       highlights: [
         'JWT sessions stored in HTTP-only cookies',
         'Zod payload validation, Helmet headers, and rate limiting',
@@ -124,7 +125,8 @@ export const PROJECTS: readonly ProjectEntry[] = [
   {
     slug: 'craveit',
     title: 'CRAVEIT: Discover Food Places Through Reels',
-    summary: 'Short-form reel discovery experience focused on exploring local food spots.',
+    summary:
+      'Vertical reel feed for browsing local food spots when static lists fall short.',
     status: 'planned',
     featured: false,
     tech: ['Planned', 'Short-form Video', 'Discovery UX'],
@@ -168,7 +170,8 @@ export const PROJECTS: readonly ProjectEntry[] = [
   {
     slug: 'tark',
     title: 'TARK: App for Trading & Financial Markets',
-    summary: 'Focused workspace for trading ideas and financial market context.',
+    summary:
+      'Calm workspace for tracking market notes and simulated order flows in one place.',
     status: 'planned',
     featured: false,
     tech: ['Planned', 'Markets', 'Workspace UI'],
@@ -211,7 +214,8 @@ export const PROJECTS: readonly ProjectEntry[] = [
   {
     slug: 'evolv',
     title: 'EVOLV: Habits, Goals & Progress Tracking',
-    summary: 'Minimal workspace connecting daily actions to long-term progress.',
+    summary:
+      'Low-friction daily tracker tying small routines directly to visible long-term progress.',
     status: 'planned',
     featured: false,
     tech: ['Planned', 'Productivity', 'Progress UI'],

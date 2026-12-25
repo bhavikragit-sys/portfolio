@@ -9,7 +9,7 @@ export const SITE = {
   role: 'full-stack developer',
   pageTitle: 'Bhavik, full-stack developer',
   pageDescription:
-    'Computer Science Engineering student at YCCE Nagpur building full-stack web applications with React, Node, Express, MongoDB, Java, DSA and AI.',
+    'Software developer based in Nagpur building full-stack web applications with clean architecture and deliberate interface details.',
   location: 'Nagpur, India',
   timezone: 'Asia/Kolkata',
   educationShort: 'YCCE ’29',
@@ -27,8 +27,8 @@ export const SITE = {
   hero: {
     greeting: "Hi, I'm Bhavik",
     paragraphs: [
-      "I'm a Computer Science Engineering student passionate about building full-stack applications and exploring AI.",
-      'My focus is full-stack development, Java, DSA and AI.',
+      'I build web applications that aim to stay straightforward under the hood and deliberate on screen.',
+      'Most of my attention goes toward clean architecture, readable code, and the small interface decisions that make software easier to trust and use.',
     ],
     orbHint: 'drag to turn, click to reshape',
     orbAriaLabel:
@@ -56,7 +56,7 @@ export const SITE = {
   contact: {
     heading: 'Get in touch',
     intro:
-      "Have an internship, a project or an idea? Write to me. I'm glad to talk about web apps, Java, DSA or AI.",
+      "Have an interesting role, a collaboration in mind, or an idea worth discussing? Send a note—I'm always glad to hear about thoughtful work and good problems to solve.",
     codeSnippet: `while (stuck) {\n  read();\n  dryRun();\n  tryAgain();\n}`,
     formHeading: 'Send a note',
     privacyNote: 'Your details are used only to reply.',
