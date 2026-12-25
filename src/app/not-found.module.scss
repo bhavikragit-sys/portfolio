@@ -3,9 +3,10 @@
 
 .page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 44px 22px;
+  padding: 40px 20px;
   text-align: center;
   font-family: t.$font-mono;
 }
@@ -15,40 +16,108 @@
   justify-items: center;
   gap: 20px;
   max-width: 440px;
+  width: 100%;
 }
 
 .path {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 700 11px/1 t.$font-mono;
-  color: t.$dim;
-  letter-spacing: 0.08em;
+  max-width: 100%;
+  padding: 5px 10px;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font: 700 10.5px/1 t.$font-mono;
+  color: t.$dim-aa;
+  letter-spacing: 0.06em;
+}
+
+.pathText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
 }
 
 .redDot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
+  flex: none;
   border-radius: 50%;
   background: t.$red;
-  box-shadow: 0 0 10px rgba(255, 43, 36, 0.8);
+  box-shadow: 0 0 8px rgba(255, 43, 36, 0.8);
+}
+
+// Drafting frame around dot-matrix 404 panel with subtle + crosshairs
+.frame {
+  position: relative;
+  width: min(360px, 88vw);
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0;
+  padding: 18px 18px 0;
+}
+
+.cross {
+  position: absolute;
+  font: 400 11px/1 t.$font-mono;
+  color: rgba(236, 233, 225, 0.55);
+  pointer-events: none;
+  user-select: none;
+}
+
+.cTL {
+  top: -7px;
+  left: -4px;
+}
+.cTR {
+  top: -7px;
+  right: -4px;
+}
+.cBL {
+  bottom: -6px;
+  left: -4px;
+}
+.cBR {
+  bottom: -6px;
+  right: -4px;
 }
 
 .matrix {
   display: grid;
   grid-template-columns: repeat(17, 1fr);
   gap: 4px;
-  padding: 16px;
-  background: #0b0b0b;
-  border: 1px solid #ffffff1e;
-  border-radius: 6px;
-  width: min(340px, 86vw);
+  padding: 6px 0 16px;
 }
 
 .dot {
   aspect-ratio: 1;
+  border: 0;
+  padding: 0;
   border-radius: 50%;
   background: #171717;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.14s ease, opacity 0.14s ease;
+
+  &:hover {
+    transform: scale(1.22);
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+
+  @include m.reduced-motion {
+    transition: none;
+
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
 }
 
 .dotOn {
@@ -57,12 +126,42 @@
 
 .dotHot {
   background: t.$red;
-  box-shadow: 0 0 6px rgba(255, 43, 36, 0.75);
+  box-shadow: 0 0 6px rgba(255, 43, 36, 0.72);
+}
+
+.dotPulse {
+  animation: ledPulse 2.4s ease-in-out infinite;
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+@keyframes ledPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.58;
+  }
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font: 400 9px/1 t.$font-mono;
+  letter-spacing: 0.1em;
+  color: rgba(141, 138, 132, 0.75);
 }
 
 .message {
-  font: 14px/1.6 t.$font-sans;
-  color: t.$dim;
+  font: 400 14px/1.5 t.$font-sans;
+  color: t.$dim-aa;
 }
 
 .actions {
@@ -71,33 +170,71 @@
   justify-content: center;
   align-items: center;
   gap: 16px;
-  margin-top: 6px;
 }
 
 .homeBtn {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   border: 1px solid t.$red;
+  border-radius: 0;
   color: t.$red;
-  border-radius: 5px;
-  padding: 10px 20px;
-  font: 700 11px/1 t.$font-mono;
+  padding: 0 22px;
+  font: 700 10.5px/1 t.$font-mono;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease, color 0.16s ease,
+    transform 0.1s ease-out;
 
   &:hover {
     background: t.$red;
-    color: t.$bg;
+    color: #0a0a0a;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  @include m.reduced-motion {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
   }
 }
 
 .egg {
-  font: 10px/1.4 t.$font-mono;
-  color: t.$dim;
+  font: 400 10.5px/1.4 t.$font-mono;
+  color: t.$dim-aa;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 
   &:hover {
     color: t.$ink;
+  }
+}
+
+.quickLinks {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font: 700 9.5px/1 t.$font-mono;
+  letter-spacing: 0.09em;
+  color: t.$dim;
+
+  a {
+    color: t.$dim-aa;
+    padding: 4px 2px;
+    transition: color 0.14s ease;
+
+    &:hover {
+      color: t.$ink;
+    }
   }
 }
