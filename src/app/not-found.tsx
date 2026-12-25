@@ -41,8 +41,8 @@ export default function NotFound() {
         </div>
 
         <p className={styles.message}>
-          This route isn&apos;t on the map. Head back to the grid or try a round
-          of Breakout in the sidebar.
+          This route isn&apos;t on the map. Head back to the grid or visit the
+          dot-matrix pets.
         </p>
 
         <div className={styles.actions}>
@@ -52,7 +52,7 @@ export default function NotFound() {
             </Link>
           </Magnetic>
           <Link href="/#dot-console" className={styles.egg}>
-            play BRK instead
+            visit the pets
           </Link>
         </div>
       </div>
