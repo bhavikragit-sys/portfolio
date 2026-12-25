@@ -150,34 +150,36 @@ export function ContactBoard() {
     bringToFront(e.currentTarget);
   };
 
-  const handlePieceDragStart = (id: PieceId) => () => {
-    // Wait for drag end distance check rather than blocking tiny click jitters
-    movedMapRef.current[id] = false;
-  };
-
-  const handlePieceDragEnd = (id: PieceId) => (
-    e: MouseEvent | TouchEvent | PointerEvent
+  const handlePiecePointerMove = (
+    id: PieceId,
+    e: React.PointerEvent<HTMLElement>
   ) => {
+    if (!isDesktop || movedMapRef.current[id]) return;
+    if (e.buttons === 0 && e.pointerType === 'mouse') return;
     const start = downPosRef.current[id];
-    const point =
-      'clientX' in e
-        ? { x: e.clientX, y: e.clientY }
-        : 'changedTouches' in e && e.changedTouches[0]
-          ? { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY }
-          : null;
-    const dist =
-      start && point ? Math.hypot(point.x - start.x, point.y - start.y) : 0;
-    if (dist > 6) {
+    if (!start) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) {
       movedMapRef.current[id] = true;
-      window.setTimeout(() => {
-        movedMapRef.current[id] = false;
-      }, 120);
     }
   };
 
-  const guardClick = (id: PieceId) => (e: React.MouseEvent<HTMLElement>) => {
+  const handlePieceDragStart = (id: PieceId) => () => {
+    movedMapRef.current[id] = true;
+  };
+
+  const handlePieceDragEnd = (id: PieceId) => () => {
+    // Keep flag true through the synchronous post-mouseup click event
+    if (movedMapRef.current[id]) {
+      window.setTimeout(() => {
+        movedMapRef.current[id] = false;
+      }, 220);
+    }
+  };
+
+  const guardClickCapture = (id: PieceId) => (e: React.MouseEvent<HTMLElement>) => {
     if (isDesktop && movedMapRef.current[id]) {
       e.preventDefault();
+      e.stopPropagation();
     }
   };
 
@@ -202,9 +204,10 @@ export function ContactBoard() {
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
           transition={tidyTransition(0)}
           onPointerDown={(e) => handlePiecePointerDown('gh', e)}
+          onPointerMove={(e) => handlePiecePointerMove('gh', e)}
           onDragStart={handlePieceDragStart('gh')}
           onDragEnd={handlePieceDragEnd('gh')}
-          onClick={guardClick('gh')}
+          onClickCapture={guardClickCapture('gh')}
           data-board-piece="gh"
         >
           <small>code lives here</small>
@@ -225,9 +228,10 @@ export function ContactBoard() {
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
           transition={tidyTransition(1)}
           onPointerDown={(e) => handlePiecePointerDown('in', e)}
+          onPointerMove={(e) => handlePiecePointerMove('in', e)}
           onDragStart={handlePieceDragStart('in')}
           onDragEnd={handlePieceDragEnd('in')}
-          onClick={guardClick('in')}
+          onClickCapture={guardClickCapture('in')}
           data-board-piece="in"
         >
           <span>Connect on LinkedIn</span>
@@ -247,9 +251,10 @@ export function ContactBoard() {
           animate={isDesktop ? { x: 0, y: 0, rotate: 3 } : undefined}
           transition={tidyTransition(2)}
           onPointerDown={(e) => handlePiecePointerDown('lc', e)}
+          onPointerMove={(e) => handlePiecePointerMove('lc', e)}
           onDragStart={handlePieceDragStart('lc')}
           onDragEnd={handlePieceDragEnd('lc')}
-          onClick={guardClick('lc')}
+          onClickCapture={guardClickCapture('lc')}
           data-board-piece="lc"
         >
           <pre>{SITE.contact.codeSnippet}</pre>
@@ -273,6 +278,10 @@ export function ContactBoard() {
             downPosRef.current.mail = { x: e.clientX, y: e.clientY };
             bringToFront(e.currentTarget);
           }}
+          onPointerMove={(e) => handlePiecePointerMove('mail', e)}
+          onDragStart={handlePieceDragStart('mail')}
+          onDragEnd={handlePieceDragEnd('mail')}
+          onClickCapture={guardClickCapture('mail')}
           data-board-piece="mail"
         >
           Leave an email for {SITE.firstName}
@@ -303,8 +312,10 @@ export function ContactBoard() {
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
           transition={tidyTransition(4)}
           onPointerDown={(e) => handlePiecePointerDown('rs', e)}
+          onPointerMove={(e) => handlePiecePointerMove('rs', e)}
           onDragStart={handlePieceDragStart('rs')}
           onDragEnd={handlePieceDragEnd('rs')}
+          onClickCapture={guardClickCapture('rs')}
           data-board-piece="rs"
         >
           <ResumeStamp
@@ -325,9 +336,10 @@ export function ContactBoard() {
           animate={isDesktop ? { x: 0, y: 0, rotate: 0 } : undefined}
           transition={tidyTransition(5)}
           onPointerDown={(e) => handlePiecePointerDown('call', e)}
+          onPointerMove={(e) => handlePiecePointerMove('call', e)}
           onDragStart={handlePieceDragStart('call')}
           onDragEnd={handlePieceDragEnd('call')}
-          onClick={guardClick('call')}
+          onClickCapture={guardClickCapture('call')}
           data-board-piece="call"
         >
           EMAIL ME

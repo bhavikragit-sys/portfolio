@@ -37,6 +37,13 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+
+  // Drop heavy continuous backdrop-blur on mobile to eliminate Android scroll jitter
+  @include m.phone {
+    background: rgba(10, 10, 10, 0.88);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 // Mobile/tablet fluid pixelated portrait sitting directly on the grid (no outer border)
@@ -45,9 +52,25 @@
   align-items: center;
   justify-content: center;
   width: 48px;
+  padding: 0;
   background: transparent;
   border: 0;
   flex: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 100ms ease-out;
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  @include m.reduced-motion {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
+  }
 
   @include m.desktop {
     display: none;

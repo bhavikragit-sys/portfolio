@@ -19,6 +19,17 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #ff2b24;
+  color: #0a0a0a;
+}
+
+::-moz-selection {
+  background: #ff2b24;
+  color: #0a0a0a;
 }
 
 html {
@@ -105,11 +116,18 @@ body {
     pointer-events: none;
     @include m.grid-bg(t.$grid-size, t.$line);
     background-position: 0 0;
+
+    // Android Chrome struggles with negative-z fixed layers + overflow-x: clip
+    @include m.phone {
+      display: none;
+    }
   }
 
   @include m.phone {
     font-size: 16px;
     line-height: 1.55;
+    @include m.grid-bg(t.$grid-size, t.$line);
+    background-position: 0 0;
   }
 }
 
@@ -325,4 +343,25 @@ html.lenis body {
 
 .lenis.lenis-smooth iframe {
   pointer-events: none;
+}
+
+// Lightweight local refresh pulse triggered by tapping the mobile portrait
+.soft-refresh-pulse {
+  animation: softRefreshPulse 380ms ease-out;
+
+  @include m.reduced-motion {
+    animation: none;
+  }
+}
+
+@keyframes softRefreshPulse {
+  0% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
 }

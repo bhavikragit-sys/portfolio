@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { SITE } from '@/data/site';
 import { formatIstClock } from '@/data/status';
@@ -19,9 +19,49 @@ const PortraitCanvas = dynamic(
 );
 
 export function TopBar() {
-  const { activeSection, setActiveSection } = usePortfolioUi();
+  const { activeSection, setActiveSection, closeProject, closePalette } =
+    usePortfolioUi();
   const [clock, setClock] = useState('--:--');
   const [scrolled, setScrolled] = useState(false);
+  const pulseBusyRef = useRef(false);
+  const pulseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSoftReload = useCallback(() => {
+    if (pulseBusyRef.current) return;
+    pulseBusyRef.current = true;
+
+    closeProject();
+    closePalette();
+
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+
+    if (calm) {
+      pulseBusyRef.current = false;
+      return;
+    }
+
+    const mainEl = document.querySelector<HTMLElement>('main.layout-main');
+    if (mainEl) {
+      mainEl.classList.remove('soft-refresh-pulse');
+      void mainEl.offsetWidth;
+      mainEl.classList.add('soft-refresh-pulse');
+    }
+
+    pulseTimerRef.current = window.setTimeout(() => {
+      mainEl?.classList.remove('soft-refresh-pulse');
+      pulseBusyRef.current = false;
+      pulseTimerRef.current = null;
+    }, 420);
+  }, [closeProject, closePalette]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -61,10 +101,15 @@ export function TopBar() {
     <header
       className={`${styles.header} ${scrolled ? styles.headerScrolled : ''}`}
     >
-      {/* Mobile/tablet (< 1100px): fluid pixelated portrait in place of the reference logo */}
-      <div className={styles.mobileAvatar}>
+      {/* Mobile/tablet (< 1100px): fluid pixelated portrait acts as a soft reload/home button */}
+      <button
+        type="button"
+        className={styles.mobileAvatar}
+        aria-label="Reload view"
+        onClick={handleSoftReload}
+      >
         <PortraitCanvas />
-      </div>
+      </button>
 
       {/* Inline comma-separated nav links (both mobile and desktop) */}
       <nav aria-label="Primary sections" className={styles.nav}>

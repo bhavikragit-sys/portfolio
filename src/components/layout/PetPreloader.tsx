@@ -95,6 +95,9 @@ export function PetPreloader() {
       }, 400);
     };
 
+    // Hard failsafe outside rAF so mobile browsers can never stay stuck on black
+    const failsafeTimer = window.setTimeout(triggerExit, MAX_WAIT_MS);
+
     const draw = (now: number) => {
       const elapsed = now - start;
       const t = Math.min(1, elapsed / MIN_RUN_MS);
@@ -177,6 +180,7 @@ export function PetPreloader() {
     rafId = window.requestAnimationFrame(draw);
 
     return () => {
+      window.clearTimeout(failsafeTimer);
       window.cancelAnimationFrame(rafId);
     };
   }, [markLoaderDone]);

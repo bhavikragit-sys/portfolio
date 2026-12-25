@@ -8,6 +8,8 @@
   flex: none;
   display: block;
   color: inherit;
+  -webkit-user-drag: none;
+  user-select: none;
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 
   @media (max-width: 480px) {

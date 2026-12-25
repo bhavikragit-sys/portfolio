@@ -10,11 +10,23 @@
   transition: clip-path 0.38s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.15s ease;
   will-change: clip-path, opacity;
+
+  // Avoid Android Chrome clip-path compositor stalls on mobile
+  @media (max-width: 767px) {
+    clip-path: none;
+    will-change: opacity;
+    transition: opacity 0.22s ease;
+  }
 }
 
 .exiting {
   clip-path: inset(0 0 100% 0);
   pointer-events: none;
+
+  @media (max-width: 767px) {
+    clip-path: none;
+    opacity: 0;
+  }
 }
 
 .quickFade {

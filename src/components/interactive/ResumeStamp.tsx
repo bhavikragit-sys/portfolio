@@ -19,8 +19,10 @@ export function ResumeStamp({
     <a
       href={SITE.resumeUrl}
       download={SITE.resumeFileName}
+      draggable={false}
       className={`${styles.stamp} ${className}`.trim()}
       aria-label={SITE.stamp.ariaLabel}
+      onDragStart={(e) => e.preventDefault()}
       onClick={(e) => {
         if (shouldSuppressClick?.()) {
           e.preventDefault();

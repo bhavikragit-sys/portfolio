@@ -164,8 +164,14 @@ export function ProjectCard({
   const tab = getProjectTabMeta(project.slug);
   const coverImage = project.images[0];
 
-  const handleOpen = () => {
-    openProject(project.slug);
+  const handleOpen = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    openProject(project.slug, {
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+    });
   };
 
   return (
@@ -175,13 +181,14 @@ export function ProjectCard({
       role="button"
       tabIndex={0}
       aria-label={`Inspect ${project.title}`}
-      onClick={handleOpen}
+      onClick={(e) => handleOpen(e.currentTarget)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          handleOpen();
+          handleOpen(e.currentTarget);
         }
       }}
+      data-project-card={project.slug}
       data-proj-reveal
     >
       <CornerHandles />

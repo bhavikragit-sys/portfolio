@@ -12,10 +12,18 @@ import { SITE } from '@/data/site';
 
 export type ConsoleMode = 'brk' | 'dot' | 'seq';
 
+export interface ProjectOriginRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 interface PortfolioUiContextValue {
   openResume: () => void;
   selectedProjectSlug: string | null;
-  openProject: (slug: string) => void;
+  projectOriginRect: ProjectOriginRect | null;
+  openProject: (slug: string, origin?: ProjectOriginRect | null) => void;
   closeProject: () => void;
   paletteOpen: boolean;
   openPalette: () => void;
@@ -39,6 +47,8 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
   const [selectedProjectSlug, setSelectedProjectSlug] = useState<string | null>(
     null
   );
+  const [projectOriginRect, setProjectOriginRect] =
+    useState<ProjectOriginRect | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [consoleMode, setConsoleMode] = useState<ConsoleMode>('brk');
   const [planeSentCount, setPlaneSentCount] = useState(0);
@@ -55,7 +65,12 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
     link.remove();
   }, []);
   const openProject = useCallback(
-    (slug: string) => setSelectedProjectSlug(slug),
+    (slug: string, origin?: ProjectOriginRect | null) => {
+      if (origin !== undefined) {
+        setProjectOriginRect(origin);
+      }
+      setSelectedProjectSlug(slug);
+    },
     []
   );
   const closeProject = useCallback(() => setSelectedProjectSlug(null), []);
@@ -70,6 +85,7 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
     () => ({
       openResume,
       selectedProjectSlug,
+      projectOriginRect,
       openProject,
       closeProject,
       paletteOpen,
@@ -90,6 +106,7 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
     [
       openResume,
       selectedProjectSlug,
+      projectOriginRect,
       openProject,
       closeProject,
       paletteOpen,
