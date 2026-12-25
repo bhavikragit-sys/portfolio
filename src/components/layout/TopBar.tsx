@@ -18,6 +18,16 @@ const PortraitCanvas = dynamic(
   }
 );
 
+function clearUrlHash() {
+  if (window.location.hash) {
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search
+    );
+  }
+}
+
 export function TopBar() {
   const { activeSection, setActiveSection, closeProject, closePalette } =
     usePortfolioUi();
@@ -40,6 +50,7 @@ export function TopBar() {
 
     closeProject();
     closePalette();
+    clearUrlHash();
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
@@ -64,7 +75,11 @@ export function TopBar() {
   }, [closeProject, closePalette]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 20);
+      if (y < 40) clearUrlHash();
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -120,6 +135,7 @@ export function TopBar() {
               className={
                 activeSection === item.id ? styles.navActive : undefined
               }
+              onClick={item.id === 'home' ? clearUrlHash : undefined}
             >
               {item.label}
             </a>
