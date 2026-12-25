@@ -7,7 +7,7 @@ export const SITE = {
   fullName: 'Bhavik Ragit',
   firstName: 'Bhavik',
   role: 'full-stack developer',
-  pageTitle: 'Bhavik, full-stack developer',
+  pageTitle: 'Bhavik Ragit · Full-Stack & AI',
   pageDescription:
     'Software developer based in Nagpur building full-stack web applications with clean architecture and deliberate interface details.',
   location: 'Nagpur, India',
