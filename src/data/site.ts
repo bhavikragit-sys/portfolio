@@ -9,7 +9,7 @@ export const SITE = {
   role: 'full-stack developer',
   pageTitle: 'Bhavik Ragit · Full-Stack & AI',
   pageDescription:
-    'Software developer based in Nagpur building full-stack web applications with clean architecture and deliberate interface details.',
+    'Portfolio of Bhavik Ragit — building straightforward, deliberate web applications.',
   location: 'Nagpur, India',
   timezone: 'Asia/Kolkata',
   educationShort: 'YCCE ’29',
