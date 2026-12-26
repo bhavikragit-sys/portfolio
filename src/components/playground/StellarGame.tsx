@@ -581,13 +581,18 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       }
 
       for (const sh of shields) {
-        ctx.fillStyle =
-          sh.hp === 3
-            ? '#ece9e1'
-            : sh.hp === 2
-            ? '#8d8a84'
-            : 'rgba(255,43,36,0.75)';
-        ctx.fillRect(sh.x - 3, sh.y - 3, 6, 6);
+        if (sh.hp === 3) {
+          ctx.fillStyle = 'rgba(53, 242, 106, 0.28)';
+          ctx.fillRect(sh.x - 3, sh.y - 3, 6, 6);
+          ctx.fillStyle = '#35f26a';
+          ctx.fillRect(sh.x - 3, sh.y - 3, 6, 1);
+        } else if (sh.hp === 2) {
+          ctx.fillStyle = '#8d8a84';
+          ctx.fillRect(sh.x - 3, sh.y - 3, 6, 6);
+        } else {
+          ctx.fillStyle = 'rgba(255,43,36,0.78)';
+          ctx.fillRect(sh.x - 3, sh.y - 3, 6, 6);
+        }
       }
 
       for (const en of enemies) {
@@ -639,7 +644,21 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       // Invulnerability blink after hit
       const showShip = invulnTimer <= 0 || Math.floor(invulnTimer * 16) % 2 === 0;
       if (showShip) {
+        // Faint vertical dashed sightline extending ~40px upward from the barrel
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236, 233, 225, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(Math.round(playerX) + 0.5, PLAYER_Y - 12);
+        ctx.lineTo(Math.round(playerX) + 0.5, PLAYER_Y - 52);
+        ctx.stroke();
+        ctx.restore();
+
         drawMatrix(SPRITE_SHIP, playerX, PLAYER_Y, PX, '#ece9e1');
+        // Crisp #35f26a cockpit pixel
+        ctx.fillStyle = '#35f26a';
+        ctx.fillRect(Math.round(playerX - 1.5), Math.round(PLAYER_Y - 1.5), 3, 3);
       }
       if (shieldTimer > 0) {
         ctx.strokeStyle = '#35f26a';
@@ -693,8 +712,32 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           <span className={styles.hudItem}>
             WAVE<strong>{String(hud.wave).padStart(2, '0')}</strong>
           </span>
-          <span className={`${styles.hudItem} ${styles.hudRed}`}>
-            LIVES<strong>{hud.lives}</strong>
+          <span
+            className={`${styles.hudItem} ${styles.hudRed}`}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+          >
+            <span>LIVES</span>
+            <span
+              aria-label={`${hud.lives} lives remaining`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            >
+              {Array.from({ length: Math.max(0, hud.lives) }).map((_, i) => (
+                <svg
+                  key={i}
+                  viewBox="0 0 9 6"
+                  width="12"
+                  height="8"
+                  shapeRendering="crispEdges"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#ece9e1"
+                    d="M4 0h1v1H4zM3 1h3v2H3zM1 3h7v1H1zM0 4h9v1H0zM0 5h1v1H0zM2 5h5v1H2zM8 5h1v1H8z"
+                  />
+                  <rect x="4" y="3" width="1" height="1" fill="#35f26a" />
+                </svg>
+              ))}
+            </span>
           </span>
         </div>
       </div>

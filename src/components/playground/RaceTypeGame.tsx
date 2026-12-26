@@ -367,19 +367,30 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
 
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
       ctx.lineWidth = 1;
-      for (const lx of lanes) {
+      ctx.font = '700 8px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      lanes.forEach((lx, idx) => {
         ctx.beginPath();
         ctx.moveTo(lx + 0.5, 0);
         ctx.lineTo(lx + 0.5, FIREWALL_Y);
         ctx.stroke();
-      }
+        ctx.fillStyle = 'rgba(236, 233, 225, 0.22)';
+        ctx.fillText(String(idx + 1).padStart(2, '0'), lx, 8);
+      });
 
       if (danger) {
         const pulse = 0.08 + Math.sin(now * 0.015) * 0.05;
         ctx.fillStyle = `rgba(255, 43, 36, ${pulse.toFixed(3)})`;
         ctx.fillRect(0, FIREWALL_Y * 0.75, W, FIREWALL_Y * 0.25);
       }
-      ctx.fillStyle = danger ? '#ff2b24' : 'rgba(236, 233, 225, 0.35)';
+      // Subtle horizontal firewall glow along y = 342
+      const fwGlow = ctx.createLinearGradient(0, FIREWALL_Y - 12, 0, FIREWALL_Y + 4);
+      fwGlow.addColorStop(0, 'rgba(255, 43, 36, 0)');
+      fwGlow.addColorStop(1, danger ? 'rgba(255, 43, 36, 0.35)' : 'rgba(236, 233, 225, 0.12)');
+      ctx.fillStyle = fwGlow;
+      ctx.fillRect(0, FIREWALL_Y - 12, W, 16);
+      ctx.fillStyle = danger ? '#ff2b24' : 'rgba(236, 233, 225, 0.42)';
       ctx.fillRect(0, FIREWALL_Y, W, 1);
 
       const locked = words.find((w) => w.id === lockedId);
@@ -405,6 +416,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
 
       ctx.font = '700 13px "JetBrains Mono", monospace';
       ctx.textBaseline = 'middle';
+      const hasLock = lockedId !== null;
       for (const w of words) {
         const isLocked = w.id === lockedId;
         const tw = ctx.measureText(w.text).width;
@@ -412,6 +424,11 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         // Clamp strictly inside visible canvas bounds
         const clampedCenter = Math.max(boxW / 2 + 12, Math.min(W - boxW / 2 - 12, w.x));
         const startX = clampedCenter - tw / 2;
+
+        ctx.save();
+        if (hasLock && !isLocked) {
+          ctx.globalAlpha = 0.7;
+        }
 
         ctx.fillStyle = '#0a0a0a';
         ctx.fillRect(startX - 7, w.y - 11, boxW, 22);
@@ -439,12 +456,36 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           ctx.fillStyle = '#ece9e1';
           ctx.fillText(w.text, clampedCenter, w.y + 0.5);
         }
+        ctx.restore();
       }
 
+      // Crisp notched pixel-turret silhouette matching STELLAR.SYS ship style
+      const tx = W / 2;
+      const ty = FIREWALL_Y + 26;
+      const tpx = 3;
+      const turretRows = [
+        '....1....',
+        '...111...',
+        '...111...',
+        '.1111111.',
+        '111111111',
+        '1.11111.1',
+      ];
       ctx.fillStyle = '#ece9e1';
-      ctx.fillRect(W / 2 - 14, FIREWALL_Y + 20, 28, 12);
-      ctx.fillStyle = '#ff2b24';
-      ctx.fillRect(W / 2 - 3, FIREWALL_Y + 12, 6, 8);
+      turretRows.forEach((row, r) => {
+        for (let c = 0; c < row.length; c += 1) {
+          if (row[c] === '1') {
+            ctx.fillRect(
+              Math.round(tx - 13.5 + c * tpx),
+              Math.round(ty - 9 + r * tpx),
+              tpx,
+              tpx
+            );
+          }
+        }
+      });
+      ctx.fillStyle = hasLock ? '#ff2b24' : '#35f26a';
+      ctx.fillRect(Math.round(tx - 1.5), Math.round(ty - 1.5), 3, 3);
 
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, pt.life / 0.6);

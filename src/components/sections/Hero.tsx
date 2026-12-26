@@ -134,7 +134,10 @@ export function Hero() {
             <rect x="3" y="3" width="1" height="1" fill="#ff2b24" />
             <rect x="7" y="3" width="1" height="1" fill="#ff2b24" />
           </svg>
-          <span className={styles.playgroundLabel}>playground</span>
+          <span className={styles.playgroundLabel}>
+            <i className={styles.playgroundDot} aria-hidden="true" />
+            playground
+          </span>
         </button>
 
         <div className={styles.railBottom}>
