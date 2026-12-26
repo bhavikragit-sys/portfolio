@@ -12,12 +12,12 @@ const StellarGame = dynamic(
   () => import('./StellarGame').then((m) => m.StellarGame),
   { ssr: false }
 );
-const StackDropGame = dynamic(
-  () => import('./StackDropGame').then((m) => m.StackDropGame),
+const HexBlocksGame = dynamic(
+  () => import('./HexBlocksGame').then((m) => m.HexBlocksGame),
   { ssr: false }
 );
-const RaceTypeGame = dynamic(
-  () => import('./RaceTypeGame').then((m) => m.RaceTypeGame),
+const VectorRockGame = dynamic(
+  () => import('./VectorRockGame').then((m) => m.VectorRockGame),
   { ssr: false }
 );
 
@@ -32,25 +32,35 @@ function GameThumb({ id }: { id: GameId }) {
       </svg>
     );
   }
-  if (id === 'stack') {
+  if (id === 'hex') {
     return (
       <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="1" y="9" width="10" height="2" fill="#ece9e1" />
-        <rect x="2" y="6" width="8" height="2" fill="#8d8a84" />
-        <rect x="3" y="3" width="6" height="2" fill="#35f26a" />
-        <rect x="9" y="4" width="2" height="1" fill="#ff2b24" />
-        <rect x="10" y="6" width="1" height="2" fill="#ff2b24" />
+        <rect x="1" y="8" width="2.4" height="2.4" fill="#22d3ee" />
+        <rect x="3.6" y="8" width="2.4" height="2.4" fill="#22d3ee" />
+        <rect x="6.2" y="8" width="2.4" height="2.4" fill="#22d3ee" />
+        <rect x="8.8" y="8" width="2.4" height="2.4" fill="#22d3ee" />
+        <rect x="3.6" y="5.2" width="2.4" height="2.4" fill="#a855f7" />
+        <rect x="1" y="5.2" width="2.4" height="2.4" fill="#a855f7" />
+        <rect x="6.2" y="5.2" width="2.4" height="2.4" fill="#a855f7" />
+        <rect x="3.6" y="2.6" width="2.4" height="2.4" fill="#a855f7" />
+        <rect x="8.8" y="2.6" width="2.4" height="2.4" fill="#fbbf24" />
+        <rect x="8.8" y="5.2" width="2.4" height="2.4" fill="#fbbf24" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="1" y="2" width="10" height="1" fill="#ece9e1" />
-      <rect x="1" y="5" width="6" height="1" fill="#35f26a" />
-      <rect x="8" y="5" width="3" height="1" fill="#8d8a84" />
-      <rect x="1" y="8" width="4" height="1" fill="#35f26a" />
-      <rect x="6" y="8" width="2" height="1" fill="#ff2b24" />
-      <rect x="5" y="10" width="2" height="1" fill="#ff2b24" />
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <polygon
+        points="4,8 10,3 17,6 15,13 8,14"
+        stroke="#22d3ee"
+        strokeWidth="1.5"
+      />
+      <polygon
+        points="14,19 19,14 21,20"
+        stroke="#ece9e1"
+        strokeWidth="1.4"
+      />
+      <line x1="17" y1="15" x2="14" y2="11" stroke="#35f26a" strokeWidth="1.4" />
     </svg>
   );
 }
@@ -59,24 +69,11 @@ export function PlaygroundModal() {
   const { playgroundOpen, closePlayground } = usePortfolioUi();
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [muted, setMuted] = useState(false);
-  const [hideTypingGame, setHideTypingGame] = useState(false);
   const [bestScores, setBestScores] = useState<Record<GameId, number>>({
     stellar: 0,
-    stack: 0,
-    type: 0,
+    hex: 0,
+    vector: 0,
   });
-
-  // Hide RACE.TYPE on mobile/touch viewports (keyboard-only game)
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px), (pointer: coarse)');
-    const sync = () => setHideTypingGame(mq.matches);
-    const t = window.setTimeout(sync, 0);
-    mq.addEventListener('change', sync);
-    return () => {
-      window.clearTimeout(t);
-      mq.removeEventListener('change', sync);
-    };
-  }, []);
 
   // Lock background scroll, pause Lenis, and restore exact scrollY + focus on close
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -116,8 +113,8 @@ export function PlaygroundModal() {
       setMuted(isSfxMuted());
       setBestScores({
         stellar: readBestScore('stellar'),
-        stack: readBestScore('stack'),
-        type: readBestScore('type'),
+        hex: readBestScore('hex'),
+        vector: readBestScore('vector'),
       });
     }, 0);
     return () => window.clearTimeout(t);
@@ -146,9 +143,18 @@ export function PlaygroundModal() {
     );
   }, []);
 
-  const handleStellarBest = useCallback((s: number) => handleBestChange('stellar', s), [handleBestChange]);
-  const handleStackBest = useCallback((s: number) => handleBestChange('stack', s), [handleBestChange]);
-  const handleTypeBest = useCallback((s: number) => handleBestChange('type', s), [handleBestChange]);
+  const handleStellarBest = useCallback(
+    (s: number) => handleBestChange('stellar', s),
+    [handleBestChange]
+  );
+  const handleHexBest = useCallback(
+    (s: number) => handleBestChange('hex', s),
+    [handleBestChange]
+  );
+  const handleVectorBest = useCallback(
+    (s: number) => handleBestChange('vector', s),
+    [handleBestChange]
+  );
 
   if (!playgroundOpen) return null;
 
@@ -224,9 +230,7 @@ export function PlaygroundModal() {
         <div className={styles.body}>
           {!activeGame ? (
             <div className={styles.menuList}>
-              {PLAYGROUND_GAMES.filter(
-                (game) => !(hideTypingGame && game.id === 'type')
-              ).map((game) => (
+              {PLAYGROUND_GAMES.map((game) => (
                 <div key={game.id} className={styles.menuRow}>
                   <div className={styles.thumb}>
                     <GameThumb id={game.id} />
@@ -254,10 +258,10 @@ export function PlaygroundModal() {
             </div>
           ) : activeGame === 'stellar' ? (
             <StellarGame onBestChange={handleStellarBest} />
-          ) : activeGame === 'stack' ? (
-            <StackDropGame onBestChange={handleStackBest} />
+          ) : activeGame === 'hex' ? (
+            <HexBlocksGame onBestChange={handleHexBest} />
           ) : (
-            <RaceTypeGame onBestChange={handleTypeBest} />
+            <VectorRockGame onBestChange={handleVectorBest} />
           )}
         </div>
       </div>

@@ -133,3 +133,27 @@ export function playLevelUp(): void {
   tone('triangle', 440, 554.37, 0.09, 0.045, 0);
   tone('triangle', 554.37, 659.25, 0.14, 0.05, 0.08);
 }
+
+export function playRotate(): void {
+  tone('triangle', 420, 560, 0.04, 0.025);
+}
+
+export function playHardDrop(): void {
+  tone('sawtooth', 180, 62, 0.09, 0.045);
+}
+
+export function playLineClear(lines: number): void {
+  if (lines >= 4) {
+    tone('triangle', 523.25, 523.25, 0.08, 0.055, 0);
+    tone('triangle', 659.25, 659.25, 0.08, 0.055, 0.06);
+    tone('triangle', 783.99, 783.99, 0.09, 0.055, 0.12);
+    tone('triangle', 1046.5, 1046.5, 0.18, 0.06, 0.18);
+  } else {
+    tone('triangle', 392, 523.25, 0.09, 0.045, 0);
+    tone('triangle', 523.25, 659.25, 0.11, 0.045, 0.06);
+  }
+}
+
+export function playRockSplit(): void {
+  tone('sawtooth', 240, 95, 0.1, 0.04);
+}

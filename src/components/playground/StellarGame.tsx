@@ -644,12 +644,13 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const p of powerUps) {
+        const chipCol = p.kind === 'MULTI' ? '#fbbf24' : '#22d3ee';
         ctx.fillStyle = '#0a0a0a';
-        ctx.strokeStyle = p.kind === 'MULTI' ? '#ff2b24' : '#35f26a';
+        ctx.strokeStyle = chipCol;
         ctx.lineWidth = 1;
         ctx.fillRect(p.x - 20, p.y - 8, 40, 16);
         ctx.strokeRect(p.x - 20, p.y - 8, 40, 16);
-        ctx.fillStyle = p.kind === 'MULTI' ? '#ff2b24' : '#35f26a';
+        ctx.fillStyle = chipCol;
         ctx.fillText(p.kind, p.x, p.y + 0.5);
       }
 

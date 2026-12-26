@@ -32,7 +32,7 @@ export function PlaygroundTeaser() {
         <span className={styles.copy}>
           <span className={styles.label}>PLAYGROUND.SYS</span>
           <span className={styles.text}>
-            Wanna play? Two quick arcade builds.
+            Wanna play? Three quick arcade builds.
           </span>
         </span>
       </span>

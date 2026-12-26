@@ -1,4 +1,4 @@
-export type GameId = 'stellar' | 'stack' | 'type';
+export type GameId = 'stellar' | 'hex' | 'vector';
 
 export interface GameMeta {
   id: GameId;
@@ -14,21 +14,21 @@ export const PLAYGROUND_GAMES: readonly GameMeta[] = [
     file: 'stellar.sys',
     title: 'STELLAR.SYS',
     desc: 'Pixel invader shooter with three enemy tiers, shields, and power-ups.',
-    controls: '←→ MOVE · SPACE FIRE · P PAUSE · R RESTART',
+    controls: '←→ MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART',
   },
   {
-    id: 'stack',
-    file: 'stack.drop',
-    title: 'STACK.DROP',
-    desc: 'Precision drafting tower with overhang slicing and PERFECT laser locks.',
-    controls: 'SPACE / CLICK DROP · P PAUSE · R RESTART',
+    id: 'hex',
+    file: 'hex.blocks',
+    title: 'HEX.BLOCKS',
+    desc: 'Brutalist Tetris with 7-bag pieces, ghost outline, hold box, and wall kicks.',
+    controls: '←→ MOVE · ↑ ROTATE · ↓ SOFT · SPACE DROP · C HOLD',
   },
   {
-    id: 'type',
-    file: 'race.type',
-    title: 'RACE.TYPE',
-    desc: 'Terminal speed-type defense shooting descending CS & dev terms.',
-    controls: 'TYPE TO LOCK & FIRE · P PAUSE · R RESTART',
+    id: 'vector',
+    file: 'vector.rock',
+    title: 'VECTOR.ROCK',
+    desc: 'Wireframe asteroids with inertia thrust, splitting shards, and UFO hunters.',
+    controls: '←→ TURN · ↑ THRUST · SPACE FIRE · P PAUSE',
   },
 ] as const;
 
