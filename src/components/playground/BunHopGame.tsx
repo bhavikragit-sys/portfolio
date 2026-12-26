@@ -222,8 +222,13 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       ducking = false;
     };
 
+    const clearInput = () => {
+      ducking = false;
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clearInput);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
@@ -238,8 +243,8 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       if (statusRef.current === 'playing' && !document.hidden) {
         animTime += dt;
         const speed = Math.min(480, 265 + dist * 0.12 + tierIndex * 38);
-        trackOffset = (trackOffset + speed * dt) % 18;
-        dist += (speed * dt) / 18;
+        trackOffset = (trackOffset + speed * dt) % 20;
+        dist += (speed * dt) / 20;
         score += Math.round(dt * 12);
 
         const nextTier = Math.min(2, Math.floor(dist / 500));
@@ -362,11 +367,11 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
 
       drawDraftingBackdrop(ctx, W, H);
 
-      // Scrolling ground hairline + ticks
+      // Scrolling ground hairline + ticks aligned to 20px grid
       ctx.fillStyle = tierFlash > 0 ? '#fda4af' : 'rgba(236, 233, 225, 0.42)';
       ctx.fillRect(0, GROUND_Y, W, 1);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-      for (let x = -trackOffset; x < W; x += 18) {
+      for (let x = -trackOffset; x < W; x += 20) {
         ctx.fillRect(x, GROUND_Y + 1, 1, 6);
       }
 
@@ -449,6 +454,7 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clearInput);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

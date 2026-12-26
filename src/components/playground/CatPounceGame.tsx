@@ -428,10 +428,10 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
 
       drawDraftingBackdrop(ctx, W, H);
 
-      // Arena border
+      // Arena border snapped cleanly onto the 20px drafting-grid lines
       ctx.strokeStyle = zoomiesTimer > 0 ? 'rgba(168, 85, 247, 0.55)' : 'rgba(255, 255, 255, 0.16)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(12.5, 12.5, W - 25, H - 25);
+      ctx.strokeRect(20.5, 20.5, W - 40, H - 40);
 
       // Gray pixel-art mouse target + subtle countdown ring
       const tFrac = Math.max(0, target.timer / target.maxTimer);

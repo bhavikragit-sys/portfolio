@@ -57,26 +57,40 @@ export function writeBestScore(id: GameId, score: number): number {
   return best;
 }
 
+export const PLAYGROUND_GRID_CELL = 20;
+
+export function drawDraftingGrid(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  cell = PLAYGROUND_GRID_CELL
+): void {
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += cell) {
+    const px = x + 0.5;
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px, h);
+  }
+  for (let y = 0; y <= h; y += cell) {
+    const py = y + 0.5;
+    ctx.moveTo(0, py);
+    ctx.lineTo(w, py);
+  }
+  ctx.stroke();
+}
+
 export function drawDraftingBackdrop(
   ctx: CanvasRenderingContext2D,
   w: number,
-  h: number
+  h: number,
+  cell = PLAYGROUND_GRID_CELL
 ): void {
   ctx.fillStyle = '#0a0a0a';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0.5; x < w; x += 18) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-  }
-  for (let y = 0.5; y < h; y += 18) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-  }
-  ctx.stroke();
+  drawDraftingGrid(ctx, w, h, cell);
 
   // Subtle CRT horizontal scanline texture
   ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
