@@ -1,21 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { PETS, PET_TABS, type PetId } from '@/data/pets';
+import { PETS, PET_TABS, PIXEL_COLORS, type PetId } from '@/data/pets';
 import { subscribeToMasterTicker } from '@/lib/motion/ticker';
 
 const PET_STORAGE_KEY = 'portfolio_pet_id';
-
-const PIXEL_COLORS: Record<string, string> = {
-  r: '#ff2b24',
-  d: '#a81a15',
-  k: '#ff6e68',
-  w: '#ece9e1',
-  g: '#35f26a',
-};
-
-const PX = 3;
-const STRIP_H = 34;
+const PX = 2.5;
+const STRIP_H = 38;
+const DEADZONE_PX = 14;
+const TURN_COOLDOWN_SEC = 0.25;
 
 export function FooterPet() {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -91,6 +84,7 @@ export function FooterPet() {
     let x = 24;
     let dir: 1 | -1 = 1;
     let lastTime = 0;
+    let lastTurnSec = -1;
     let frameTimer = 0;
     let frameIdx = 0;
 
@@ -106,17 +100,25 @@ export function FooterPet() {
 
       if (!calm) {
         if (ball.active) {
+          ball.x = Math.max(12, Math.min(width - 12, ball.x));
           const petCenter = x + spriteW / 2;
           const diff = ball.x - petCenter;
-          if (Math.abs(diff) <= 8) {
+          if (Math.abs(diff) <= DEADZONE_PX) {
             ball.active = false;
             ball.hopTicks = 2;
           } else {
-            dir = diff >= 0 ? 1 : -1;
-            x = Math.max(8, Math.min(maxX, x + dir * (pet.chaseSpeed * 3.1) * dt));
+            const desiredDir: 1 | -1 = diff >= 0 ? 1 : -1;
+            if (
+              desiredDir !== dir &&
+              timeSec - lastTurnSec >= TURN_COOLDOWN_SEC
+            ) {
+              dir = desiredDir;
+              lastTurnSec = timeSec;
+            }
+            x = Math.max(8, Math.min(maxX, x + dir * (pet.chaseSpeed * 2.8) * dt));
           }
         } else {
-          x += dir * (pet.walkSpeed * 3.1) * dt;
+          x += dir * (pet.walkSpeed * 2.8) * dt;
           if (x >= maxX) {
             x = maxX;
             dir = -1;

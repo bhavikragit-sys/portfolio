@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { PETS, type PetId } from '@/data/pets';
+import { PETS, PIXEL_COLORS, type PetId } from '@/data/pets';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import styles from './PetPreloader.module.scss';
 
@@ -9,14 +9,6 @@ const SESSION_KEY = 'portfolio_pet_booted';
 const PET_STORAGE_KEY = 'portfolio_pet_id';
 const MIN_RUN_MS = 1050;
 const MAX_WAIT_MS = 2000;
-
-const PIXEL_COLORS: Record<string, string> = {
-  r: '#ff2b24',
-  d: '#a81a15',
-  k: '#ff6e68',
-  w: '#ece9e1',
-  g: '#35f26a',
-};
 
 interface TrailDot {
   x: number;
@@ -73,7 +65,7 @@ export function PetPreloader() {
     const W = 380;
     const H = 96;
     const BASELINE_Y = 72;
-    const PX = 4; // Crisp 4px sprite pixel blocks
+    const PX = 3; // Crisp 3px sprite blocks sized cleanly for upgraded 12-13px tall sprites
 
     const start = performance.now();
     let fontsReady = false;

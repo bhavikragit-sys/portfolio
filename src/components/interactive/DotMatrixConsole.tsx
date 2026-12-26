@@ -7,6 +7,7 @@ import {
   isIstSleepTime,
   PETS,
   PET_TABS,
+  PIXEL_COLORS,
   type EmoteId,
   type PetId,
   type PetState,
@@ -15,23 +16,17 @@ import {
 import { usePortfolioUi } from './ResumeContext';
 import styles from './DotMatrixConsole.module.scss';
 
-const COLS = 32;
-const ROWS = 24;
-const CELL = 6;
-const CANVAS_W = COLS * CELL; // 192
-const CANVAS_H = ROWS * CELL; // 144
-const FLOOR_ROW = 21;
+const COLS = 40;
+const ROWS = 28;
+const CELL = 5;
+const CANVAS_W = COLS * CELL; // 200
+const CANVAS_H = ROWS * CELL; // 140
+const FLOOR_ROW = 25;
 const PET_STORAGE_KEY = 'portfolio_pet_id';
 const GRAVITY = 38;
 const BOUNCE = 0.56;
-
-const PIXEL_COLORS: Record<string, string> = {
-  r: '#ff2b24',
-  d: '#a81a15',
-  k: '#ff6e68',
-  w: '#ece9e1',
-  g: '#35f26a',
-};
+const CHASE_DEADZONE = 2.8; // ~14px horizontal deadzone prevents left/right flicker
+const TURN_COOLDOWN_SEC = 0.25; // ~250ms minimum between facing flips
 
 interface Ball {
   active: boolean;
@@ -184,11 +179,12 @@ export function DotMatrixConsole() {
       }
     };
 
-    const throwBall = (gx = 24, gy = 5) => {
+    const throwBall = (gx = 28, gy = 6) => {
       const pet = PETS[petIdRef.current];
       if (sim.state === 'sleep') {
         sim.wakeUntilSec = sim.timeSec + 14;
       }
+      // Single active ball clamped inside the rail
       ball.active = true;
       ball.heldByPet = false;
       ball.reacted = false;
@@ -198,6 +194,8 @@ export function DotMatrixConsole() {
       ball.vx = (ball.x < sim.x + pet.width / 2 ? -1 : 1) * 4.5;
       ball.vy = -8;
       sim.idleAloneSec = 0;
+      // Flash brief '!' alert when a ball drops
+      copyAlertUntilRef.current = performance.now() + 700;
       setSimState('chase', 8);
     };
 
@@ -313,6 +311,7 @@ export function DotMatrixConsole() {
       }
     };
 
+    let lastTurnSec = -1;
     let lastScrollY = window.scrollY;
     let lastScrollTs = performance.now();
     const onScroll = () => {
@@ -531,6 +530,11 @@ export function DotMatrixConsole() {
       sim.stateTimer -= dt;
       sim.idleAloneSec += dt;
 
+      // Clamp ball cleanly inside the rail
+      if (ball.active && !ball.heldByPet) {
+        ball.x = Math.max(2, Math.min(COLS - 3, ball.x));
+      }
+
       if (sim.state === 'walk') {
         const diff = sim.targetX - sim.x;
         if (Math.abs(diff) < 0.35 || sim.stateTimer <= 0) {
@@ -554,20 +558,18 @@ export function DotMatrixConsole() {
         } else {
           const petCenter = sim.x + pet.width / 2;
           const diff = ball.x - petCenter;
-          const reach = pet.ballReaction === 'scan' ? 4.5 : 2.3;
-          if (Math.abs(diff) < reach && ball.y > FLOOR_ROW - 4) {
+          const reach = pet.ballReaction === 'scan' ? 4.8 : CHASE_DEADZONE;
+          if (Math.abs(diff) <= reach && ball.y > FLOOR_ROW - 5) {
+            // Reached ball inside deadzone: lock facing direction, react once, then fetch
             if (!ball.reacted) {
               ball.reacted = true;
               if (pet.ballReaction === 'bat') {
-                // Cat bats the ball upward/sideways playfully
-                ball.vy = -12;
-                ball.vx = (sim.facing === 1 ? -1 : 1) * (4.5 + Math.random() * 2.5);
+                ball.vy = -10;
+                ball.vx = (sim.facing === 1 ? -1 : 1) * 4.2;
               } else if (pet.ballReaction === 'nudge') {
-                // Bunny nudges the ball gently with its nose
-                ball.vy = -6;
-                ball.vx = sim.facing * 5.2;
+                ball.vy = -5.5;
+                ball.vx = sim.facing * 4.5;
               } else if (pet.ballReaction === 'scan') {
-                // Robot scans the ball before collecting
                 ball.scanTimer = 0.65;
                 ball.vx = 0;
               }
@@ -577,11 +579,22 @@ export function DotMatrixConsole() {
               setSimState('fetch', 4);
             }
           } else {
-            sim.facing = diff >= 0 ? 1 : -1;
-            sim.x = Math.max(
-              0,
-              Math.min(COLS - pet.width, sim.x + sim.facing * pet.chaseSpeed * dt)
-            );
+            // Turn cooldown prevents rapid left/right mirroring when ball lands overhead
+            const desiredFacing: 1 | -1 = diff >= 0 ? 1 : -1;
+            if (
+              desiredFacing !== sim.facing &&
+              Math.abs(diff) > CHASE_DEADZONE &&
+              sim.timeSec - lastTurnSec >= TURN_COOLDOWN_SEC
+            ) {
+              sim.facing = desiredFacing;
+              lastTurnSec = sim.timeSec;
+            }
+            if (Math.abs(diff) > CHASE_DEADZONE) {
+              sim.x = Math.max(
+                0,
+                Math.min(COLS - pet.width, sim.x + sim.facing * pet.chaseSpeed * dt)
+              );
+            }
           }
         }
       } else if (sim.state === 'fetch') {
