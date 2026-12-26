@@ -21,6 +21,12 @@ export function FooterPet() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [petId, setPetId] = useState<PetId>('cat');
   const petIdRef = useRef<PetId>('cat');
+  const lastTapRef = useRef(0);
+  const ballRef = useRef<{ active: boolean; x: number; hopTicks: number }>({
+    active: false,
+    x: 0,
+    hopTicks: 0,
+  });
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -95,26 +101,48 @@ export function FooterPet() {
       const pet = PETS[petIdRef.current];
       const spriteW = pet.width * PX;
       const maxX = Math.max(0, width - spriteW - 8);
+      const ball = ballRef.current;
 
       if (!calm) {
-        x += dir * (pet.walkSpeed * 3.1) * dt;
-        if (x >= maxX) {
-          x = maxX;
-          dir = -1;
-        } else if (x <= 8) {
-          x = 8;
-          dir = 1;
+        if (ball.active) {
+          const petCenter = x + spriteW / 2;
+          const diff = ball.x - petCenter;
+          if (Math.abs(diff) <= 8) {
+            ball.active = false;
+            ball.hopTicks = 2;
+          } else {
+            dir = diff >= 0 ? 1 : -1;
+            x = Math.max(8, Math.min(maxX, x + dir * (pet.chaseSpeed * 3.1) * dt));
+          }
+        } else {
+          x += dir * (pet.walkSpeed * 3.1) * dt;
+          if (x >= maxX) {
+            x = maxX;
+            dir = -1;
+          } else if (x <= 8) {
+            x = 8;
+            dir = 1;
+          }
         }
       }
 
-      const frames = calm ? pet.frames.idle : pet.frames.walk;
+      const frames = calm
+        ? pet.frames.idle
+        : ball.active
+          ? pet.frames.chase
+          : pet.frames.walk;
       if (!frames || frames.length === 0) return;
 
-      const interval = calm ? pet.frameInterval.idle : pet.frameInterval.walk;
+      const interval = calm
+        ? pet.frameInterval.idle
+        : ball.active
+          ? pet.frameInterval.chase
+          : pet.frameInterval.walk;
       frameTimer += dt * 1000;
-      if (frameTimer >= Math.max(120, interval)) {
+      if (frameTimer >= Math.max(95, interval)) {
         frameTimer = 0;
         frameIdx = (frameIdx + 1) % frames.length;
+        if (ball.hopTicks > 0) ball.hopTicks -= 1;
       }
 
       const frame = frames[frameIdx % frames.length];
@@ -122,9 +150,16 @@ export function FooterPet() {
 
       ctx.clearRect(0, 0, width, STRIP_H);
 
+      // Draw tiny 2x2 red pixel ball along the hairline when double-tapped
+      if (ball.active) {
+        ctx.fillStyle = '#ff2b24';
+        ctx.fillRect(Math.round(ball.x), STRIP_H - 4, 3, 3);
+      }
+
       const h = frame.length;
       const w = frame[0]?.length ?? 0;
-      const drawY = STRIP_H - h * PX;
+      const hopY = !calm && ball.hopTicks > 0 ? -ball.hopTicks * 3 : 0;
+      const drawY = STRIP_H - h * PX + hopY;
       const drawX = Math.round(x);
 
       for (let r = 0; r < h; r += 1) {
@@ -147,7 +182,21 @@ export function FooterPet() {
     };
   }, [isMobile]);
 
-  const cyclePet = () => {
+  const handleTap = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const now = performance.now();
+    const isDoubleTap = now - lastTapRef.current < 320;
+    lastTapRef.current = now;
+
+    if (isDoubleTap && wrapRef.current) {
+      const rect = wrapRef.current.getBoundingClientRect();
+      const targetX = Math.max(
+        16,
+        Math.min(rect.width - 16, e.clientX - rect.left)
+      );
+      ballRef.current = { active: true, x: targetX, hopTicks: 0 };
+      return;
+    }
+
     const idx = PET_TABS.findIndex((p) => p.id === petIdRef.current);
     const next = PET_TABS[(idx + 1) % PET_TABS.length]!.id;
     petIdRef.current = next;
@@ -167,8 +216,8 @@ export function FooterPet() {
     <div ref={wrapRef} className="footer-pet-rail">
       <button
         type="button"
-        onClick={cyclePet}
-        aria-label={`Patrolling ${activeLabel}. Tap to switch pet.`}
+        onClick={handleTap}
+        aria-label={`Patrolling ${activeLabel}. Tap to switch pet, double-tap to throw a ball.`}
         style={{
           display: 'block',
           width: '100%',

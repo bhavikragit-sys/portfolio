@@ -10,6 +10,7 @@ import {
   type PetState,
   type SpriteFrame,
 } from '@/data/pets';
+import { usePortfolioUi } from './ResumeContext';
 import styles from './DotMatrixConsole.module.scss';
 
 const COLS = 32;
@@ -52,11 +53,15 @@ const STATE_LABELS: Record<PetState, string> = {
 };
 
 export function DotMatrixConsole() {
+  const { planeSentCount, emailCopiedCount } = usePortfolioUi();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [petId, setPetId] = useState<PetId>('cat');
   const [displayState, setDisplayState] = useState<PetState>('idle');
 
   const petIdRef = useRef<PetId>('cat');
+  const copyAlertUntilRef = useRef(0);
+  const lastPlaneRef = useRef(planeSentCount);
+  const lastCopyRef = useRef(emailCopiedCount);
   const actionRef = useRef<{
     handleCanvasClick: (gx: number, gy: number) => void;
     throwBall: (gx?: number, gy?: number) => void;
@@ -77,6 +82,26 @@ export function DotMatrixConsole() {
       // ignore storage errors
     }
   }, []);
+
+  // React to PING.MSG success (happy hop with red twinkle dots for ~3s)
+  useEffect(() => {
+    if (planeSentCount > lastPlaneRef.current) {
+      lastPlaneRef.current = planeSentCount;
+      actionRef.current?.petHappy();
+      const t = window.setTimeout(() => {
+        actionRef.current?.petHappy();
+      }, 1500);
+      return () => window.clearTimeout(t);
+    }
+  }, [planeSentCount]);
+
+  // React to email copy with a brief '!' dot looking toward the desk
+  useEffect(() => {
+    if (emailCopiedCount > lastCopyRef.current) {
+      lastCopyRef.current = emailCopiedCount;
+      copyAlertUntilRef.current = performance.now() + 2400;
+    }
+  }, [emailCopiedCount]);
 
   const selectPet = (id: PetId) => {
     setPetId(id);
@@ -339,6 +364,13 @@ export function DotMatrixConsole() {
         for (let c = eyeX + stepDir; stepDir > 0 ? c < bx : c > bx; c += stepDir) {
           drawDot(c, eyeY, 'rgba(236, 233, 225, 0.55)', 1.25);
         }
+      } else if (copyAlertUntilRef.current > performance.now()) {
+        // Tiny pixel '!' cue turning toward the desk when email is copied
+        sim.facing = 1;
+        const ax = drawX + pet.width + 1;
+        drawDot(ax, drawY - 4, '#ff2b24', 1.8);
+        drawDot(ax, drawY - 3, '#ff2b24', 1.8);
+        drawDot(ax, drawY - 1, '#ece9e1', 1.65);
       }
 
       // 4. Ball

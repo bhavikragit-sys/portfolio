@@ -414,6 +414,15 @@
   }
 }
 
+// Subtle 1px dashed ghost outline showing dragged card's home slot until Tidy
+.ghostSlot {
+  position: absolute;
+  border: 1px dashed rgba(255, 255, 255, 0.32);
+  background: rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .planeNote {
   background: #f4f1e8;
   color: t.$dark-ink;

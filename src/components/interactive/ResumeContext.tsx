@@ -33,6 +33,8 @@ interface PortfolioUiContextValue {
   setConsoleMode: (mode: ConsoleMode) => void;
   planeSentCount: number;
   markPlaneSent: () => void;
+  emailCopiedCount: number;
+  markEmailCopied: () => void;
   loaderDone: boolean;
   markLoaderDone: () => void;
   heroReady: boolean;
@@ -52,6 +54,7 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [consoleMode, setConsoleMode] = useState<ConsoleMode>('brk');
   const [planeSentCount, setPlaneSentCount] = useState(0);
+  const [emailCopiedCount, setEmailCopiedCount] = useState(0);
   const [loaderDone, setLoaderDone] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
@@ -78,6 +81,7 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const togglePalette = useCallback(() => setPaletteOpen((v) => !v), []);
   const markPlaneSent = useCallback(() => setPlaneSentCount((c) => c + 1), []);
+  const markEmailCopied = useCallback(() => setEmailCopiedCount((c) => c + 1), []);
   const markLoaderDone = useCallback(() => setLoaderDone(true), []);
   const markHeroReady = useCallback(() => setHeroReady(true), []);
 
@@ -96,6 +100,8 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
       setConsoleMode,
       planeSentCount,
       markPlaneSent,
+      emailCopiedCount,
+      markEmailCopied,
       loaderDone,
       markLoaderDone,
       heroReady,
@@ -116,6 +122,8 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
       consoleMode,
       planeSentCount,
       markPlaneSent,
+      emailCopiedCount,
+      markEmailCopied,
       loaderDone,
       markLoaderDone,
       heroReady,

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SITE } from '@/data/site';
 import { SKILL_CATEGORIES } from '@/data/about';
+import { formatIstClock } from '@/data/status';
+import { isIstSleepTime } from '@/data/pets';
 import { PROJECTS, getProjectBySlug } from '@/data/projects';
 import { MOTION_EASE } from '@/lib/motion/tokens';
 import { usePortfolioUi } from './ResumeContext';
@@ -35,6 +37,8 @@ const SECRET_COMMANDS = new Set([
   'iddqd',
 ]);
 
+let nextLogId = 1;
+
 export function CommandPalette() {
   const {
     paletteOpen,
@@ -43,6 +47,7 @@ export function CommandPalette() {
     openResume,
     openProject,
     setConsoleMode,
+    markEmailCopied,
   } = usePortfolioUi();
 
   const [query, setQuery] = useState('');
@@ -50,11 +55,10 @@ export function CommandPalette() {
   const [toast, setToast] = useState('');
   const [history, setHistory] = useState<TermEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const logIdRef = useRef(1);
 
   const pushOutput = useCallback(
     (cmd: string, lines: string[], tone: 'normal' | 'secret' = 'normal') => {
-      const id = logIdRef.current++;
+      const id = nextLogId++;
       setHistory((prev) => [...prev.slice(-5), { id, cmd, lines, tone }]);
     },
     []
@@ -125,12 +129,40 @@ export function CommandPalette() {
         return true;
       }
 
-      if (cmd === 'skills') {
+      if (cmd === 'skills' || cmd === 'stack') {
         pushOutput(
           cleaned,
           SKILL_CATEGORIES.map((cat) => `${cat.key.padEnd(10)} ${cat.items.join(', ')}`)
         );
         setQuery('');
+        return true;
+      }
+
+      if (cmd === 'status') {
+        const istTime = formatIstClock(new Date());
+        const petState = isIstSleepTime()
+          ? 'sleeping (11pm–7am IST)'
+          : 'awake & patrolling';
+        pushOutput(cleaned, [
+          `IST        ${istTime} (${SITE.location})`,
+          `PET        ${petState}`,
+          'STATUS     Open to internships & collabs',
+        ]);
+        setQuery('');
+        return true;
+      }
+
+      if (cmd === 'ping') {
+        pushOutput(cleaned, ['Jumping to PING.MSG...']);
+        setQuery('');
+        closePalette();
+        const contactEl = document.getElementById('contact');
+        contactEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.setTimeout(() => {
+          document
+            .querySelector<HTMLInputElement>('input[name="name"]')
+            ?.focus();
+        }, 420);
         return true;
       }
 
@@ -142,8 +174,9 @@ export function CommandPalette() {
         return true;
       }
 
-      if (cmd === 'email' || cmd === 'copy') {
+      if (cmd === 'email' || cmd === 'copy' || cmd === 'copy email') {
         void navigator.clipboard?.writeText(SITE.email).catch(() => undefined);
+        markEmailCopied();
         pushOutput(cleaned, [`Copied ${SITE.email}`], 'secret');
         setQuery('');
         return true;
@@ -157,7 +190,7 @@ export function CommandPalette() {
 
       if (cmd === 'help' || cmd === '?') {
         pushOutput(cleaned, [
-          'Commands: whoami · projects · skills · resume · email · clear · <slug>',
+          'Commands: status · stack · ping · copy email · whoami · projects · resume · clear · <slug>',
           'Hint: there is also a hidden command that starts a game.',
         ]);
         setQuery('');
@@ -166,7 +199,7 @@ export function CommandPalette() {
 
       return false;
     },
-    [closePalette, launchSecretGame, openProject, openResume, pushOutput]
+    [closePalette, launchSecretGame, markEmailCopied, openProject, openResume, pushOutput]
   );
 
   const actions = useMemo<PaletteAction[]>(
@@ -207,6 +240,55 @@ export function CommandPalette() {
         },
       },
       {
+        id: 'action-status',
+        group: 'Actions',
+        label: 'status',
+        meta: 'IST · pet · availability',
+        keywords: 'status time ist clock pet awake sleeping availability',
+        run: () => {
+          const istTime = formatIstClock(new Date());
+          const petState = isIstSleepTime()
+            ? 'sleeping (11pm–7am IST)'
+            : 'awake & patrolling';
+          pushOutput('status', [
+            `IST        ${istTime} (${SITE.location})`,
+            `PET        ${petState}`,
+            'STATUS     Open to internships & collabs',
+          ]);
+        },
+      },
+      {
+        id: 'action-stack',
+        group: 'Actions',
+        label: 'stack',
+        meta: 'skills readout',
+        keywords: 'stack skills tech languages frontend backend',
+        run: () => {
+          pushOutput(
+            'stack',
+            SKILL_CATEGORIES.map((cat) => `${cat.key.padEnd(10)} ${cat.items.join(', ')}`)
+          );
+        },
+      },
+      {
+        id: 'action-ping',
+        group: 'Actions',
+        label: 'ping',
+        meta: 'PING.MSG',
+        keywords: 'ping message note contact form focus name',
+        run: () => {
+          closePalette();
+          document
+            .getElementById('contact')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          window.setTimeout(() => {
+            document
+              .querySelector<HTMLInputElement>('input[name="name"]')
+              ?.focus();
+          }, 420);
+        },
+      },
+      {
         id: 'action-copy-email',
         group: 'Actions',
         label: 'Copy email address',
@@ -216,6 +298,7 @@ export function CommandPalette() {
           void navigator.clipboard
             ?.writeText(SITE.email)
             .then(() => {
+              markEmailCopied();
               setToast('Copied email');
               window.setTimeout(() => {
                 setToast('');
@@ -287,7 +370,7 @@ export function CommandPalette() {
         },
       },
     ],
-    [closePalette, openProject, openResume, setConsoleMode]
+    [closePalette, markEmailCopied, openProject, openResume, pushOutput, setConsoleMode]
   );
 
   const filtered = useMemo(() => {

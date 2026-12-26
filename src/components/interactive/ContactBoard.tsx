@@ -12,7 +12,7 @@ import styles from './ContactBoard.module.scss';
 type PieceId = 'gh' | 'in' | 'lc' | 'mail' | 'rs' | 'call' | 'plane';
 
 export function ContactBoard() {
-  const { planeSentCount } = usePortfolioUi();
+  const { planeSentCount, markEmailCopied } = usePortfolioUi();
   const stageRef = useRef<HTMLDivElement>(null);
   const zRef = useRef(1);
   const movedMapRef = useRef<Record<string, boolean>>({});
@@ -20,6 +20,9 @@ export function ContactBoard() {
   const [copyLabel, setCopyLabel] = useState('Copy address');
   const [resetTick, setResetTick] = useState(0);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [ghosts, setGhosts] = useState<
+    Record<string, { left: number; top: number; width: number; height: number }>
+  >({});
 
   // Enable free dragging strictly on desktop (>= 1100px); phones & tablets get clean stacked cards
   useEffect(() => {
@@ -46,6 +49,7 @@ export function ContactBoard() {
         throw new Error('Clipboard API unavailable');
       }
       setCopyLabel('Copied');
+      markEmailCopied();
       window.setTimeout(() => setCopyLabel('Copy address'), 2200);
     } catch {
       // Fallback for non-HTTPS local/LAN contexts (e.g. testing on mobile Wi-Fi)
@@ -60,12 +64,15 @@ export function ContactBoard() {
         const ok = document.execCommand('copy');
         document.body.removeChild(ta);
         setCopyLabel(ok ? 'Copied' : 'Select address above');
-        if (ok) window.setTimeout(() => setCopyLabel('Copy address'), 2200);
+        if (ok) {
+          markEmailCopied();
+          window.setTimeout(() => setCopyLabel('Copy address'), 2200);
+        }
       } catch {
         setCopyLabel('Select address above');
       }
     }
-  }, []);
+  }, [markEmailCopied]);
 
   const { contextSafe } = useGSAP(
     () => {
@@ -116,6 +123,7 @@ export function ContactBoard() {
     const board = buttonEl.parentElement;
     if (!board) return;
     movedMapRef.current = {};
+    setGhosts({});
     setResetTick((t) => t + 1);
 
     const pieces = board.querySelectorAll<HTMLElement>('[data-board-piece]');
@@ -167,12 +175,55 @@ export function ContactBoard() {
     movedMapRef.current[id] = true;
   };
 
-  const handlePieceDragEnd = (id: PieceId) => () => {
+  const handlePieceDragEnd = (id: PieceId) => (
+    e: MouseEvent | TouchEvent | PointerEvent
+  ) => {
     // Keep flag true through the synchronous post-mouseup click event
     if (movedMapRef.current[id]) {
       window.setTimeout(() => {
         movedMapRef.current[id] = false;
       }, 220);
+    }
+
+    if (!isDesktop) return;
+    const el =
+      (e.target instanceof Element
+        ? e.target.closest<HTMLElement>(`[data-board-piece="${id}"]`)
+        : null) ??
+      stageRef.current?.querySelector<HTMLElement>(`[data-board-piece="${id}"]`);
+    if (!el) return;
+
+    // Show subtle 1px dashed ghost outline at home slot until "Tidy the desk"
+    setGhosts((prev) =>
+      prev[id]
+        ? prev
+        : {
+            ...prev,
+            [id]: {
+              left: el.offsetLeft,
+              top: el.offsetTop,
+              width: el.offsetWidth,
+              height: el.offsetHeight,
+            },
+          }
+    );
+
+    // Snap resting transform offset to exact 18px cutting-mat grid multiples
+    const rawTransform = getComputedStyle(el).transform;
+    if (rawTransform && rawTransform !== 'none') {
+      try {
+        const m = new DOMMatrix(rawTransform);
+        const snapX = Math.round(m.m41 / 18) * 18;
+        const snapY = Math.round(m.m42 / 18) * 18;
+        gsap.to(el, {
+          x: snapX,
+          y: snapY,
+          duration: 0.14,
+          ease: 'power2.out',
+        });
+      } catch {
+        // ignore if DOMMatrix unavailable
+      }
     }
   };
 
@@ -191,6 +242,20 @@ export function ContactBoard() {
   return (
     <div className={styles.boardStage} ref={stageRef}>
       <div className={styles.board} id="board" data-board-shell>
+        {isDesktop &&
+          Object.entries(ghosts).map(([gid, g]) => (
+            <div
+              key={`ghost-${gid}`}
+              className={styles.ghostSlot}
+              aria-hidden="true"
+              style={{
+                left: g.left,
+                top: g.top,
+                width: g.width,
+                height: g.height,
+              }}
+            />
+          ))}
         <motion.a
           key={`gh-${resetTick}`}
           className={`${styles.item} ${styles.gh}`}

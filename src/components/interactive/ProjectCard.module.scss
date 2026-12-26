@@ -34,6 +34,28 @@
     color: t.$red;
   }
 
+  // Corner-anchor CAD snap on hover / focus (GPU transform + brief #ff2b24 flash)
+  &:hover .hTL,
+  &:focus-visible .hTL {
+    transform: translate3d(-2px, -2px, 0);
+    animation: anchorFlash 180ms ease-out;
+  }
+  &:hover .hTR,
+  &:focus-visible .hTR {
+    transform: translate3d(2px, -2px, 0);
+    animation: anchorFlash 180ms ease-out;
+  }
+  &:hover .hBL,
+  &:focus-visible .hBL {
+    transform: translate3d(-2px, 2px, 0);
+    animation: anchorFlash 180ms ease-out;
+  }
+  &:hover .hBR,
+  &:focus-visible .hBR {
+    transform: translate3d(2px, 2px, 0);
+    animation: anchorFlash 180ms ease-out;
+  }
+
   // Sticky cascading dossier deck on mobile (< 768px) — keeps all file tabs visible
   @include m.phone {
     position: sticky;
@@ -65,6 +87,22 @@
   background: #ece9e1;
   pointer-events: none;
   z-index: 3;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease;
+
+  @include m.reduced-motion {
+    transition: none;
+    animation: none !important;
+  }
+}
+
+@keyframes anchorFlash {
+  0% {
+    background-color: #ff2b24;
+  }
+  100% {
+    background-color: #ece9e1;
+  }
 }
 
 .hTL {
