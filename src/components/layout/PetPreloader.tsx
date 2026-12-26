@@ -15,6 +15,7 @@ const PIXEL_COLORS: Record<string, string> = {
   d: '#a81a15',
   k: '#ff6e68',
   w: '#ece9e1',
+  g: '#35f26a',
 };
 
 interface TrailDot {

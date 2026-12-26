@@ -1,4 +1,4 @@
-export type PetId = 'cat' | 'bot' | 'bun' | 'hrs';
+export type PetId = 'cat' | 'bot' | 'bun';
 
 export type PetState =
   | 'idle'
@@ -8,19 +8,24 @@ export type PetState =
   | 'chase'
   | 'fetch'
   | 'happy'
-  | 'dizzy';
+  | 'dizzy'
+  | 'startled'
+  | 'dangle';
+
+export type EmoteId = 'heart' | 'alert' | 'question' | 'zzz' | 'spark';
 
 /**
- * Each frame is an array of equal-length strings drawn on the 32x24 dot grid:
+ * Each frame is an array of equal-length strings drawn on the dot grid:
  *   . = transparent (shows the page drafting grid directly underneath)
  *   r = primary red (#ff2b24)
  *   d = deep crimson shade (#a81a15)
  *   k = soft coral highlight (#ff6e68)
  *   w = bright ink pixel (#ece9e1)
+ *   g = soft green LED (#35f26a) — used sparingly on BOT status/scan eyes
  */
 export type SpriteFrame = readonly string[];
 
-export type BallReaction = 'bat' | 'scan' | 'nudge' | 'kick';
+export type BallReaction = 'bat' | 'scan' | 'nudge';
 
 export interface PetDefinition {
   id: PetId;
@@ -31,7 +36,6 @@ export interface PetDefinition {
   walkSpeed: number; // grid cells per second
   chaseSpeed: number; // grid cells per second
   hopWalk?: boolean; // bunny hops while walking/chasing
-  gallopChase?: boolean; // horse gallops while chasing
   ballReaction: BallReaction;
   sleepBlink?: boolean; // robot blinks standby LED when powered down
   frameInterval: {
@@ -43,6 +47,8 @@ export interface PetDefinition {
     fetch: number;
     happy: number;
     dizzy: number;
+    startled: number;
+    dangle: number;
   };
   frames: {
     idle: readonly SpriteFrame[];
@@ -54,6 +60,8 @@ export interface PetDefinition {
     fetch: readonly SpriteFrame[];
     happy: readonly SpriteFrame[];
     dizzy: readonly SpriteFrame[];
+    startled: readonly SpriteFrame[];
+    dangle: readonly SpriteFrame[];
   };
 }
 
@@ -61,535 +69,569 @@ export const PET_TABS: readonly { id: PetId; label: string; title: string }[] = 
   { id: 'cat', label: 'CAT', title: 'Cat' },
   { id: 'bot', label: 'BOT', title: 'Robot' },
   { id: 'bun', label: 'BUN', title: 'Bunny' },
-  { id: 'hrs', label: 'HRS', title: 'Horse' },
 ];
 
+export const EMOTE_SPRITES: Record<EmoteId, SpriteFrame> = {
+  heart: [
+    '.r.r.',
+    'rrrrr',
+    '.rrr.',
+    '..r..',
+  ],
+  alert: [
+    '.r.',
+    '.r.',
+    '...',
+    '.w.',
+  ],
+  question: [
+    'www',
+    '..w',
+    '.w.',
+    '...',
+    '.r.',
+  ],
+  zzz: [
+    'ww.',
+    '.w.',
+    'ww.',
+  ],
+  spark: [
+    '.w.',
+    'wrw',
+    '.w.',
+  ],
+};
+
 /* ------------------------------------------------------------------ */
-/*  1. CAT — stretches, bats the ball, curls up to sleep (11x8)        */
+/*  1. CAT — sharp ears, animated curling tail, groom & dangle (12x9) */
 /* ------------------------------------------------------------------ */
 const CAT_IDLE_0: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rwwr.',
-  '.r....rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '...r.r..r..',
-  '...d.d..d..',
+  '.......r..r.',
+  '.......rrrr.',
+  '.r.....rwwr.',
+  '..r....rrrr.',
+  '..r...drrrr.',
+  '..rrrrrrrr..',
+  '...rrrrrrr..',
+  '...r.r..r...',
+  '...d.d..d...',
 ];
 const CAT_IDLE_1: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......r..r.',
-  'r.....rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '...r.r..r..',
-  '...d.d..d..',
+  '.......r..r.',
+  'r......rrrr.',
+  '.r.....r..r.',
+  '..r....rrrr.',
+  '..r...drrrr.',
+  '..rrrrrrrr..',
+  '...rrrrrrr..',
+  '...r.r..r...',
+  '...d.d..d...',
 ];
 const CAT_STRETCH_0: SpriteFrame = [
-  '..r........',
-  '..r........',
-  '..rr.......',
-  '..rrrr..r.r',
-  '...rrrrrrr.',
-  '....drrrrw.',
-  '....r...rr.',
-  '....d....r.',
+  '........r..r',
+  '........rrrr',
+  'r.......rwwr',
+  '.r...dddrrrr',
+  '..rrrrrrr...',
+  '...r....r...',
+  '...r....r...',
+  '...d....d...',
+  '............',
 ];
 const CAT_STRETCH_1: SpriteFrame = [
-  '.r.........',
-  '.r.........',
-  '..rr.......',
-  '..rrrr..r.r',
-  '...rrrrrrr.',
-  '....drrrr..',
-  '...r....rr.',
-  '...d.....r.',
+  '........r..r',
+  '.r......rrrr',
+  '..r.....rkk.',
+  '..r..dddrrrr',
+  '..rrrrrrr...',
+  '...r...r....',
+  '...r...r....',
+  '...d...d....',
+  '............',
 ];
 const CAT_WALK_0: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rwwr.',
-  'r.....rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '..r..r..r..',
-  '.d...d...d.',
+  '.......r..r.',
+  '.r.....rrrr.',
+  '..r....rwwr.',
+  '..r....rrrr.',
+  '..r...drrrr.',
+  '..rrrrrrrr..',
+  '...rrrrrrr..',
+  '..r..r.r..r.',
+  '..d..d.d..d.',
 ];
 const CAT_WALK_1: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rwwr.',
-  '.r....rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '...r.r.r...',
-  '...d...d...',
+  '.......r..r.',
+  '..r....rrrr.',
+  '..r....rwwr.',
+  '..r....rrrr.',
+  '..r...drrrr.',
+  '..rrrrrrrr..',
+  '...rrrrrrr..',
+  '...r.r..r...',
+  '...d.d..d...',
 ];
 const CAT_WALK_2: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rwwr.',
-  '..r...rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '...r..r.r..',
-  '..d...d..d.',
-];
-const CAT_WALK_3: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rwwr.',
-  '.r....rrrr.',
-  '..r..drrrr.',
-  '..rrrrrrrr.',
-  '..r.r..r...',
-  '..d....d...',
+  'r......r..r.',
+  '.r.....rrrr.',
+  '..r....rwwr.',
+  '..r....rrrr.',
+  '..r...drrrr.',
+  '..rrrrrrrr..',
+  '...rrrrrrr..',
+  '..r..r.r..r.',
+  'd....d..d..d',
 ];
 const CAT_SIT_0: SpriteFrame = [
-  '.....r..r..',
-  '.....rrrr..',
-  '.....rwwr..',
-  '.....rrrr..',
-  '...rrrrrr..',
-  '..rrrrrrr..',
-  '.r.r..rr...',
-  '..d...dd...',
+  '.....r..r...',
+  '.....rrrr...',
+  '.....rwwr...',
+  '.....rrrr...',
+  '....drrrr...',
+  '...rrrrrr...',
+  '..drrrrrr...',
+  '.rrrrrrrr...',
+  '.dddddddd...',
 ];
 const CAT_SIT_1: SpriteFrame = [
-  '.....r..r..',
-  '.....rrrr..',
-  '.....r..r..',
-  '.....rrrr..',
-  '...rrrrrr..',
-  '..rrrrrrr..',
-  '.r.r..rr...',
-  '..d...dd...',
+  '.....r..r...',
+  '.....rrrr...',
+  '.....r.wr...',
+  '.....rrrr...',
+  '....drrrr...',
+  '...rrrrrr...',
+  '..drrrrrr...',
+  'rrrrrrrrr...',
+  '.dddddddd...',
 ];
 const CAT_SLEEP_0: SpriteFrame = [
-  '...........',
-  '...........',
-  '...........',
-  '....r..r...',
-  '...rrrrrr..',
-  '..rrdrrrkr.',
-  '.rrrrrrrrr.',
-  '..ddddddd..',
+  '............',
+  '............',
+  '............',
+  '....r..r....',
+  '...rrrrrr...',
+  '..drdrrdrd..',
+  '.rrrrrrrrrr.',
+  '.rrrrrrrrrr.',
+  '..dddddddd..',
 ];
 const CAT_SLEEP_1: SpriteFrame = [
-  '...........',
-  '...........',
-  '...........',
-  '....r..r...',
-  '...rrrrrr..',
-  '..rrdrrrrr.',
-  '.rrrrrrrrr.',
-  '..ddddddd..',
+  '............',
+  '............',
+  '............',
+  '............',
+  '...r..r.....',
+  '..drdrrdrd..',
+  '.rrrrrrrrrr.',
+  '.rrrrrrrrrr.',
+  '..dddddddd..',
 ];
 const CAT_CHASE_0: SpriteFrame = [
-  '.......r..r',
-  '.......rrrr',
-  '.......rwwr',
-  'rr...drrrr.',
-  '..rrrrrrrr.',
-  '.r..r...r..',
-  'd........d.',
-  '...........',
-];
-const CAT_CHASE_1: SpriteFrame = [
-  '.......r..r',
-  '.......rrrr',
-  '.......rwwr',
-  '.rr..drrrr.',
-  '..rrrrrrrr.',
-  '...r.r.r...',
-  '...d...d...',
-  '...........',
-];
-const CAT_HAPPY_0: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rkrk.',
-  '.r....rrrr.',
-  '..r..drrrr.',
-  '...rrrrrrr.',
-  '...r..r.r..',
-  '..d........',
-];
-const CAT_HAPPY_1: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rwwr.',
-  'r.....rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '..r.r...r..',
-  '........d..',
-];
-const CAT_DIZZY_0: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......rw.r.',
-  '.r....rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '...r.r.r...',
-  '..d..d..d..',
-];
-const CAT_DIZZY_1: SpriteFrame = [
-  '......r..r.',
-  '......rrrr.',
-  '......r.wr.',
-  '..r...rrrr.',
-  '.r...drrrr.',
-  '..rrrrrrrr.',
-  '..r..r..r..',
-  '...d.d.d...',
-];
-
-/* ------------------------------------------------------------------ */
-/*  2. ROBOT — rolls, scans ball, powers down with blinking LED (9x8)  */
-/* ------------------------------------------------------------------ */
-const BOT_IDLE_0: SpriteFrame = [
-  '....w....',
-  '....r....',
-  '..rrrrr..',
-  '..rwkwr..',
-  '..rrrrr..',
-  '.drrrrrd.',
-  '..r...r..',
-  '..dd.dd..',
-];
-const BOT_IDLE_1: SpriteFrame = [
-  '....k....',
-  '....r....',
-  '..rrrrr..',
-  '..r.w.r..',
-  '..rrrrr..',
-  '.drrrrrd.',
-  '..r...r..',
-  '..dd.dd..',
-];
-const BOT_ROLL_0: SpriteFrame = [
-  '....w....',
-  '....r....',
-  '..rrrrr..',
-  '..rw.wr..',
-  '..rrrrr..',
-  '.drrrrrd.',
-  '..drrrd..',
-  '..w.d.w..',
-];
-const BOT_ROLL_1: SpriteFrame = [
-  '....r....',
-  '....r....',
-  '..rrrrr..',
-  '..r.wwr..',
-  '..rrrrr..',
-  '.drrrrrd.',
-  '..drrrd..',
-  '..d.w.d..',
-];
-const BOT_SLEEP_0: SpriteFrame = [
-  '.........',
-  '.........',
-  '....r....',
-  '..ddddd..',
-  '..d.d.d..',
-  '..ddddd..',
-  '..d...d..',
-  '..dd.dd..',
-];
-const BOT_SLEEP_1: SpriteFrame = [
-  '.........',
-  '.........',
-  '....d....',
-  '..ddddd..',
-  '..d.d.d..',
-  '..ddddd..',
-  '..d...d..',
-  '..dd.dd..',
-];
-const BOT_HAPPY_0: SpriteFrame = [
-  '....w....',
-  '...krk...',
-  '..rrrrr..',
-  '..rwwwr..',
-  '..rrrrr..',
-  'rdrrrrrdr',
-  '..r...r..',
-  '..dd.dd..',
-];
-const BOT_HAPPY_1: SpriteFrame = [
-  '....k....',
-  '....r....',
-  '..rrrrr..',
-  '..rk.kr..',
-  '..rrrrr..',
-  '.drrrrrd.',
-  '..r...r..',
-  '..dd.dd..',
-];
-const BOT_DIZZY_0: SpriteFrame = [
-  '....w....',
-  '....r....',
-  '..rrrrr..',
-  '..rw.kr..',
-  '..rrrrr..',
-  '.drrrrrd.',
-  '..d...d..',
-  '.d.....d.',
-];
-const BOT_DIZZY_1: SpriteFrame = [
-  '....k....',
-  '....r....',
-  '..rrrrr..',
-  '..rk.wr..',
-  '..rrrrr..',
-  '.drrrrrd.',
-  '..d...d..',
-  '..d...d..',
-];
-
-/* ------------------------------------------------------------------ */
-/*  3. BUNNY — hops, nudges ball, ears flop when asleep (9x9)          */
-/* ------------------------------------------------------------------ */
-const BUN_IDLE_0: SpriteFrame = [
-  '....r.r..',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....rwwr.',
-  '..drrrrr.',
-  '.wrrrrrr.',
-  '..rrrrr..',
-  '..d..dd..',
-];
-const BUN_IDLE_1: SpriteFrame = [
-  '....r.r..',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....r..r.',
-  '..drrrrr.',
-  '.wrrrrrr.',
-  '..rrrrr..',
-  '..d..dd..',
-];
-const BUN_HOP_0: SpriteFrame = [
-  '....r.r..',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....rwwr.',
-  '.drrrrrr.',
-  'wrrrrr...',
-  '.r....r..',
-  'd......d.',
-];
-const BUN_HOP_1: SpriteFrame = [
-  '.....r.r.',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....rwwr.',
-  '..drrrrr.',
-  '.wrrrrrr.',
-  '..r..r...',
-  '..d...d..',
-];
-const BUN_SIT_0: SpriteFrame = [
-  '....r.r..',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....rwwr.',
-  '...rrrrr.',
-  '.wrrrrrr.',
-  '..rrrrrr.',
-  '..dddddd.',
-];
-const BUN_SLEEP_0: SpriteFrame = [
-  '.........',
-  '.........',
-  '.........',
-  '.........',
-  '..rr.rr..',
-  '..drrrrr.',
-  '.wrrrrkr.',
-  '.rrrrrrr.',
-  '..dddddd.',
-];
-const BUN_SLEEP_1: SpriteFrame = [
-  '.........',
-  '.........',
-  '.........',
-  '.........',
-  '..rr.rr..',
-  '..drrrrr.',
-  '.wrrrrrr.',
-  '.rrrrrrr.',
-  '..dddddd.',
-];
-const BUN_HAPPY_0: SpriteFrame = [
-  '...r...r.',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....rkkr.',
-  '..drrrrr.',
-  '.wrrrrrr.',
-  '..r...r..',
-  '..d...d..',
-];
-const BUN_DIZZY_0: SpriteFrame = [
-  '...r..r..',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....rw.r.',
-  '..drrrrr.',
-  '.wrrrrrr.',
-  '..rrrrr..',
-  '..d..dd..',
-];
-const BUN_DIZZY_1: SpriteFrame = [
-  '....r..r.',
-  '....r.r..',
-  '....r.r..',
-  '....rrrr.',
-  '....r.wr.',
-  '..drrrrr.',
-  '.wrrrrrr.',
-  '..rrrrr..',
-  '..d..dd..',
-];
-
-/* ------------------------------------------------------------------ */
-/*  4. HORSE — trots & gallops, kicks ball, dozes standing (12x9)      */
-/* ------------------------------------------------------------------ */
-const HRS_IDLE_0: SpriteFrame = [
-  '........r...',
-  '.......rrr..',
-  '.......rwrr.',
-  '......krrrr.',
-  '.d...drr..r.',
-  'drrrrrrrrr..',
-  '..rrrrrrrr..',
-  '..r.r..r.r..',
-  '..d.d..d.d..',
-];
-const HRS_IDLE_1: SpriteFrame = [
-  '........r...',
-  '.......rrr..',
-  '.......r.rr.',
-  '......krrrr.',
-  '.d...drr..r.',
-  '.rrrrrrrrr..',
-  '..rrrrrrrr..',
-  '..r.r..r.r..',
-  '..d.d..d.d..',
-];
-const HRS_TROT_0: SpriteFrame = [
-  '........r...',
-  '.......rrr..',
-  '.......rwrr.',
-  '......krrrr.',
-  '.d...drr..r.',
-  'drrrrrrrrr..',
-  '..rrrrrrrr..',
-  '.r..r..r..r.',
-  'd...d..d...d',
-];
-const HRS_TROT_1: SpriteFrame = [
-  '........r...',
-  '.......rrr..',
-  '.......rwrr.',
-  '......krrrr.',
-  '.d...drr..r.',
-  '.rrrrrrrrr..',
-  '..rrrrrrrr..',
-  '..r.r..r.r..',
-  '...d.d.d..d.',
-];
-const HRS_GALLOP_0: SpriteFrame = [
-  '.........r..',
-  '........rrr.',
-  '........rwrr',
-  '.......krrrr',
-  'dd...drr..r.',
+  '........r..r',
+  '........rrrr',
+  'rr......rwwr',
+  '..r...drrrr.',
   '..rrrrrrrr..',
   '..rrrrrrrr..',
   '.r..r...r.r.',
   'd..........d',
-];
-const HRS_GALLOP_1: SpriteFrame = [
-  '.........r..',
-  '........rrr.',
-  '........rwrr',
-  '.......krrrr',
-  '.dd..drr..r.',
-  '..rrrrrrrr..',
-  '..rrrrrrrr..',
-  '..r.r..r.r..',
-  '.....d.d....',
-];
-// Dozes standing with slightly lowered head
-const HRS_SLEEP_0: SpriteFrame = [
   '............',
-  '........r...',
-  '.......rrr..',
-  '......drrkr.',
-  '.d...drr..r.',
-  '.drrrrrrrr..',
+];
+const CAT_CHASE_1: SpriteFrame = [
+  '........r..r',
+  '.r......rrrr',
+  '..r.....rwwr',
+  '...r..drrrr.',
   '..rrrrrrrr..',
+  '...rrrrrrr..',
   '..r.r..r.r..',
   '..d.d..d.d..',
-];
-const HRS_SLEEP_1: SpriteFrame = [
   '............',
-  '........r...',
-  '.......rrr..',
-  '......drrrr.',
-  '.d...drr..r.',
-  '.drrrrrrrr..',
-  '..rrrrrrrr..',
-  '..r.r..r.r..',
-  '..d.d..d.d..',
 ];
-const HRS_HAPPY_0: SpriteFrame = [
-  '........r...',
-  '.......rrr..',
-  '.......rkrr.',
-  '......krrrr.',
-  '.d...drr..r.',
-  'drrrrrrrrr..',
+const CAT_HAPPY_0: SpriteFrame = [
+  'r......r..r.',
+  '.r.....rrrr.',
+  '..r....rkkr.',
+  '..r....rrrr.',
+  '..r...drrrr.',
   '..rrrrrrrr..',
-  '.r..r...rr..',
-  'd.........d.',
+  '...rrrrrrr..',
+  '..r..r..r.r.',
+  '..d..d..d.d.',
 ];
-const HRS_DIZZY_0: SpriteFrame = [
-  '........r...',
-  '.......rrr..',
-  '.......rw.r.',
-  '......krrrr.',
-  '.d...drr..r.',
-  'drrrrrrrrr..',
+const CAT_HAPPY_1: SpriteFrame = [
+  '.r.....r..r.',
+  '..r....rrrr.',
+  '..r....rwwr.',
+  '..r....rrrr.',
+  '..r...drrrr.',
   '..rrrrrrrr..',
-  '..r.r..r.r..',
-  '.d..d..d..d.',
+  '...rrrrrrr..',
+  '...r.r..r...',
+  '...d.d..d...',
 ];
-const HRS_DIZZY_1: SpriteFrame = [
-  '........r...',
-  '.......rrr..',
-  '.......r.wr.',
-  '......krrrr.',
-  '.d...drr..r.',
-  '.rrrrrrrrr..',
+const CAT_DIZZY_0: SpriteFrame = [
+  '.......r..r.',
+  'r......rrrr.',
+  '.r.....rw.r.',
+  '..r....r.wr.',
+  '..r...drrrr.',
   '..rrrrrrrr..',
-  '..r.r..r.r..',
-  '..d.d..d.d..',
+  '...r.r..r...',
+  '..d...d..d..',
+  '............',
+];
+const CAT_DIZZY_1: SpriteFrame = [
+  '.......r..r.',
+  '.r.....rrrr.',
+  '..r....r.wr.',
+  '..r....rw.r.',
+  '..r...drrrr.',
+  '..rrrrrrrr..',
+  '...r.r..r...',
+  '...d..d.d...',
+  '............',
+];
+const CAT_STARTLED_0: SpriteFrame = [
+  '.r.....r..r.',
+  '.r....rrrrrr',
+  '..r...rwwwwr',
+  '..r..rrrrrrr',
+  '..rrrrrrrr..',
+  '..r..r..r...',
+  '..r..r..r...',
+  '.d...d..d...',
+  '............',
+];
+const CAT_DANGLE_0: SpriteFrame = [
+  '....r..r....',
+  '....rrrr....',
+  '....rwwr....',
+  '....rrrr....',
+  '...drrrrd...',
+  '...rrrrrr...',
+  '...r.rr.r...',
+  '..r..rr..r..',
+  '..d..dd..d..',
+];
+const CAT_DANGLE_1: SpriteFrame = [
+  '....r..r....',
+  '....rrrr....',
+  '....r.wr....',
+  '....rrrr....',
+  '...drrrrd...',
+  '...rrrrrr...',
+  '..r..rr..r..',
+  '...r.rr.r...',
+  '...d.dd.d...',
+];
+
+/* ------------------------------------------------------------------ */
+/*  2. BOT — antenna + expressive eye matrix (••, ^^, xx, --) (10x9)  */
+/* ------------------------------------------------------------------ */
+const BOT_IDLE_0: SpriteFrame = [
+  '....w.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..r.w.wr..',
+  '..r....r..',
+  '.drrrrrrd.',
+  '..r.gg.r..',
+  '..rr..rr..',
+  '..dd..dd..',
+];
+const BOT_IDLE_1: SpriteFrame = [
+  '....g.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..r.w.wr..',
+  '..r....r..',
+  '.drrrrrrd.',
+  '..r....r..',
+  '..rr..rr..',
+  '..dd..dd..',
+];
+const BOT_ROLL_0: SpriteFrame = [
+  '....w.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..r.w.wr..',
+  '..r....r..',
+  '.drrrrrrd.',
+  '..drrrrd..',
+  '..w.dd.w..',
+  '..dd..dd..',
+];
+const BOT_ROLL_1: SpriteFrame = [
+  '....r.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..r.w.wr..',
+  '..r....r..',
+  '.drrrrrrd.',
+  '..drrrrd..',
+  '..d.ww.d..',
+  '..dd..dd..',
+];
+const BOT_SLEEP_0: SpriteFrame = [
+  '..........',
+  '....r.....',
+  '..dddddd..',
+  '..d----d..',
+  '..d....d..',
+  '..dddddd..',
+  '..d.r..d..',
+  '..dd..dd..',
+  '..........',
+];
+const BOT_SLEEP_1: SpriteFrame = [
+  '..........',
+  '....d.....',
+  '..dddddd..',
+  '..d----d..',
+  '..d....d..',
+  '..dddddd..',
+  '..d....d..',
+  '..dd..dd..',
+  '..........',
+];
+const BOT_HAPPY_0: SpriteFrame = [
+  '...kwk....',
+  '....r.....',
+  '..rrrrrr..',
+  '..rk..kr..',
+  '.r.w..w.r.',
+  'drrrrrrrrd',
+  '..r.gg.r..',
+  '..rr..rr..',
+  '..dd..dd..',
+];
+const BOT_HAPPY_1: SpriteFrame = [
+  '....g.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..rw..wr..',
+  '..rk..kr..',
+  '.drrrrrrd.',
+  '..r.ww.r..',
+  '..rr..rr..',
+  '..dd..dd..',
+];
+const BOT_DIZZY_0: SpriteFrame = [
+  '....w.....',
+  '....r.....',
+  '..rrrrrr..',
+  '.r.w..kr..',
+  '..r.k.wr..',
+  '.drrrrrrd.',
+  '..d.r..d..',
+  '.d......d.',
+  '..........',
+];
+const BOT_DIZZY_1: SpriteFrame = [
+  '....k.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..r.k.wr..',
+  '.r.w..kr..',
+  '.drrrrrrd.',
+  '..d..r.d..',
+  '..d....d..',
+  '..........',
+];
+const BOT_STARTLED_0: SpriteFrame = [
+  '....w.....',
+  '...krk....',
+  '..rrrrrr..',
+  '..rg..gr..',
+  '..r.ww.r..',
+  '.drrrrrrd.',
+  '..r.rr.r..',
+  '.d..dd..d.',
+  '..........',
+];
+const BOT_DANGLE_0: SpriteFrame = [
+  '....w.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..rw..wr..',
+  '..r.kk.r..',
+  '.drrrrrrd.',
+  '..r.rr.r..',
+  '.r......r.',
+  '.d......d.',
+];
+const BOT_DANGLE_1: SpriteFrame = [
+  '....g.....',
+  '....r.....',
+  '..rrrrrr..',
+  '..r.ww.r..',
+  '..r....r..',
+  '.drrrrrrd.',
+  '..r.rr.r..',
+  '..r....r..',
+  '..d....d..',
+];
+
+/* ------------------------------------------------------------------ */
+/*  3. BUNNY — alternating ear tilt & hop squash/stretch (10x10)      */
+/* ------------------------------------------------------------------ */
+const BUN_IDLE_0: SpriteFrame = [
+  '....r..r..',
+  '....r..r..',
+  '....r..r..',
+  '....rrrr..',
+  '...rrwwrr.',
+  '...rrrrrr.',
+  '.w.drrrr..',
+  '.rrrrrrrr.',
+  '..rrrrrr..',
+  '..dd..dd..',
+];
+const BUN_IDLE_1: SpriteFrame = [
+  '...r...r..',
+  '....r..r..',
+  '....r..r..',
+  '....rrrr..',
+  '...rr..rr.',
+  '...rrrrrr.',
+  '.w.drrrr..',
+  '.rrrrrrrr.',
+  '..rrrrrr..',
+  '..dd..dd..',
+];
+const BUN_HOP_0: SpriteFrame = [
+  '.....r..r.',
+  '....r..r..',
+  '....rrrr..',
+  '...rrwwrr.',
+  '...rrrrrr.',
+  '.w.drrrr..',
+  '.rrrrrrrr.',
+  '.r.rrrr.r.',
+  'd........d',
+  '..........',
+];
+const BUN_HOP_1: SpriteFrame = [
+  '..........',
+  '....r..r..',
+  '...r...r..',
+  '...rrrrrr.',
+  '..rrwwrrr.',
+  '.w.rrrrrr.',
+  '.rrrrrrrr.',
+  '.rrrrrrrr.',
+  '..dd..dd..',
+  '..........',
+];
+const BUN_SIT_0: SpriteFrame = [
+  '....r.r...',
+  '....r.r...',
+  '...rr.rr..',
+  '...rrrrrr.',
+  '...rwwrrr.',
+  '..drrrrrr.',
+  '.wrrrrrrr.',
+  '.rrrrrrrr.',
+  '..dddddd..',
+  '..........',
+];
+const BUN_SLEEP_0: SpriteFrame = [
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+  '..rr..rr..',
+  '.rrrrrrdd.',
+  '.wrdrdrrr.',
+  '.rrrrrrrr.',
+  '..dddddd..',
+  '..........',
+];
+const BUN_SLEEP_1: SpriteFrame = [
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+  '..rr..rr..',
+  '.wrdrdrrr.',
+  '.rrrrrrrr.',
+  '..dddddd..',
+  '..........',
+];
+const BUN_HAPPY_0: SpriteFrame = [
+  '...r...r..',
+  '...r...r..',
+  '....r.r...',
+  '...rrrrr..',
+  '..rrkkrr..',
+  '.w.rrrrr..',
+  '..rrrrrr..',
+  '.r..rr..r.',
+  'd........d',
+  '..........',
+];
+const BUN_DIZZY_0: SpriteFrame = [
+  '...r...r..',
+  '....r.r...',
+  '....rrrr..',
+  '...rw.kr..',
+  '...r.kwr..',
+  '.w.drrrr..',
+  '.rrrrrrrr.',
+  '..r.rr.r..',
+  '.d..dd..d.',
+  '..........',
+];
+const BUN_DIZZY_1: SpriteFrame = [
+  '....r..r..',
+  '...r...r..',
+  '....rrrr..',
+  '...rk.wr..',
+  '...r.wkr..',
+  '.w.drrrr..',
+  '.rrrrrrrr.',
+  '..r.rr.r..',
+  '..d.dd.d..',
+  '..........',
+];
+const BUN_STARTLED_0: SpriteFrame = [
+  '...r...r..',
+  '...r...r..',
+  '...r...r..',
+  '...rrrrr..',
+  '..rrwwwrr.',
+  '.w.rrrrrr.',
+  '.rrrrrrrr.',
+  '.r.r..r.r.',
+  'd..d..d..d',
+  '..........',
+];
+const BUN_DANGLE_0: SpriteFrame = [
+  '...r..r...',
+  '...r..r...',
+  '...r..r...',
+  '...rrrr...',
+  '..rrwwrr..',
+  '..drrrrd..',
+  '.w.rrrr...',
+  '...r..r...',
+  '..r....r..',
+  '..d....d..',
+];
+const BUN_DANGLE_1: SpriteFrame = [
+  '...r..r...',
+  '...r..r...',
+  '...r..r...',
+  '...rrrr...',
+  '..rr.wrr..',
+  '..drrrrd..',
+  '.w.rrrr...',
+  '..r....r..',
+  '...r..r...',
+  '...d..d...',
 ];
 
 export const PETS: Record<PetId, PetDefinition> = {
@@ -597,52 +639,58 @@ export const PETS: Record<PetId, PetDefinition> = {
     id: 'cat',
     label: 'CAT',
     title: 'Cat',
-    width: 11,
-    height: 8,
+    width: 12,
+    height: 9,
     walkSpeed: 4.5,
     chaseSpeed: 12.5,
     ballReaction: 'bat',
     frameInterval: {
-      idle: 0.65,
-      walk: 0.16,
-      sit: 0.9,
+      idle: 0.62,
+      walk: 0.15,
+      sit: 0.85,
       sleep: 0.95,
-      chase: 0.1,
+      chase: 0.095,
       fetch: 0.14,
-      happy: 0.16,
-      dizzy: 0.18,
+      happy: 0.15,
+      dizzy: 0.16,
+      startled: 0.22,
+      dangle: 0.2,
     },
     frames: {
       idle: [CAT_IDLE_0, CAT_IDLE_1],
       stretch: [CAT_STRETCH_0, CAT_STRETCH_1],
-      walk: [CAT_WALK_0, CAT_WALK_1, CAT_WALK_2, CAT_WALK_3],
+      walk: [CAT_WALK_0, CAT_WALK_1, CAT_WALK_2],
       sit: [CAT_SIT_0, CAT_SIT_1],
       sleep: [CAT_SLEEP_0, CAT_SLEEP_1],
       chase: [CAT_CHASE_0, CAT_CHASE_1],
-      fetch: [CAT_WALK_0, CAT_WALK_1, CAT_WALK_2, CAT_WALK_3],
+      fetch: [CAT_WALK_0, CAT_WALK_1, CAT_WALK_2],
       happy: [CAT_HAPPY_0, CAT_HAPPY_1],
       dizzy: [CAT_DIZZY_0, CAT_DIZZY_1],
+      startled: [CAT_STARTLED_0],
+      dangle: [CAT_DANGLE_0, CAT_DANGLE_1],
     },
   },
   bot: {
     id: 'bot',
     label: 'BOT',
     title: 'Robot',
-    width: 9,
-    height: 8,
+    width: 10,
+    height: 9,
     walkSpeed: 4.2,
     chaseSpeed: 10.5,
     ballReaction: 'scan',
     sleepBlink: true,
     frameInterval: {
-      idle: 0.7,
+      idle: 0.65,
       walk: 0.14,
       sit: 0.85,
-      sleep: 0.75,
+      sleep: 0.72,
       chase: 0.1,
       fetch: 0.14,
-      happy: 0.18,
-      dizzy: 0.18,
+      happy: 0.16,
+      dizzy: 0.14,
+      startled: 0.2,
+      dangle: 0.22,
     },
     frames: {
       idle: [BOT_IDLE_0, BOT_IDLE_1],
@@ -653,27 +701,31 @@ export const PETS: Record<PetId, PetDefinition> = {
       fetch: [BOT_ROLL_0, BOT_ROLL_1],
       happy: [BOT_HAPPY_0, BOT_HAPPY_1],
       dizzy: [BOT_DIZZY_0, BOT_DIZZY_1],
+      startled: [BOT_STARTLED_0],
+      dangle: [BOT_DANGLE_0, BOT_DANGLE_1],
     },
   },
   bun: {
     id: 'bun',
     label: 'BUN',
     title: 'Bunny',
-    width: 9,
-    height: 9,
+    width: 10,
+    height: 10,
     walkSpeed: 5.0,
     chaseSpeed: 13.0,
     hopWalk: true,
     ballReaction: 'nudge',
     frameInterval: {
-      idle: 0.65,
-      walk: 0.18,
+      idle: 0.62,
+      walk: 0.17,
       sit: 0.9,
       sleep: 1.0,
-      chase: 0.11,
-      fetch: 0.15,
-      happy: 0.16,
-      dizzy: 0.18,
+      chase: 0.1,
+      fetch: 0.14,
+      happy: 0.15,
+      dizzy: 0.16,
+      startled: 0.24,
+      dangle: 0.2,
     },
     frames: {
       idle: [BUN_IDLE_0, BUN_IDLE_1],
@@ -684,37 +736,8 @@ export const PETS: Record<PetId, PetDefinition> = {
       fetch: [BUN_HOP_0, BUN_HOP_1],
       happy: [BUN_HAPPY_0, BUN_IDLE_0],
       dizzy: [BUN_DIZZY_0, BUN_DIZZY_1],
-    },
-  },
-  hrs: {
-    id: 'hrs',
-    label: 'HRS',
-    title: 'Horse',
-    width: 12,
-    height: 9,
-    walkSpeed: 5.8,
-    chaseSpeed: 15.0,
-    gallopChase: true,
-    ballReaction: 'kick',
-    frameInterval: {
-      idle: 0.7,
-      walk: 0.16,
-      sit: 0.95,
-      sleep: 1.05,
-      chase: 0.09,
-      fetch: 0.13,
-      happy: 0.16,
-      dizzy: 0.18,
-    },
-    frames: {
-      idle: [HRS_IDLE_0, HRS_IDLE_1],
-      walk: [HRS_TROT_0, HRS_TROT_1],
-      sit: [HRS_IDLE_0, HRS_IDLE_1],
-      sleep: [HRS_SLEEP_0, HRS_SLEEP_1],
-      chase: [HRS_GALLOP_0, HRS_GALLOP_1],
-      fetch: [HRS_TROT_0, HRS_TROT_1],
-      happy: [HRS_HAPPY_0, HRS_IDLE_0],
-      dizzy: [HRS_DIZZY_0, HRS_DIZZY_1],
+      startled: [BUN_STARTLED_0],
+      dangle: [BUN_DANGLE_0, BUN_DANGLE_1],
     },
   },
 };

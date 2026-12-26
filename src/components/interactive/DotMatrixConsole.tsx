@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { subscribeToMasterTicker } from '@/lib/motion/ticker';
 import {
+  EMOTE_SPRITES,
   isIstSleepTime,
   PETS,
   PET_TABS,
+  type EmoteId,
   type PetId,
   type PetState,
   type SpriteFrame,
@@ -28,6 +30,7 @@ const PIXEL_COLORS: Record<string, string> = {
   d: '#a81a15',
   k: '#ff6e68',
   w: '#ece9e1',
+  g: '#35f26a',
 };
 
 interface Ball {
@@ -50,10 +53,13 @@ const STATE_LABELS: Record<PetState, string> = {
   fetch: 'FETCH',
   happy: 'HAPPY',
   dizzy: 'DIZZY',
+  startled: 'WAIT',
+  dangle: 'HOLD',
 };
 
 export function DotMatrixConsole() {
-  const { planeSentCount, emailCopiedCount } = usePortfolioUi();
+  const { planeSentCount, emailCopiedCount, selectedProjectSlug, paletteOpen } =
+    usePortfolioUi();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [petId, setPetId] = useState<PetId>('cat');
   const [displayState, setDisplayState] = useState<PetState>('idle');
@@ -62,12 +68,19 @@ export function DotMatrixConsole() {
   const copyAlertUntilRef = useRef(0);
   const lastPlaneRef = useRef(planeSentCount);
   const lastCopyRef = useRef(emailCopiedCount);
+  const clickTimesRef = useRef<number[]>([]);
+  const draggingPetRef = useRef(false);
+  const dragStartRef = useRef<{ gx: number; moved: boolean }>({ gx: 0, moved: false });
   const actionRef = useRef<{
     handleCanvasClick: (gx: number, gy: number) => void;
     throwBall: (gx?: number, gy?: number) => void;
     petHappy: () => void;
+    petAnnoyed: () => void;
+    petStartle: () => void;
     toggleSleep: () => void;
     clampPetX: () => void;
+    isOnPet: (gx: number, gy: number) => boolean;
+    setDangle: (on: boolean, gx?: number) => void;
   } | null>(null);
 
   // Restore saved pet from localStorage
@@ -102,6 +115,13 @@ export function DotMatrixConsole() {
       copyAlertUntilRef.current = performance.now() + 2400;
     }
   }, [emailCopiedCount]);
+
+  // BOT does a quick attentive alert/scan frame when a modal or palette opens
+  useEffect(() => {
+    if (petIdRef.current === 'bot' && (selectedProjectSlug || paletteOpen)) {
+      actionRef.current?.petStartle();
+    }
+  }, [selectedProjectSlug, paletteOpen]);
 
   const selectPet = (id: PetId) => {
     setPetId(id);
@@ -200,15 +220,52 @@ export function DotMatrixConsole() {
       }
     };
 
-    const handleCanvasClick = (gx: number, gy: number) => {
+    const petAnnoyed = () => {
+      if (sim.state === 'sleep') sim.wakeUntilSec = sim.timeSec + 18;
+      setSimState('dizzy', 1.45);
+    };
+
+    const petStartle = () => {
+      if (sim.state === 'sleep' || sim.state === 'dangle') return;
+      setSimState('startled', 0.9);
+    };
+
+    const isOnPet = (gx: number, gy: number) => {
       const pet = PETS[petIdRef.current];
-      const onPet =
-        gx >= sim.x - 1 &&
-        gx <= sim.x + pet.width + 1 &&
-        gy >= FLOOR_ROW - pet.height - 1.5 &&
-        gy <= FLOOR_ROW + 0.5;
-      if (onPet) {
-        petHappy();
+      return (
+        gx >= sim.x - 1.5 &&
+        gx <= sim.x + pet.width + 1.5 &&
+        gy >= FLOOR_ROW - pet.height - 2 &&
+        gy <= FLOOR_ROW + 1
+      );
+    };
+
+    const setDangle = (on: boolean, gx?: number) => {
+      const pet = PETS[petIdRef.current];
+      if (on) {
+        if (typeof gx === 'number') {
+          sim.x = Math.max(0, Math.min(COLS - pet.width, gx - pet.width / 2));
+        }
+        if (sim.state !== 'dangle') {
+          setSimState('dangle', 999);
+        }
+      } else if (sim.state === 'dangle') {
+        setSimState('idle', 2.0);
+      }
+    };
+
+    const handleCanvasClick = (gx: number, gy: number) => {
+      if (isOnPet(gx, gy)) {
+        const now = performance.now();
+        const recent = clickTimesRef.current.filter((t) => now - t < 650);
+        recent.push(now);
+        clickTimesRef.current = recent;
+        if (recent.length >= 3) {
+          clickTimesRef.current = [];
+          petAnnoyed();
+        } else {
+          petHappy();
+        }
       } else {
         throwBall(gx, gy);
       }
@@ -219,10 +276,41 @@ export function DotMatrixConsole() {
       sim.x = Math.max(0, Math.min(COLS - pet.width, sim.x));
     };
 
-    actionRef.current = { handleCanvasClick, throwBall, petHappy, toggleSleep, clampPetX };
+    actionRef.current = {
+      handleCanvasClick,
+      throwBall,
+      petHappy,
+      petAnnoyed,
+      petStartle,
+      toggleSleep,
+      clampPetX,
+      isOnPet,
+      setDangle,
+    };
 
+    let lastCursorX = 0;
+    let lastCursorTs = performance.now();
     const onGlobalPointerMove = (e: PointerEvent) => {
       sim.cursorNx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      // BUN startles ('!') and hops away briefly on fast cursor approach
+      const now = performance.now();
+      const speed =
+        (Math.abs(e.clientX - lastCursorX) / Math.max(16, now - lastCursorTs)) *
+        1000;
+      lastCursorX = e.clientX;
+      lastCursorTs = now;
+      if (
+        !calm &&
+        petIdRef.current === 'bun' &&
+        speed > 1800 &&
+        sim.state === 'idle' &&
+        e.clientX < 360
+      ) {
+        const pet = PETS.bun;
+        sim.facing = sim.x > COLS / 2 ? -1 : 1;
+        sim.targetX = Math.max(0, Math.min(COLS - pet.width, sim.x + sim.facing * 8));
+        setSimState('startled', 0.55);
+      }
     };
 
     let lastScrollY = window.scrollY;
@@ -311,48 +399,48 @@ export function DotMatrixConsole() {
       let bobY = 0;
       if (!calm) {
         if (sim.state === 'happy' && sim.frameIdx % 2 === 0) bobY = -1;
+        else if (sim.state === 'dangle') bobY = -4;
+        else if (sim.state === 'startled') bobY = -1;
         else if (pet.hopWalk && (sim.state === 'walk' || sim.state === 'chase' || sim.state === 'fetch') && sim.frameIdx % 2 === 0) bobY = -1;
-        else if (pet.gallopChase && sim.state === 'chase' && sim.frameIdx % 2 === 0) bobY = -1;
       }
       const drawY = FLOOR_ROW - pet.height + bobY;
 
       drawSprite(frame, drawX, drawY, sim.facing);
 
-      // 3. Ambient micro-details for sleep / happy / dizzy / robot scan
+      const drawEmote = (id: EmoteId, ex: number, ey: number, size = 1.4) => {
+        const em = EMOTE_SPRITES[id];
+        for (let r = 0; r < em.length; r += 1) {
+          const row = em[r]!;
+          for (let c = 0; c < row.length; c += 1) {
+            const ch = row[c] ?? '.';
+            if (ch === '.') continue;
+            drawDot(ex + c * 0.65, ey + r * 0.65, PIXEL_COLORS[ch] ?? '#ff2b24', size);
+          }
+        }
+      };
+
+      // 3. Crisp 1-2px micro-emote particles above the pet (!, ?, heart, z, sparks)
       if (sim.state === 'sleep') {
         if (pet.sleepBlink) {
-          // Robot powers down with a blinking red standby LED on top
           const blink = Math.floor(sim.timeSec * 2.2) % 2 === 0;
           if (blink) {
             const ledX = sim.facing === 1 ? drawX + 4 : drawX + (pet.width - 5);
             drawDot(ledX, drawY + 2, '#ff2b24', 2.0);
           }
         } else {
-          const zPhase = Math.floor(sim.timeSec * 1.4) % 3;
-          drawDot(drawX + pet.width - 1 + zPhase, drawY + 1 - zPhase, '#8d8a84', 1.45);
-          if (zPhase > 0) {
-            drawDot(drawX + pet.width - 2 + zPhase, drawY + 3 - zPhase, '#ece9e1', 1.25);
-          }
+          const zPhase = Math.floor(sim.timeSec * 1.3) % 3;
+          drawEmote('zzz', drawX + pet.width - 1 + zPhase * 0.8, drawY - 1 - zPhase * 0.8, 1.15);
         }
       } else if (sim.state === 'happy') {
-        const cx = drawX + Math.floor(pet.width / 2);
-        const top = drawY - 2;
-        const twinkle = Math.floor(sim.timeSec * 6) % 2;
-        drawDot(cx - 1, top - twinkle, '#ff2b24', 1.65);
-        drawDot(cx + 1, top - (1 - twinkle), '#ff6e68', 1.55);
+        const lift = Math.floor(sim.timeSec * 4) % 2;
+        drawEmote('heart', drawX + pet.width / 2 - 1.5, drawY - 4 - lift * 0.7, 1.25);
       } else if (sim.state === 'dizzy') {
-        const cx = drawX + Math.floor(pet.width / 2);
-        const orbit = Math.floor(sim.timeSec * 7) % 4;
-        const offsets: [number, number][] = [
-          [-2, -2],
-          [0, -3],
-          [2, -2],
-          [0, -1],
-        ];
-        const [ox, oy] = offsets[orbit]!;
-        drawDot(cx + ox, drawY + oy, '#ece9e1', 1.65);
-        const [ox2, oy2] = offsets[(orbit + 2) % 4]!;
-        drawDot(cx + ox2, drawY + oy2, '#ff2b24', 1.5);
+        const jitter = Math.floor(sim.timeSec * 8) % 2;
+        drawEmote('spark', drawX + pet.width / 2 - 1 + jitter * 0.8, drawY - 4, 1.25);
+      } else if (sim.state === 'startled') {
+        drawEmote('alert', drawX + pet.width / 2 - 0.5, drawY - 5, 1.3);
+      } else if (sim.state === 'dangle') {
+        drawEmote('question', drawX + pet.width + 0.5, drawY - 2, 1.1);
       }
 
       // Robot scan beam right before collecting the ball
@@ -365,12 +453,8 @@ export function DotMatrixConsole() {
           drawDot(c, eyeY, 'rgba(236, 233, 225, 0.55)', 1.25);
         }
       } else if (copyAlertUntilRef.current > performance.now()) {
-        // Tiny pixel '!' cue turning toward the desk when email is copied
         sim.facing = 1;
-        const ax = drawX + pet.width + 1;
-        drawDot(ax, drawY - 4, '#ff2b24', 1.8);
-        drawDot(ax, drawY - 3, '#ff2b24', 1.8);
-        drawDot(ax, drawY - 1, '#ece9e1', 1.65);
+        drawEmote('alert', drawX + pet.width + 0.5, drawY - 4, 1.3);
       }
 
       // 4. Ball
@@ -482,10 +566,6 @@ export function DotMatrixConsole() {
                 // Bunny nudges the ball gently with its nose
                 ball.vy = -6;
                 ball.vx = sim.facing * 5.2;
-              } else if (pet.ballReaction === 'kick') {
-                // Horse kicks the ball strongly across the floor
-                ball.vy = -14;
-                ball.vx = (sim.facing === 1 ? -1 : 1) * 9.5;
               } else if (pet.ballReaction === 'scan') {
                 // Robot scans the ball before collecting
                 ball.scanTimer = 0.65;
@@ -527,7 +607,7 @@ export function DotMatrixConsole() {
           sim.targetX = Math.random() * (COLS - pet.width);
           setSimState('walk', 2.8 + Math.random() * 2.2);
         }
-      } else if (sim.state === 'happy' || sim.state === 'dizzy') {
+      } else if (sim.state === 'happy' || sim.state === 'dizzy' || sim.state === 'startled') {
         if (sim.stateTimer <= 0) {
           setSimState('idle', 2.2 + Math.random() * 1.8);
         }
@@ -554,13 +634,48 @@ export function DotMatrixConsole() {
     };
   }, []);
 
-  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const toGrid = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return { gx: 0, gy: 0 };
     const rect = canvas.getBoundingClientRect();
-    const gx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * COLS;
-    const gy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * ROWS;
+    return {
+      gx: ((e.clientX - rect.left) / Math.max(1, rect.width)) * COLS,
+      gy: ((e.clientY - rect.top) / Math.max(1, rect.height)) * ROWS,
+    };
+  };
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const { gx, gy } = toGrid(e);
+    if (actionRef.current?.isOnPet(gx, gy)) {
+      draggingPetRef.current = true;
+      dragStartRef.current = { gx, moved: false };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
     actionRef.current?.handleCanvasClick(gx, gy);
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!draggingPetRef.current) return;
+    const { gx } = toGrid(e);
+    if (Math.abs(gx - dragStartRef.current.gx) > 1.2) {
+      dragStartRef.current.moved = true;
+    }
+    if (dragStartRef.current.moved) {
+      actionRef.current?.setDangle(true, gx);
+    }
+  };
+
+  const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!draggingPetRef.current) return;
+    draggingPetRef.current = false;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    const { gx, gy } = toGrid(e);
+    if (dragStartRef.current.moved) {
+      actionRef.current?.setDangle(false);
+    } else {
+      actionRef.current?.handleCanvasClick(gx, gy);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
@@ -590,6 +705,9 @@ export function DotMatrixConsole() {
         aria-label="Pet canvas. Click the pet to pet it, click empty space to throw a ball. Keyboard: Enter or Space throws ball, P pets, Z naps."
         className={`${styles.canvas} pet-canvas`}
         onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerUp}
         onKeyDown={handleKeyDown}
       />
 

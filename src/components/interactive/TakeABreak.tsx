@@ -52,7 +52,7 @@ export function TakeABreak() {
         <span className={styles.tab}>PET.SYS</span>
 
         <div className={styles.copy}>
-          <span>Dot-matrix Cat, Robot, Bunny &amp; Horse.</span>
+          <span>Dot-matrix Cat, Robot &amp; Bunny.</span>
         </div>
 
         <button
