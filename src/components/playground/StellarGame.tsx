@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { drawDraftingBackdrop, readBestScore, writeBestScore } from './types';
+import {
+  playExplosion,
+  playLaser,
+  playLevelUp,
+  playMiss,
+  playMystery,
+  playPowerUp,
+} from './sfx';
 import styles from './PlaygroundModal.module.scss';
 
 // 2D binary sprite matrices (3 distinct enemy tiers, 2 marching frames each)
@@ -24,6 +32,13 @@ const SPRITE_SHIP: readonly string[] = [
   '.1111111.',
   '111111111',
   '1.11111.1',
+];
+const SPRITE_MYSTERY: readonly string[] = [
+  '..1111111..',
+  '.111111111.',
+  '11.1.1.1.11',
+  '.111111111.',
+  '..1.....1..',
 ];
 
 const W = 640;
@@ -117,6 +132,13 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
     let stepTimer = 0;
     let animFrame = 0;
     let enemyFireTimer = 0.9;
+    let mysteryTimer = 11;
+    let mystery: { active: boolean; x: number; dir: number; flash: number } = {
+      active: false,
+      x: -40,
+      dir: 1,
+      flash: 0,
+    };
     let shake = 0;
     let waveFlash = 0;
 
@@ -222,6 +244,8 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       multiTimer = 0;
       shieldTimer = 0;
       invulnTimer = 0;
+      mysteryTimer = 11;
+      mystery = { active: false, x: -40, dir: 1, flash: 0 };
       particles = [];
       powerUps = [];
       heldKeysRef.current.clear();
@@ -302,6 +326,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
 
         if (keys.has('fire') && fireCd <= 0) {
           fireCd = multiTimer > 0 ? 0.19 : 0.24;
+          playLaser();
           if (multiTimer > 0) {
             bullets.push(
               { x: playerX, y: PLAYER_Y - 12, vx: 0, vy: -420, enemy: false },
@@ -364,6 +389,25 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           if (en.flash > 0) en.flash = Math.max(0, en.flash - dt);
         }
 
+        // Periodic high-value Mystery Ship across top row
+        if (!mystery.active) {
+          mysteryTimer -= dt;
+          if (mysteryTimer <= 0) {
+            mysteryTimer = 15 + Math.random() * 7;
+            mystery.dir = Math.random() < 0.5 ? 1 : -1;
+            mystery.x = mystery.dir > 0 ? -36 : W + 36;
+            mystery.flash = 0;
+            mystery.active = true;
+            playMystery();
+          }
+        } else {
+          mystery.x += mystery.dir * 135 * dt;
+          if (mystery.flash > 0) mystery.flash = Math.max(0, mystery.flash - dt);
+          if (mystery.x < -50 || mystery.x > W + 50) {
+            mystery.active = false;
+          }
+        }
+
         const maxEnemyBolts = wave >= 5 ? 4 : wave >= 3 ? 3 : 2;
         const activeEnemyBolts = bullets.reduce((acc, b) => acc + (b.enemy ? 1 : 0), 0);
         enemyFireTimer -= dt;
@@ -404,6 +448,28 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           if (hitShield) continue;
 
           if (!b.enemy) {
+            // Check Mystery Ship hit
+            if (
+              mystery.active &&
+              Math.abs(b.x - mystery.x) <= 18 &&
+              Math.abs(b.y - 24) <= 10
+            ) {
+              mystery.active = false;
+              bullets.splice(i, 1);
+              const bonus = [300, 400, 500][Math.floor(Math.random() * 3)]!;
+              score += bonus;
+              shake = 4;
+              playExplosion();
+              explode(mystery.x, 24, '#ff2b24', 18);
+              powerUps.push({
+                x: mystery.x,
+                y: 28,
+                kind: Math.random() < 0.6 ? 'MULTI' : 'SHIELD',
+              });
+              syncHud();
+              continue;
+            }
+
             for (const en of enemies) {
               if (!en.alive) continue;
               if (
@@ -417,7 +483,9 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
                   en.tier === 0 ? '#ff2b24' : en.tier === 1 ? '#35f26a' : '#ece9e1';
                 score += pts;
                 shake = 3;
-                explode(en.x, en.y, col, 14);
+                playExplosion();
+                explode(en.x, en.y, '#ece9e1', 5);
+                explode(en.x, en.y, col, 12);
                 if (Math.random() < 0.14) {
                   powerUps.push({
                     x: en.x,
@@ -437,12 +505,14 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
             bullets.splice(i, 1);
             if (shieldTimer > 0) {
               explode(playerX, PLAYER_Y - 8, '#35f26a', 8);
+              playPowerUp();
               shieldTimer = 0;
               invulnTimer = 0.6;
             } else {
               lives -= 1;
               invulnTimer = 1.4;
               shake = 4;
+              playMiss();
               explode(playerX, PLAYER_Y, '#ff2b24', 18);
               if (lives <= 0) {
                 statusRef.current = 'over';
@@ -463,6 +533,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           ) {
             if (p.kind === 'MULTI') multiTimer = 6.5;
             else shieldTimer = 8;
+            playPowerUp();
             explode(p.x, p.y, '#35f26a', 10);
             powerUps.splice(i, 1);
             continue;
@@ -473,6 +544,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         if (enemies.every((e) => !e.alive)) {
           wave += 1;
           score += 200;
+          playLevelUp();
           spawnWave(wave);
           syncHud();
         }
@@ -501,6 +573,11 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       ctx.fillStyle = 'rgba(236, 233, 225, 0.16)';
       for (const s of stars) {
         ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+      }
+
+      // Draw shields & optional Mystery Ship
+      if (mystery.active) {
+        drawMatrix(SPRITE_MYSTERY, mystery.x, 24, 3, mystery.flash > 0 ? '#ece9e1' : '#ff2b24');
       }
 
       for (const sh of shields) {
@@ -632,7 +709,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
             <div className={styles.overlaySub}>
               {status === 'paused'
                 ? 'Press P to resume · Shift+R to restart'
-                : `Final score: ${hud.score} · Press R to retry`}
+                : `SCORE ${hud.score} · BEST ${hud.best} · WAVE ${String(hud.wave).padStart(2, '0')}`}
             </div>
             <button
               type="button"

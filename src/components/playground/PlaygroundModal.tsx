@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import type Lenis from 'lenis';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import { PLAYGROUND_GAMES, readBestScore, type GameId } from './types';
+import { isSfxMuted, setSfxMuted, unlockSfx } from './sfx';
 import styles from './PlaygroundModal.module.scss';
 
 const StellarGame = dynamic(
@@ -57,6 +58,7 @@ function GameThumb({ id }: { id: GameId }) {
 export function PlaygroundModal() {
   const { playgroundOpen, closePlayground } = usePortfolioUi();
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
+  const [muted, setMuted] = useState(false);
   const [bestScores, setBestScores] = useState<Record<GameId, number>>({
     stellar: 0,
     stack: 0,
@@ -94,10 +96,11 @@ export function PlaygroundModal() {
     };
   }, [playgroundOpen]);
 
-  // Refresh high scores whenever opening modal or returning to menu
+  // Refresh high scores & mute preference whenever opening modal or returning to menu
   useEffect(() => {
     if (!playgroundOpen) return;
     const t = window.setTimeout(() => {
+      setMuted(isSfxMuted());
       setBestScores({
         stellar: readBestScore('stellar'),
         stack: readBestScore('stack'),
@@ -181,13 +184,28 @@ export function PlaygroundModal() {
             </span>
           </div>
 
-          <button
-            type="button"
-            className={styles.topBtn}
-            onClick={handleClose}
-          >
-            CLOSE [ESC]
-          </button>
+          <div className={styles.topLeft}>
+            <button
+              type="button"
+              className={styles.topBtn}
+              aria-pressed={!muted}
+              onClick={() => {
+                const next = !muted;
+                setMuted(next);
+                setSfxMuted(next);
+                if (!next) unlockSfx();
+              }}
+            >
+              SFX [{muted ? 'OFF' : 'ON'}]
+            </button>
+            <button
+              type="button"
+              className={styles.topBtn}
+              onClick={handleClose}
+            >
+              CLOSE [ESC]
+            </button>
+          </div>
         </div>
 
         <div className={styles.body}>

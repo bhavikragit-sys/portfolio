@@ -2,6 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { drawDraftingBackdrop, readBestScore, writeBestScore } from './types';
+import {
+  playError,
+  playKey,
+  playLevelUp,
+  playMiss,
+  playShatter,
+} from './sfx';
 import styles from './PlaygroundModal.module.scss';
 
 const W = 640;
@@ -48,7 +55,16 @@ interface Particle {
 export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onBestRef = useRef(onBestChange);
-  const [hud, setHud] = useState({ score: 0, best: 0, wpm: 0, mult: 1.0, lives: 3, level: 1, tierFlash: false });
+  const [hud, setHud] = useState({
+    score: 0,
+    best: 0,
+    wpm: 0,
+    acc: 100,
+    mult: 1.0,
+    lives: 3,
+    level: 1,
+    tierFlash: false,
+  });
   const [status, setStatus] = useState<'playing' | 'over'>('playing');
 
   const statusRef = useRef<'playing' | 'over'>('playing');
@@ -80,6 +96,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
     let streak = 0;
     let mult = 1.0;
     let charsTyped = 0;
+    let totalKeys = 0;
     let wordsCleared = 0;
     let level = 1;
     let tierFlashTimer = 0;
@@ -98,23 +115,23 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
 
     const syncHud = () => {
       const wpm = elapsed > 2 ? Math.round((charsTyped / 5) / (elapsed / 60)) : 0;
+      const acc = totalKeys > 0 ? Math.round((charsTyped / totalKeys) * 100) : 100;
       if (score > best) {
         best = writeBestScore('type', score);
         onBestRef.current(best);
       }
-      setHud({ score, best, wpm, mult, lives, level, tierFlash: tierFlashTimer > 0 });
+      setHud({ score, best, wpm, acc, mult, lives, level, tierFlash: tierFlashTimer > 0 });
     };
 
     const spawnWord = () => {
       const maxConcurrent = level >= 5 ? 5 : level >= 3 ? 4 : 3;
       if (words.length >= maxConcurrent) return;
 
-      const usedLanes = new Set(words.filter((w) => w.y < 110).map((w) => w.x));
+      // Avoid overlapping word spawns vertically or horizontally in the top band
+      const usedLanes = new Set(words.filter((w) => w.y < 76).map((w) => w.x));
       const freeLanes = lanes.filter((lx) => !usedLanes.has(lx));
-      const x =
-        freeLanes.length > 0
-          ? freeLanes[Math.floor(Math.random() * freeLanes.length)]!
-          : lanes[Math.floor(Math.random() * lanes.length)]!;
+      if (freeLanes.length === 0) return;
+      const x = freeLanes[Math.floor(Math.random() * freeLanes.length)]!;
 
       const tierPool =
         level <= 2 ? WORDS_EASY : level <= 4 ? WORDS_MED : WORDS_HARD;
@@ -124,13 +141,15 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       const pool = uniquePool.length > 0 ? uniquePool : tierPool;
       const text = pool[Math.floor(Math.random() * pool.length)]!;
       const speedMult = Math.min(2.1, Math.pow(1.1, level - 1));
+      // Slightly scale down fall speed for 8+ letter words so HARD stays fair
+      const lengthFactor = text.length >= 8 ? 0.84 : 1;
 
       words.push({
         id: nextId++,
         text,
         x,
         y: -14,
-        speed: (26 + Math.random() * 6) * speedMult,
+        speed: (26 + Math.random() * 6) * speedMult * lengthFactor,
       });
     };
 
@@ -155,6 +174,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       streak = 0;
       mult = 1.0;
       charsTyped = 0;
+      totalKeys = 0;
       wordsCleared = 0;
       level = 1;
       tierFlashTimer = 0;
@@ -212,6 +232,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           lockedId = null;
           typed = '';
         } else if (target.text[typed.length] === ch) {
+          totalKeys += 1;
           typed += ch;
           charsTyped += 1;
           if (typed === target.text) {
@@ -229,6 +250,9 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
             if (nextLevel > level) {
               level = nextLevel;
               tierFlashTimer = 1.6;
+              playLevelUp();
+            } else {
+              playShatter();
             }
             mult = streak >= 10 ? 2.0 : streak >= 5 ? 1.5 : 1.0;
             score += Math.round(target.text.length * 20 * mult);
@@ -237,18 +261,23 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
             typed = '';
             shake = 2.6;
             syncHud();
+          } else {
+            playKey();
           }
           return;
         } else {
+          totalKeys += 1;
           streak = 0;
           mult = 1.0;
           shake = 1.5;
+          playError();
           syncHud();
           return;
         }
       }
 
       // Lock lowest (closest to firewall) word starting with typed letter
+      totalKeys += 1;
       const candidates = words
         .filter((w) => w.text.startsWith(ch))
         .sort((a, b) => b.y - a.y);
@@ -257,9 +286,11 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         lockedId = first.id;
         typed = ch;
         charsTyped += 1;
+        playKey();
       } else {
         streak = 0;
         mult = 1.0;
+        playError();
         syncHud();
       }
     };
@@ -301,6 +332,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
             streak = 0;
             mult = 1.0;
             shake = 4;
+            playMiss();
             if (lives <= 0) {
               statusRef.current = 'over';
               setStatus('over');
@@ -452,6 +484,9 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           <span className={styles.hudItem}>
             WPM<strong>{hud.wpm}</strong>
           </span>
+          <span className={styles.hudItem}>
+            ACC<strong>{hud.acc}%</strong>
+          </span>
           <span className={`${styles.hudItem} ${styles.hudGreen}`}>
             STREAK<strong>{hud.mult.toFixed(1)}x</strong>
           </span>
@@ -467,7 +502,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           <div className={styles.overlayMsg}>
             <div className={styles.overlayTitle}>FIREWALL BREACHED</div>
             <div className={styles.overlaySub}>
-              Score: {hud.score} · {hud.wpm} WPM · Press R or Enter to retry
+              {`SCORE ${hud.score} · BEST ${hud.best} · ${hud.wpm} WPM · ${hud.acc}% ACC`}
             </div>
             <button
               type="button"

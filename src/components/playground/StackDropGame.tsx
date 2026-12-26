@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { drawDraftingBackdrop, readBestScore, writeBestScore } from './types';
+import { playMiss, playPerfect, playSlice } from './sfx';
 import styles from './PlaygroundModal.module.scss';
 
 const W = 640;
@@ -37,7 +38,7 @@ interface Dust {
 export function StackDropGame({ onBestChange }: { onBestChange: (best: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onBestRef = useRef(onBestChange);
-  const [hud, setHud] = useState({ score: 0, best: 0, height: 1, combo: 0 });
+  const [hud, setHud] = useState({ score: 0, best: 0, height: 1, combo: 0, maxCombo: 0 });
   const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
 
   const statusRef = useRef<'playing' | 'paused' | 'over'>('playing');
@@ -81,11 +82,13 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
     let speed = 185;
     let score = 0;
     let combo = 0;
+    let maxCombo = 0;
     let camY = 0;
     let shake = 0;
     let hitstop = 0;
     let lockFlash = 0;
     let lockY = 0;
+    let floatPing: { text: string; x: number; y: number; life: number } | null = null;
     let milestoneFlash = 0;
     let milestoneText = '';
 
@@ -94,7 +97,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         best = writeBestScore('stack', score);
         onBestRef.current(best);
       }
-      setHud({ score, best, height: slabs.length, combo });
+      setHud({ score, best, height: slabs.length, combo, maxCombo });
     };
 
     const spawnDust = (x: number, y: number, color: string, count = 12) => {
@@ -122,10 +125,12 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       speed = 185;
       score = 0;
       combo = 0;
+      maxCombo = 0;
       camY = 0;
       shake = 0;
       hitstop = 0;
       lockFlash = 0;
+      floatPing = null;
       statusRef.current = 'playing';
       setStatus('playing');
       syncHud();
@@ -151,6 +156,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
           vrot: dir * 1.4,
         });
         shake = 4;
+        playMiss();
         statusRef.current = 'over';
         setStatus('over');
         syncHud();
@@ -160,6 +166,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       const delta = curX - top.x;
       if (Math.abs(delta) <= 3) {
         combo += 1;
+        if (combo > maxCombo) maxCombo = combo;
         curX = top.x;
         let nextW = top.w;
         if (combo > 0 && combo % 5 === 0) {
@@ -173,14 +180,23 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
           tone: slabs.length % 2 === 0 ? 'light' : 'dark',
         });
         curW = nextW;
-        score += 100 + combo * 25;
+        const pts = 100 + combo * 25;
+        score += pts;
         lockFlash = 0.42;
         lockY = curY + SLAB_H;
+        floatPing = {
+          text: `+${pts} · x${combo}`,
+          x: top.x + nextW / 2,
+          y: curY - 12,
+          life: 0.78,
+        };
         hitstop = 0.04;
         shake = 2.5;
+        playPerfect(combo);
         spawnDust(top.x + nextW / 2, curY + SLAB_H, '#35f26a', 16);
       } else {
         combo = 0;
+        playSlice();
         const cutW = curW - overlap;
         const cutX = delta < 0 ? curX : prevRight;
         cuts.push({
@@ -239,7 +255,23 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         return;
       }
       if (lower === 'p') {
-        if (statusRef.current !== 'over') {
+        // Faint vertical dashed drafting guide lines from top placed slab's edges
+      const topSlab = slabs[slabs.length - 1];
+      if (topSlab && statusRef.current !== 'over') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236, 233, 225, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(topSlab.x + 0.5, topSlab.y);
+        ctx.lineTo(topSlab.x + 0.5, curY - 46);
+        ctx.moveTo(topSlab.x + topSlab.w - 0.5, topSlab.y);
+        ctx.lineTo(topSlab.x + topSlab.w - 0.5, curY - 46);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (statusRef.current !== 'over') {
           const next = statusRef.current === 'paused' ? 'playing' : 'paused';
           statusRef.current = next;
           setStatus(next);
@@ -299,6 +331,11 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       }
       lockFlash = Math.max(0, lockFlash - dt);
       milestoneFlash = Math.max(0, milestoneFlash - dt);
+      if (floatPing) {
+        floatPing.y -= 28 * dt;
+        floatPing.life -= dt;
+        if (floatPing.life <= 0) floatPing = null;
+      }
       shake = Math.max(0, shake - dt * 16);
 
       ctx.save();
@@ -342,6 +379,22 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         );
       }
 
+      // Faint vertical dashed drafting guide lines from top placed slab's edges
+      const topSlab = slabs[slabs.length - 1];
+      if (topSlab && statusRef.current !== 'over') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236, 233, 225, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(topSlab.x + 0.5, topSlab.y);
+        ctx.lineTo(topSlab.x + 0.5, curY - 46);
+        ctx.moveTo(topSlab.x + topSlab.w - 0.5, topSlab.y);
+        ctx.lineTo(topSlab.x + topSlab.w - 0.5, curY - 46);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       if (statusRef.current !== 'over') {
         ctx.fillStyle = '#ece9e1';
         ctx.fillRect(curX, curY, curW, SLAB_H);
@@ -361,9 +414,11 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       if (lockFlash > 0) {
         ctx.fillStyle = `rgba(53, 242, 106, ${lockFlash.toFixed(2)})`;
         ctx.fillRect(0, lockY - 1, W, 2);
+      }
+      if (floatPing) {
         ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillStyle = `rgba(53, 242, 106, ${Math.min(1, lockFlash * 2.4).toFixed(2)})`;
-        ctx.fillText(`PERFECT x${combo}`, W / 2, lockY - SLAB_H - 14);
+        ctx.fillStyle = `rgba(53, 242, 106, ${Math.min(1, floatPing.life * 1.4).toFixed(2)})`;
+        ctx.fillText(floatPing.text, floatPing.x, floatPing.y);
       }
 
       for (const d of dust) {
@@ -426,7 +481,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
             <div className={styles.overlaySub}>
               {status === 'paused'
                 ? 'Press P to resume · Shift+R to restart'
-                : `Height: ${hud.height} · Score: ${hud.score} · Press R to retry`}
+                : `HEIGHT ${hud.height} · BEST ${hud.best} · MAX COMBO x${Math.max(1, hud.maxCombo)}`}
             </div>
             <button
               type="button"

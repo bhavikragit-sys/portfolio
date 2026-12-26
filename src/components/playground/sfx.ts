@@ -1,0 +1,135 @@
+const MUTE_KEY = 'portfolio_pg_muted';
+
+let audioCtx: AudioContext | null = null;
+let cachedMuted: boolean | null = null;
+
+const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+
+export function isSfxMuted(): boolean {
+  if (cachedMuted !== null) return cachedMuted;
+  if (typeof window === 'undefined') return false;
+  try {
+    cachedMuted = window.localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    cachedMuted = false;
+  }
+  return cachedMuted;
+}
+
+export function setSfxMuted(muted: boolean): void {
+  cachedMuted = muted;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+function getCtx(): AudioContext | null {
+  if (isSfxMuted() || typeof window === 'undefined') return null;
+  if (!audioCtx) {
+    const Ctor =
+      window.AudioContext ||
+      (window as Window & { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctor) return null;
+    try {
+      audioCtx = new Ctor();
+    } catch {
+      return null;
+    }
+  }
+  if (audioCtx.state === 'suspended') {
+    void audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+export function unlockSfx(): void {
+  const ctx = getCtx();
+  if (ctx && ctx.state === 'suspended') {
+    void ctx.resume().catch(() => {});
+  }
+}
+
+function tone(
+  type: OscillatorType,
+  freqStart: number,
+  freqEnd: number,
+  duration: number,
+  gainPeak = 0.06,
+  delay = 0
+): void {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqStart, now);
+  if (freqEnd !== freqStart) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), now + duration);
+  }
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(gainPeak, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+export function playLaser(): void {
+  tone('square', 680, 220, 0.075, 0.035);
+}
+
+export function playExplosion(): void {
+  tone('sawtooth', 160, 42, 0.16, 0.055);
+  tone('triangle', 95, 36, 0.2, 0.05);
+}
+
+export function playPowerUp(): void {
+  tone('square', 392, 523.25, 0.07, 0.04, 0);
+  tone('square', 523.25, 659.25, 0.08, 0.04, 0.06);
+  tone('square', 659.25, 783.99, 0.11, 0.045, 0.12);
+}
+
+export function playMystery(): void {
+  tone('triangle', 880, 620, 0.09, 0.035, 0);
+  tone('triangle', 740, 1020, 0.1, 0.035, 0.08);
+}
+
+export function playSlice(): void {
+  tone('triangle', 260, 110, 0.08, 0.05);
+}
+
+export function playPerfect(combo: number): void {
+  const idx = Math.min(PENTATONIC.length - 1, Math.max(0, combo - 1));
+  const freq = PENTATONIC[idx] ?? 440;
+  tone('triangle', freq, freq * 1.02, 0.18, 0.06);
+  tone('sine', freq * 1.5, freq * 1.5, 0.12, 0.035, 0.03);
+}
+
+export function playMiss(): void {
+  tone('sawtooth', 190, 58, 0.26, 0.06);
+}
+
+export function playKey(): void {
+  tone('triangle', 520, 340, 0.025, 0.022);
+}
+
+export function playError(): void {
+  tone('sawtooth', 135, 95, 0.08, 0.035);
+}
+
+export function playShatter(): void {
+  tone('square', 480, 260, 0.06, 0.032, 0);
+  tone('triangle', 720, 960, 0.09, 0.03, 0.04);
+}
+
+export function playLevelUp(): void {
+  tone('triangle', 440, 554.37, 0.09, 0.045, 0);
+  tone('triangle', 554.37, 659.25, 0.14, 0.05, 0.08);
+}
