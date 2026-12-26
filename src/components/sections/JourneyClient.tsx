@@ -9,7 +9,7 @@ import type {
   SelectedRungInfo,
 } from '@/components/interactive/HelixCanvas';
 import { EducationLog } from '@/components/interactive/EducationLog';
-import { ensureGsapPlugins, gsap, useGSAP } from '@/lib/motion/gsap';
+import { ensureGsapPlugins, gsap, ScrollTrigger, useGSAP } from '@/lib/motion/gsap';
 import { ScrollHeading } from '@/components/interactive/ScrollHeading';
 import styles from './Journey.module.scss';
 
@@ -31,6 +31,8 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
   const [webglFailed, setWebglFailed] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [hoverInfo, setHoverInfo] = useState<SelectedRungInfo | null>(null);
+  const [pinnedInfo, setPinnedInfo] = useState<SelectedRungInfo | null>(null);
+  const [stageWidth, setStageWidth] = useState(860);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,22 +46,66 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
     };
   }, []);
 
-  // Load Three.js helix only when approaching section on desktop (>= 1100px)
+  // Dismiss pinned dot tooltip on Escape
+  useEffect(() => {
+    if (!pinnedInfo) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPinnedInfo(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pinnedInfo]);
+
+  // Track stage width for dynamic tooltip horizontal clamping
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const update = () => {
+      if (stage.clientWidth > 0) setStageWidth(stage.clientWidth);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, []);
+
+  // Load Three.js helix when approaching section on desktop (>= 1100px),
+  // including when crossing back up from a narrower viewport / DevTools mode.
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el || window.innerWidth < 1100) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setNear(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: '320px 0px' }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    if (!el || near) return;
+
+    const mq = window.matchMedia('(min-width: 1100px)');
+    let io: IntersectionObserver | null = null;
+
+    const detach = () => {
+      if (io) {
+        io.disconnect();
+        io = null;
+      }
+    };
+
+    const attachIfDesktop = () => {
+      if (!mq.matches || io) return;
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]?.isIntersecting) {
+            setNear(true);
+            detach();
+          }
+        },
+        { rootMargin: '320px 0px' }
+      );
+      io.observe(el);
+    };
+
+    attachIfDesktop();
+    mq.addEventListener('change', attachIfDesktop);
+    return () => {
+      mq.removeEventListener('change', attachIfDesktop);
+      detach();
+    };
+  }, [near]);
 
   // Pinned ScrollTrigger timeline strictly on desktop (>= 1100px)
   useGSAP(
@@ -77,10 +123,11 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
             scrollTrigger: {
               trigger: stage,
               start: 'top 14%',
-              end: '+=1450',
+              end: () => `+=${Math.round(Math.max(980, window.innerHeight * 1.65))}`,
               pin: true,
               pinSpacing: true,
               anticipatePin: 1,
+              invalidateOnRefresh: true,
               scrub: 0.35,
               onUpdate: (self) => {
                 progressRef.current = self.progress;
@@ -96,6 +143,13 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
   );
 
   const handleWebGLFail = useCallback(() => setWebglFailed(true), []);
+  const handleHelixReady = useCallback(() => {
+    ensureGsapPlugins();
+    ScrollTrigger.refresh();
+  }, []);
+
+  const activeTooltip = pinnedInfo ?? hoverInfo;
+  const maxTooltipLeft = Math.max(82, stageWidth - 216);
 
   // Take the latest 12 months for phone/tablet view
   const twelveMonths = data.months.slice(-12);
@@ -215,6 +269,8 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
                 filter={filter}
                 progressRef={progressRef}
                 onHoverRung={setHoverInfo}
+                onPinRung={setPinnedInfo}
+                onReady={handleHelixReady}
                 onWebGLFail={handleWebGLFail}
                 className={styles.canvas}
               />
@@ -238,29 +294,36 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
               </span>
             </div>
 
-            {hoverInfo && (
+            {activeTooltip && (
               <div
-                className={styles.tooltip}
+                className={`${styles.tooltip} ${
+                  pinnedInfo ? styles.tooltipPinned : ''
+                }`}
                 style={{
-                  left: Math.min(Math.max(82, hoverInfo.x + 14), 660),
-                  top: Math.max(12, hoverInfo.y - 16),
+                  left: Math.min(Math.max(82, activeTooltip.x + 14), maxTooltipLeft),
+                  top: Math.max(12, activeTooltip.y - 16),
                 }}
               >
-                <div className={styles.tooltipDate}>{hoverInfo.week.label}</div>
+                <div className={styles.tooltipDate}>
+                  <span>{activeTooltip.week.label}</span>
+                  {pinnedInfo && (
+                    <span className={styles.pinnedTag}>PINNED · ESC</span>
+                  )}
+                </div>
                 <div className={styles.tooltipRow}>
                   <span className={styles.ghText}>GitHub commit</span>
                   <strong>
-                    {hoverInfo.week.github === null
+                    {activeTooltip.week.github === null
                       ? 'unavailable'
-                      : `${hoverInfo.week.github}`}
+                      : `${activeTooltip.week.github}`}
                   </strong>
                 </div>
                 <div className={styles.tooltipRow}>
                   <span className={styles.lcText}>LeetCode submission</span>
                   <strong>
-                    {hoverInfo.week.leetcode === null
+                    {activeTooltip.week.leetcode === null
                       ? 'unavailable'
-                      : `${hoverInfo.week.leetcode}`}
+                      : `${activeTooltip.week.leetcode}`}
                   </strong>
                 </div>
               </div>

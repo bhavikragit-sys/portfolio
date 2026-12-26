@@ -42,7 +42,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 4px;
+  border-radius: 0;
   border: 1px solid #ffffff1c;
   background: rgba(12, 12, 12, 0.72);
   color: t.$dim-aa;
@@ -208,20 +208,35 @@
   position: absolute;
   z-index: 20;
   pointer-events: none;
-  min-width: 190px;
+  min-width: 204px;
   padding: 10px 12px;
-  background: rgba(8, 8, 8, 0.94);
-  border: 1px solid #ffffff2e;
-  border-radius: 5px;
+  background: rgba(10, 10, 10, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0;
   font: 9.5px/1.5 t.$font-mono;
   color: t.$ink;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+}
+
+.tooltipPinned {
+  border-color: t.$red;
 }
 
 .tooltipDate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   color: t.$dim;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   font-size: 8.5px;
+}
+
+.pinnedTag {
+  font: 700 7.5px/1 t.$font-mono;
+  color: t.$red;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 .tooltipRow {
@@ -243,8 +258,8 @@
 .monthlyList {
   display: grid;
   border: 1px solid #ffffff1a;
-  border-radius: 8px;
-  background: rgba(8, 8, 8, 0.6);
+  border-radius: 0;
+  background: rgba(10, 10, 10, 0.9);
   overflow: hidden;
 
   @include m.desktop {
@@ -324,7 +339,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: 0;
   background: #0a0a0a;
   border: 1px solid #ffffff12;
 }
@@ -339,8 +354,8 @@
 .monthItem {
   padding: 10px 12px;
   border: 1px solid #ffffff1a;
-  border-radius: 5px;
-  background: rgba(12, 12, 12, 0.72);
+  border-radius: 0;
+  background: rgba(10, 10, 10, 0.9);
   font: 12px/1.5 t.$font-mono;
   color: t.$dim-aa;
 
