@@ -13,6 +13,7 @@ const WORDS = [
   'router', 'commit', 'buffer', 'matrix', 'struct', 'module', 'syntax', 'deploy',
   'cursor', 'render', 'widget', 'cache', 'index', 'merge', 'stack', 'queue',
   'graph', 'token', 'parse', 'fetch', 'proxy', 'build', 'debug', 'linux',
+  'promise', 'export', 'object', 'signal', 'worker', 'offset', 'canvas', 'branch',
 ] as const;
 
 interface TargetWord {
@@ -40,16 +41,22 @@ interface Particle {
 
 export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onBestRef = useRef(onBestChange);
   const [hud, setHud] = useState({ score: 0, best: 0, wpm: 0, mult: 1.0, lives: 3 });
-  const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
+  const [status, setStatus] = useState<'playing' | 'over'>('playing');
 
-  const statusRef = useRef<'playing' | 'paused' | 'over'>('playing');
+  const statusRef = useRef<'playing' | 'over'>('playing');
   const restartRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    onBestRef.current = onBestChange;
+  }, [onBestChange]);
 
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
 
+  // Runs ONCE per mount — never restarts when score/best/props update
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -84,7 +91,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       const wpm = elapsed > 2 ? Math.round((charsTyped / 5) / (elapsed / 60)) : 0;
       if (score > best) {
         best = writeBestScore('type', score);
-        onBestChange(best);
+        onBestRef.current(best);
       }
       setHud({ score, best, wpm, mult, lives });
     };
@@ -96,13 +103,19 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         freeLanes.length > 0
           ? freeLanes[Math.floor(Math.random() * freeLanes.length)]!
           : lanes[Math.floor(Math.random() * lanes.length)]!;
-      const text = WORDS[Math.floor(Math.random() * WORDS.length)]!;
+
+      // Avoid duplicate starting letters among active words so target-lock stays unambiguous
+      const activeStarts = new Set(words.map((w) => w.text[0]));
+      const uniquePool = WORDS.filter((w) => !activeStarts.has(w[0]));
+      const pool = uniquePool.length > 0 ? uniquePool : WORDS;
+      const text = pool[Math.floor(Math.random() * pool.length)]!;
+
       words.push({
         id: nextId++,
         text,
         x,
         y: -14,
-        speed: 30 + Math.min(34, score * 0.014) + Math.random() * 8,
+        speed: 28 + Math.min(34, score * 0.012) + Math.random() * 7,
       });
     };
 
@@ -128,7 +141,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       mult = 1.0;
       charsTyped = 0;
       elapsed = 0;
-      spawnCd = 0.2;
+      spawnCd = 0.25;
       words = [];
       beams = [];
       particles = [];
@@ -148,11 +161,14 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       if (e.key === 'Escape') return; // let modal handle Escape
 
       if (statusRef.current === 'over') {
-        if (e.key === 'r' || e.key === 'R') resetAll();
+        if ((e.key === 'r' || e.key === 'R' || e.key === 'Enter') && !e.repeat) {
+          e.preventDefault();
+          resetAll();
+        }
         return;
       }
 
-      if (e.key === ' ') {
+      if (e.key === ' ' || e.key.startsWith('Arrow')) {
         e.preventDefault();
         return;
       }
@@ -166,11 +182,11 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         return;
       }
 
+      // IMPORTANT: Never treat R or P as restart/pause during active play so
+      // words like "react", "docker", "proxy", and "promise" type seamlessly.
       if (e.key.length !== 1) return;
       const ch = e.key.toLowerCase();
       if (!/[a-z]/.test(ch)) return;
-
-      if (statusRef.current === 'paused') return;
 
       if (lockedId !== null) {
         const target = words.find((w) => w.id === lockedId);
@@ -181,8 +197,13 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           typed += ch;
           charsTyped += 1;
           if (typed === target.text) {
-            // Fire instant laser beam & shatter
-            beams.push({ x1: W / 2, y1: FIREWALL_Y + 20, x2: target.x, y2: target.y, life: 0.22 });
+            beams.push({
+              x1: W / 2,
+              y1: FIREWALL_Y + 20,
+              x2: target.x,
+              y2: target.y,
+              life: 0.22,
+            });
             burst(target.x, target.y, '#35f26a');
             streak += 1;
             mult = streak >= 10 ? 2.0 : streak >= 5 ? 1.5 : 1.0;
@@ -203,7 +224,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         }
       }
 
-      // Lock nearest word starting with ch
+      // Lock lowest (closest to firewall) word starting with typed letter
       const candidates = words
         .filter((w) => w.text.startsWith(ch))
         .sort((a, b) => b.y - a.y);
@@ -225,11 +246,11 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
     let last = performance.now();
 
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
 
       let danger = false;
-      if (statusRef.current === 'playing') {
+      if (statusRef.current === 'playing' && !document.hidden) {
         elapsed += dt;
         spawnCd -= dt;
         if (spawnCd <= 0) {
@@ -274,7 +295,6 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       }
       shake = Math.max(0, shake - dt * 18);
 
-      // Render
       ctx.save();
       if (shake > 0.1) {
         ctx.translate(
@@ -285,7 +305,6 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
 
       drawDraftingBackdrop(ctx, W, H);
 
-      // Vertical drafting guide lanes
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
       ctx.lineWidth = 1;
       for (const lx of lanes) {
@@ -295,7 +314,6 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         ctx.stroke();
       }
 
-      // Bottom firewall line + red danger-zone pulse
       if (danger) {
         const pulse = 0.08 + Math.sin(now * 0.015) * 0.05;
         ctx.fillStyle = `rgba(255, 43, 36, ${pulse.toFixed(3)})`;
@@ -304,7 +322,6 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       ctx.fillStyle = danger ? '#ff2b24' : 'rgba(236, 233, 225, 0.35)';
       ctx.fillRect(0, FIREWALL_Y, W, 1);
 
-      // Dashed tracking line from turret to locked target
       const locked = words.find((w) => w.id === lockedId);
       if (locked) {
         ctx.save();
@@ -317,7 +334,6 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         ctx.restore();
       }
 
-      // Instant laser beams
       for (const bm of beams) {
         ctx.strokeStyle = `rgba(53, 242, 106, ${(bm.life / 0.22).toFixed(2)})`;
         ctx.lineWidth = 2;
@@ -327,22 +343,23 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         ctx.stroke();
       }
 
-      // Words
       ctx.font = '700 13px "JetBrains Mono", monospace';
       ctx.textBaseline = 'middle';
       for (const w of words) {
         const isLocked = w.id === lockedId;
         const tw = ctx.measureText(w.text).width;
-        const startX = w.x - tw / 2;
+        const boxW = tw + 14;
+        // Clamp strictly inside visible canvas bounds
+        const clampedCenter = Math.max(boxW / 2 + 12, Math.min(W - boxW / 2 - 12, w.x));
+        const startX = clampedCenter - tw / 2;
 
         ctx.fillStyle = '#0a0a0a';
-        ctx.fillRect(startX - 7, w.y - 11, tw + 14, 22);
+        ctx.fillRect(startX - 7, w.y - 11, boxW, 22);
         ctx.strokeStyle = isLocked ? '#ff2b24' : 'rgba(255, 255, 255, 0.24)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(startX - 6.5, w.y - 10.5, tw + 13, 21);
+        ctx.strokeRect(startX - 6.5, w.y - 10.5, boxW - 1, 21);
 
         if (isLocked) {
-          // Corner reticle ticks
           ctx.fillStyle = '#ff2b24';
           ctx.fillRect(startX - 10, w.y - 14, 3, 3);
           ctx.fillRect(startX + tw + 7, w.y - 14, 3, 3);
@@ -360,17 +377,15 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         } else {
           ctx.textAlign = 'center';
           ctx.fillStyle = '#ece9e1';
-          ctx.fillText(w.text, w.x, w.y + 0.5);
+          ctx.fillText(w.text, clampedCenter, w.y + 0.5);
         }
       }
 
-      // Bottom turret
       ctx.fillStyle = '#ece9e1';
       ctx.fillRect(W / 2 - 14, FIREWALL_Y + 20, 28, 12);
       ctx.fillStyle = '#ff2b24';
       ctx.fillRect(W / 2 - 3, FIREWALL_Y + 12, 6, 8);
 
-      // Particles
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, pt.life / 0.6);
         ctx.fillStyle = pt.color;
@@ -387,7 +402,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onBestChange]);
+  }, []);
 
   return (
     <div className={styles.gameShell}>
@@ -419,7 +434,7 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           <div className={styles.overlayMsg}>
             <div className={styles.overlayTitle}>FIREWALL BREACHED</div>
             <div className={styles.overlaySub}>
-              Score: {hud.score} · {hud.wpm} WPM · Press R to retry
+              Score: {hud.score} · {hud.wpm} WPM · Press R or Enter to retry
             </div>
             <button
               type="button"

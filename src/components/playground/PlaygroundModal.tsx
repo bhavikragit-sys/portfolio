@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import { PLAYGROUND_GAMES, readBestScore, type GameId } from './types';
@@ -114,6 +114,16 @@ export function PlaygroundModal() {
     return () => window.removeEventListener('keydown', onKey);
   }, [playgroundOpen, activeGame, closePlayground]);
 
+  const handleBestChange = useCallback((id: GameId, score: number) => {
+    setBestScores((prev) =>
+      score > prev[id] ? { ...prev, [id]: score } : prev
+    );
+  }, []);
+
+  const handleStellarBest = useCallback((s: number) => handleBestChange('stellar', s), [handleBestChange]);
+  const handleStackBest = useCallback((s: number) => handleBestChange('stack', s), [handleBestChange]);
+  const handleTypeBest = useCallback((s: number) => handleBestChange('type', s), [handleBestChange]);
+
   if (!playgroundOpen) return null;
 
   const activeMeta = activeGame
@@ -123,12 +133,6 @@ export function PlaygroundModal() {
   const handleClose = () => {
     setActiveGame(null);
     closePlayground();
-  };
-
-  const handleBestChange = (id: GameId, score: number) => {
-    setBestScores((prev) =>
-      score > prev[id] ? { ...prev, [id]: score } : prev
-    );
   };
 
   return (
@@ -206,15 +210,11 @@ export function PlaygroundModal() {
               ))}
             </div>
           ) : activeGame === 'stellar' ? (
-            <StellarGame
-              onBestChange={(s) => handleBestChange('stellar', s)}
-            />
+            <StellarGame onBestChange={handleStellarBest} />
           ) : activeGame === 'stack' ? (
-            <StackDropGame
-              onBestChange={(s) => handleBestChange('stack', s)}
-            />
+            <StackDropGame onBestChange={handleStackBest} />
           ) : (
-            <RaceTypeGame onBestChange={(s) => handleBestChange('type', s)} />
+            <RaceTypeGame onBestChange={handleTypeBest} />
           )}
         </div>
       </div>

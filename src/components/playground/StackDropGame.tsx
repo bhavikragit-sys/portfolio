@@ -36,6 +36,7 @@ interface Dust {
 
 export function StackDropGame({ onBestChange }: { onBestChange: (best: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onBestRef = useRef(onBestChange);
   const [hud, setHud] = useState({ score: 0, best: 0, height: 1, combo: 0 });
   const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
 
@@ -44,13 +45,19 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
   const restartRef = useRef<() => void>(() => {});
 
   useEffect(() => {
+    onBestRef.current = onBestChange;
+  }, [onBestChange]);
+
+  useEffect(() => {
     statusRef.current = status;
   }, [status]);
 
-  const handleDrop = useCallback(() => {
+  const handlePointerDrop = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
     if (statusRef.current === 'playing') dropRef.current();
   }, []);
 
+  // Runs ONCE per mount — never restarts when score/best/props update
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -83,7 +90,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
     const syncHud = () => {
       if (score > best) {
         best = writeBestScore('stack', score);
-        onBestChange(best);
+        onBestRef.current(best);
       }
       setHud({ score, best, height: slabs.length, combo });
     };
@@ -125,12 +132,13 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
     const performDrop = () => {
       if (statusRef.current !== 'playing') return;
       const top = slabs[slabs.length - 1]!;
-      const left = Math.max(curX, top.x);
-      const right = Math.min(curX + curW, top.x + top.w);
-      const overlap = right - left;
+      const currLeft = curX;
+      const currRight = curX + curW;
+      const prevLeft = top.x;
+      const prevRight = top.x + top.w;
+      const overlap = Math.min(currRight, prevRight) - Math.max(currLeft, prevLeft);
 
-      if (overlap <= 1) {
-        // Missed completely
+      if (overlap <= 0) {
         cuts.push({
           x: curX,
           y: curY,
@@ -148,8 +156,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       }
 
       const delta = curX - top.x;
-      if (Math.abs(delta) <= 2.5) {
-        // PERFECT alignment lock
+      if (Math.abs(delta) <= 3) {
         combo += 1;
         curX = top.x;
         let nextW = top.w;
@@ -171,10 +178,9 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         shake = 2.5;
         spawnDust(top.x + nextW / 2, curY + SLAB_H, '#35f26a', 16);
       } else {
-        // Shear off overhang in #ff2b24
         combo = 0;
         const cutW = curW - overlap;
-        const cutX = delta < 0 ? curX : top.x + top.w;
+        const cutX = delta < 0 ? curX : prevRight;
         cuts.push({
           x: cutX,
           y: curY,
@@ -186,7 +192,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         });
         spawnDust(cutX + cutW / 2, curY + SLAB_H / 2, '#ff2b24', 10);
 
-        curX = left;
+        curX = Math.max(currLeft, prevLeft);
         curW = overlap;
         slabs.push({
           x: curX,
@@ -200,9 +206,9 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       }
 
       curY -= SLAB_H;
-      speed = Math.min(390, 185 + slabs.length * 9);
+      speed = Math.min(390, 185 + slabs.length * 8.5);
       dir = slabs.length % 2 === 0 ? -1 : 1;
-      curX = dir > 0 ? 70 : W - 70 - curW;
+      curX = dir > 0 ? 64 : W - 64 - curW;
       syncHud();
     };
 
@@ -211,18 +217,29 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
     resetAll();
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === ' ' || e.key === 'ArrowDown') {
+      if ([' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
         e.preventDefault();
-        performDrop();
       }
-      if (e.key === 'p' || e.key === 'P') {
+      if (e.repeat) return;
+
+      const lower = e.key.toLowerCase();
+      if (e.key === ' ' || e.key === 'ArrowDown') {
+        performDrop();
+        return;
+      }
+      if (lower === 'p') {
         if (statusRef.current !== 'over') {
           const next = statusRef.current === 'paused' ? 'playing' : 'paused';
           statusRef.current = next;
           setStatus(next);
         }
+        return;
       }
-      if (e.key === 'r' || e.key === 'R') resetAll();
+      if (lower === 'r') {
+        if (statusRef.current !== 'playing' || e.shiftKey) {
+          resetAll();
+        }
+      }
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -231,12 +248,12 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
     let last = performance.now();
 
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
 
       if (hitstop > 0) {
         hitstop = Math.max(0, hitstop - dt);
-      } else if (statusRef.current === 'playing') {
+      } else if (statusRef.current === 'playing' && !document.hidden) {
         curX += dir * speed * dt;
         const leftBound = 54;
         const rightBound = W - 54 - curW;
@@ -249,18 +266,17 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         }
       }
 
-      // Smooth upward camera pan
-      const targetCam = Math.max(0, H - 150 - curY);
-      camY += (targetCam - camY) * Math.min(1, dt * 6);
+      // Smooth upward camera pan keeps active slab comfortably framed at height 30+
+      const targetCam = Math.max(0, H * 0.42 - curY);
+      camY += (targetCam - camY) * Math.min(1, dt * 6.5);
 
-      // Update cut pieces & dust
       for (let i = cuts.length - 1; i >= 0; i -= 1) {
         const c = cuts[i]!;
         c.vy += 580 * dt;
         c.x += c.vx * dt;
         c.y += c.vy * dt;
         c.rot += c.vrot * dt;
-        if (c.y - camY > H + 120) cuts.splice(i, 1);
+        if (c.y + camY > H + 120) cuts.splice(i, 1);
       }
       for (let i = dust.length - 1; i >= 0; i -= 1) {
         const d = dust[i]!;
@@ -273,7 +289,6 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       lockFlash = Math.max(0, lockFlash - dt);
       shake = Math.max(0, shake - dt * 16);
 
-      // Render
       ctx.save();
       if (shake > 0.1) {
         ctx.translate(
@@ -283,7 +298,6 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       }
       drawDraftingBackdrop(ctx, W, H);
 
-      // Left/right drafting ruler ticks
       ctx.strokeStyle = 'rgba(236, 233, 225, 0.22)';
       ctx.lineWidth = 1;
       for (let y = 0; y < H; y += 22) {
@@ -299,20 +313,23 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       ctx.save();
       ctx.translate(0, camY);
 
-      // Placed slabs
       ctx.font = '700 9px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const s of slabs) {
+        if (s.y + camY > H + 40) continue;
         ctx.fillStyle = s.tone === 'light' ? '#ece9e1' : '#181818';
         ctx.fillRect(s.x, s.y, s.w, SLAB_H);
         ctx.strokeStyle = s.tone === 'light' ? '#0a0a0a' : 'rgba(236,233,225,0.45)';
         ctx.strokeRect(s.x + 0.5, s.y + 0.5, s.w - 1, SLAB_H - 1);
         ctx.fillStyle = s.tone === 'light' ? '#0a0a0a' : '#8d8a84';
-        ctx.fillText(String(s.level).padStart(2, '0'), s.x + s.w / 2, s.y + SLAB_H / 2 + 0.5);
+        ctx.fillText(
+          String(s.level).padStart(2, '0'),
+          s.x + s.w / 2,
+          s.y + SLAB_H / 2 + 0.5
+        );
       }
 
-      // Active moving slab
       if (statusRef.current !== 'over') {
         ctx.fillStyle = '#ece9e1';
         ctx.fillRect(curX, curY, curW, SLAB_H);
@@ -320,7 +337,6 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         ctx.strokeRect(curX + 0.5, curY + 0.5, curW - 1, SLAB_H - 1);
       }
 
-      // Sheared pieces in #ff2b24
       for (const c of cuts) {
         ctx.save();
         ctx.translate(c.x + c.w / 2, c.y + SLAB_H / 2);
@@ -330,7 +346,6 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         ctx.restore();
       }
 
-      // PERFECT horizontal laser lock flash
       if (lockFlash > 0) {
         ctx.fillStyle = `rgba(53, 242, 106, ${lockFlash.toFixed(2)})`;
         ctx.fillRect(0, lockY - 1, W, 2);
@@ -339,7 +354,6 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         ctx.fillText(`PERFECT x${combo}`, W / 2, lockY - SLAB_H - 14);
       }
 
-      // Dust particles
       for (const d of dust) {
         ctx.globalAlpha = Math.max(0, d.life / 0.65);
         ctx.fillStyle = d.color;
@@ -357,7 +371,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onBestChange]);
+  }, []);
 
   return (
     <div className={styles.gameShell}>
@@ -380,17 +394,20 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         </div>
       </div>
 
-      <div className={styles.canvasWrap} onClick={handleDrop}>
+      <div className={styles.canvasWrap} onPointerDown={handlePointerDrop}>
         <canvas ref={canvasRef} className={styles.canvas} tabIndex={0} />
         {status !== 'playing' && (
-          <div className={styles.overlayMsg} onClick={(e) => e.stopPropagation()}>
+          <div
+            className={styles.overlayMsg}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             <div className={styles.overlayTitle}>
               {status === 'paused' ? 'PAUSED' : 'TOWER LOST'}
             </div>
             <div className={styles.overlaySub}>
               {status === 'paused'
-                ? 'Press P to resume'
-                : `Height: ${hud.height} · Score: ${hud.score}`}
+                ? 'Press P to resume · Shift+R to restart'
+                : `Height: ${hud.height} · Score: ${hud.score} · Press R to retry`}
             </div>
             <button
               type="button"
@@ -411,7 +428,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       </div>
 
       <div className={styles.legend}>
-        <span>SPACE / CLICK DROP · P PAUSE · R RESTART</span>
+        <span>SPACE / TAP DROP · P PAUSE · SHIFT+R RESTART</span>
         <span>STACK.DROP</span>
       </div>
     </div>

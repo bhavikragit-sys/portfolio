@@ -28,6 +28,12 @@ const SPRITE_SHIP: readonly string[] = [
 
 const W = 640;
 const H = 400;
+const PX = 3;
+const ENEMY_HALF_W = 13.5; // 9 * 3 / 2
+const ENEMY_HALF_H = 12;
+const PLAYER_Y = 368;
+const PLAYER_HALF_W = 13.5;
+const PLAYER_HALF_H = 9;
 
 interface Enemy {
   x: number;
@@ -66,21 +72,27 @@ interface PowerUp {
 
 export function StellarGame({ onBestChange }: { onBestChange: (best: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onBestRef = useRef(onBestChange);
   const [hud, setHud] = useState({ score: 0, best: 0, wave: 1, lives: 3 });
   const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
 
-  const keysRef = useRef({ left: false, right: false, fire: false });
+  const heldKeysRef = useRef<Set<string>>(new Set());
   const statusRef = useRef<'playing' | 'paused' | 'over'>('playing');
   const restartRef = useRef<() => void>(() => {});
 
-  const handleRestart = useCallback(() => {
-    restartRef.current();
-  }, []);
+  useEffect(() => {
+    onBestRef.current = onBestChange;
+  }, [onBestChange]);
 
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
 
+  const handleRestart = useCallback(() => {
+    restartRef.current();
+  }, []);
+
+  // Runs ONCE per mount — never restarts when score/best/props update
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -100,6 +112,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
     let fireCd = 0;
     let multiTimer = 0;
     let shieldTimer = 0;
+    let invulnTimer = 0;
     let invDir = 1;
     let stepTimer = 0;
     let animFrame = 0;
@@ -150,13 +163,13 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       }
       invDir = 1;
       stepTimer = 0;
-      waveFlash = 0.8;
+      waveFlash = 0.85;
     };
 
     const syncHud = () => {
       if (score > best) {
         best = writeBestScore('stellar', score);
-        onBestChange(best);
+        onBestRef.current(best);
       }
       setHud({ score, best, wave, lives });
     };
@@ -203,77 +216,101 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       wave = 1;
       lives = 3;
       playerX = W / 2;
+      fireCd = 0;
       multiTimer = 0;
       shieldTimer = 0;
+      invulnTimer = 0;
       particles = [];
       powerUps = [];
+      heldKeysRef.current.clear();
       buildShields();
       spawnWave(1);
-      setStatus('playing');
       statusRef.current = 'playing';
+      setStatus('playing');
       syncHud();
     };
 
     restartRef.current = resetAll;
     resetAll();
 
+    const clearHeld = () => heldKeysRef.current.clear();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) {
+      const key = e.key;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(key)) {
         e.preventDefault();
       }
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysRef.current.left = true;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysRef.current.right = true;
-      if (e.key === ' ') keysRef.current.fire = true;
-      if (e.key === 'p' || e.key === 'P') {
+      const lower = key.toLowerCase();
+
+      if (lower === 'p' && !e.repeat) {
         if (statusRef.current !== 'over') {
           const next = statusRef.current === 'paused' ? 'playing' : 'paused';
           statusRef.current = next;
           setStatus(next);
         }
+        return;
       }
-      if (e.key === 'r' || e.key === 'R') resetAll();
+
+      if (lower === 'r' && !e.repeat) {
+        // Require Game Over, Paused, or explicit Shift+R during active play
+        if (statusRef.current !== 'playing' || e.shiftKey) {
+          resetAll();
+        }
+        return;
+      }
+
+      if (lower === 'arrowleft' || lower === 'a') heldKeysRef.current.add('left');
+      if (lower === 'arrowright' || lower === 'd') heldKeysRef.current.add('right');
+      if (key === ' ') heldKeysRef.current.add('fire');
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysRef.current.left = false;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysRef.current.right = false;
-      if (e.key === ' ') keysRef.current.fire = false;
+      const lower = e.key.toLowerCase();
+      if (lower === 'arrowleft' || lower === 'a') heldKeysRef.current.delete('left');
+      if (lower === 'arrowright' || lower === 'd') heldKeysRef.current.delete('right');
+      if (e.key === ' ') heldKeysRef.current.delete('fire');
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) clearHeld();
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clearHeld);
+    document.addEventListener('visibilitychange', onVisibility);
 
     let rafId = 0;
     let last = performance.now();
 
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
 
-      if (statusRef.current === 'playing') {
-        // Player move
-        const move = (keysRef.current.right ? 1 : 0) - (keysRef.current.left ? 1 : 0);
-        playerX = Math.max(28, Math.min(W - 28, playerX + move * 280 * dt));
+      if (statusRef.current === 'playing' && !document.hidden) {
+        const keys = heldKeysRef.current;
+        const move = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+        playerX = Math.max(24, Math.min(W - 24, playerX + move * 285 * dt));
 
         fireCd = Math.max(0, fireCd - dt);
         multiTimer = Math.max(0, multiTimer - dt);
         shieldTimer = Math.max(0, shieldTimer - dt);
+        invulnTimer = Math.max(0, invulnTimer - dt);
         waveFlash = Math.max(0, waveFlash - dt);
 
-        if (keysRef.current.fire && fireCd <= 0) {
+        if (keys.has('fire') && fireCd <= 0) {
           fireCd = multiTimer > 0 ? 0.19 : 0.24;
           if (multiTimer > 0) {
             bullets.push(
-              { x: playerX, y: 356, vx: 0, vy: -420, enemy: false },
-              { x: playerX - 8, y: 360, vx: -62, vy: -400, enemy: false },
-              { x: playerX + 8, y: 360, vx: 62, vy: -400, enemy: false }
+              { x: playerX, y: PLAYER_Y - 12, vx: 0, vy: -420, enemy: false },
+              { x: playerX - 8, y: PLAYER_Y - 8, vx: -62, vy: -400, enemy: false },
+              { x: playerX + 8, y: PLAYER_Y - 8, vx: 62, vy: -400, enemy: false }
             );
           } else {
-            bullets.push({ x: playerX, y: 356, vx: 0, vy: -430, enemy: false });
+            bullets.push({ x: playerX, y: PLAYER_Y - 12, vx: 0, vy: -430, enemy: false });
           }
         }
 
-        // Parallax star/grid-node drift
         for (const s of stars) {
           s.y += (14 + s.s * 18) * dt;
           if (s.y > H) {
@@ -282,28 +319,42 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           }
         }
 
-        // Tempo-synced marching
+        // Tempo-synced marching with clean single edge-reversal + drop
         const aliveList = enemies.filter((e) => e.alive);
-        const tempo = Math.max(0.14, 0.58 * (aliveList.length / Math.max(1, enemies.length)) - wave * 0.025);
+        const tempo = Math.max(
+          0.14,
+          0.56 * (aliveList.length / Math.max(1, enemies.length)) - wave * 0.02
+        );
         stepTimer += dt;
         if (stepTimer >= tempo && aliveList.length > 0) {
           stepTimer = 0;
           animFrame = animFrame === 0 ? 1 : 0;
-          let hitEdge = false;
+
+          let willHitEdge = false;
           for (const en of aliveList) {
-            en.x += invDir * 12;
-            if (en.x < 34 || en.x > W - 34) hitEdge = true;
+            const nx = en.x + invDir * 12;
+            if (nx < 28 || nx > W - 28) {
+              willHitEdge = true;
+              break;
+            }
           }
-          if (hitEdge) {
+
+          if (willHitEdge) {
             invDir *= -1;
+            let breached = false;
             for (const en of aliveList) {
               en.y += 14;
-              if (en.y > 304) {
-                lives = 0;
-                statusRef.current = 'over';
-                setStatus('over');
-                syncHud();
-              }
+              if (en.y + ENEMY_HALF_H >= 306) breached = true;
+            }
+            if (breached) {
+              lives = 0;
+              statusRef.current = 'over';
+              setStatus('over');
+              syncHud();
+            }
+          } else {
+            for (const en of aliveList) {
+              en.x += invDir * 12;
             }
           }
         }
@@ -312,21 +363,19 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           if (en.flash > 0) en.flash = Math.max(0, en.flash - dt);
         }
 
-        // Enemy fire
         enemyFireTimer -= dt;
         if (enemyFireTimer <= 0 && aliveList.length > 0) {
           enemyFireTimer = Math.max(0.38, 1.05 - wave * 0.07);
           const shooter = aliveList[Math.floor(Math.random() * aliveList.length)]!;
           bullets.push({
             x: shooter.x,
-            y: shooter.y + 12,
+            y: shooter.y + ENEMY_HALF_H,
             vx: 0,
             vy: 205 + wave * 12,
             enemy: true,
           });
         }
 
-        // Update bullets
         for (let i = bullets.length - 1; i >= 0; i -= 1) {
           const b = bullets[i]!;
           b.x += b.vx * dt;
@@ -336,11 +385,11 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
             continue;
           }
 
-          // Shield collisions
+          // Shield AABB collision
           let hitShield = false;
           for (let s = shields.length - 1; s >= 0; s -= 1) {
             const sh = shields[s]!;
-            if (Math.abs(b.x - sh.x) < 5 && Math.abs(b.y - sh.y) < 5) {
+            if (Math.abs(b.x - sh.x) <= 4.5 && Math.abs(b.y - sh.y) <= 6) {
               sh.hp -= 1;
               explode(sh.x, sh.y, '#ece9e1', 3);
               if (sh.hp <= 0) shields.splice(s, 1);
@@ -354,11 +403,15 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           if (!b.enemy) {
             for (const en of enemies) {
               if (!en.alive) continue;
-              if (Math.abs(b.x - en.x) < 16 && Math.abs(b.y - en.y) < 12) {
+              if (
+                Math.abs(b.x - en.x) <= ENEMY_HALF_W + 1.5 &&
+                Math.abs(b.y - en.y) <= ENEMY_HALF_H + 3
+              ) {
                 en.alive = false;
                 bullets.splice(i, 1);
                 const pts = en.tier === 0 ? 150 : en.tier === 1 ? 100 : 60;
-                const col = en.tier === 0 ? '#ff2b24' : en.tier === 1 ? '#35f26a' : '#ece9e1';
+                const col =
+                  en.tier === 0 ? '#ff2b24' : en.tier === 1 ? '#35f26a' : '#ece9e1';
                 score += pts;
                 shake = 3;
                 explode(en.x, en.y, col, 14);
@@ -373,15 +426,21 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
                 break;
               }
             }
-          } else if (Math.abs(b.x - playerX) < 16 && Math.abs(b.y - 368) < 12) {
+          } else if (
+            invulnTimer <= 0 &&
+            Math.abs(b.x - playerX) <= PLAYER_HALF_W + 1.5 &&
+            Math.abs(b.y - PLAYER_Y) <= PLAYER_HALF_H + 3
+          ) {
             bullets.splice(i, 1);
             if (shieldTimer > 0) {
-              explode(playerX, 360, '#35f26a', 8);
+              explode(playerX, PLAYER_Y - 8, '#35f26a', 8);
               shieldTimer = 0;
+              invulnTimer = 0.6;
             } else {
               lives -= 1;
+              invulnTimer = 1.4;
               shake = 4;
-              explode(playerX, 368, '#ff2b24', 18);
+              explode(playerX, PLAYER_Y, '#ff2b24', 18);
               if (lives <= 0) {
                 statusRef.current = 'over';
                 setStatus('over');
@@ -391,11 +450,14 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           }
         }
 
-        // Power-ups
+        // Power-up AABB matching 40x16 chip
         for (let i = powerUps.length - 1; i >= 0; i -= 1) {
           const p = powerUps[i]!;
           p.y += 88 * dt;
-          if (Math.abs(p.x - playerX) < 22 && Math.abs(p.y - 368) < 16) {
+          if (
+            Math.abs(p.x - playerX) <= 20 + PLAYER_HALF_W &&
+            Math.abs(p.y - PLAYER_Y) <= 8 + PLAYER_HALF_H
+          ) {
             if (p.kind === 'MULTI') multiTimer = 6.5;
             else shieldTimer = 8;
             explode(p.x, p.y, '#35f26a', 10);
@@ -405,7 +467,6 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           if (p.y > H + 20) powerUps.splice(i, 1);
         }
 
-        // Next wave
         if (enemies.every((e) => !e.alive)) {
           wave += 1;
           score += 200;
@@ -414,7 +475,6 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         }
       }
 
-      // Particles & shake update always smoothly
       for (let i = particles.length - 1; i >= 0; i -= 1) {
         const pt = particles[i]!;
         pt.x += pt.vx * dt;
@@ -435,13 +495,11 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
 
       drawDraftingBackdrop(ctx, W, H);
 
-      // Parallax grid nodes
       ctx.fillStyle = 'rgba(236, 233, 225, 0.16)';
       for (const s of stars) {
         ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
       }
 
-      // Shields
       for (const sh of shields) {
         ctx.fillStyle =
           sh.hp === 3
@@ -452,7 +510,6 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         ctx.fillRect(sh.x - 3, sh.y - 3, 6, 6);
       }
 
-      // Enemies
       for (const en of enemies) {
         if (!en.alive) continue;
         const spr =
@@ -469,10 +526,9 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
             : en.tier === 1
             ? '#35f26a'
             : '#ece9e1';
-        drawMatrix(spr, en.x, en.y, 3, col);
+        drawMatrix(spr, en.x, en.y, PX, col);
       }
 
-      // Falling power-ups
       ctx.font = '700 8px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -486,7 +542,6 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         ctx.fillText(p.kind, p.x, p.y + 0.5);
       }
 
-      // Bullets with subtle fade trails
       for (const b of bullets) {
         if (b.enemy) {
           ctx.fillStyle = 'rgba(255, 43, 36, 0.32)';
@@ -501,22 +556,23 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         }
       }
 
-      // Player ship
-      drawMatrix(SPRITE_SHIP, playerX, 368, 3, '#ece9e1');
+      // Invulnerability blink after hit
+      const showShip = invulnTimer <= 0 || Math.floor(invulnTimer * 16) % 2 === 0;
+      if (showShip) {
+        drawMatrix(SPRITE_SHIP, playerX, PLAYER_Y, PX, '#ece9e1');
+      }
       if (shieldTimer > 0) {
         ctx.strokeStyle = '#35f26a';
         ctx.lineWidth = 1;
-        ctx.strokeRect(playerX - 18, 353, 36, 26);
+        ctx.strokeRect(playerX - 18, PLAYER_Y - 15, 36, 26);
       }
 
-      // Wave flash banner
       if (waveFlash > 0) {
         ctx.fillStyle = `rgba(236, 233, 225, ${(waveFlash * 0.7).toFixed(2)})`;
         ctx.font = '700 11px "JetBrains Mono", monospace';
         ctx.fillText(`WAVE ${String(wave).padStart(2, '0')}`, W / 2, 22);
       }
 
-      // Particles
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         ctx.fillStyle = pt.color;
@@ -533,8 +589,10 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clearHeld);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [onBestChange]);
+  }, []);
 
   return (
     <div className={styles.gameShell}>
@@ -566,7 +624,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
             </div>
             <div className={styles.overlaySub}>
               {status === 'paused'
-                ? 'Press P to resume'
+                ? 'Press P to resume · Shift+R to restart'
                 : `Final score: ${hud.score} · Press R to retry`}
             </div>
             <button
@@ -591,34 +649,37 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         <button
           type="button"
           className={styles.touchBtn}
-          onPointerDown={() => { keysRef.current.left = true; }}
-          onPointerUp={() => { keysRef.current.left = false; }}
-          onPointerLeave={() => { keysRef.current.left = false; }}
+          onPointerDown={() => heldKeysRef.current.add('left')}
+          onPointerUp={() => heldKeysRef.current.delete('left')}
+          onPointerLeave={() => heldKeysRef.current.delete('left')}
+          onPointerCancel={() => heldKeysRef.current.delete('left')}
         >
           ← LEFT
         </button>
         <button
           type="button"
           className={styles.touchBtn}
-          onPointerDown={() => { keysRef.current.right = true; }}
-          onPointerUp={() => { keysRef.current.right = false; }}
-          onPointerLeave={() => { keysRef.current.right = false; }}
+          onPointerDown={() => heldKeysRef.current.add('right')}
+          onPointerUp={() => heldKeysRef.current.delete('right')}
+          onPointerLeave={() => heldKeysRef.current.delete('right')}
+          onPointerCancel={() => heldKeysRef.current.delete('right')}
         >
           RIGHT →
         </button>
         <button
           type="button"
           className={styles.touchBtn}
-          onPointerDown={() => { keysRef.current.fire = true; }}
-          onPointerUp={() => { keysRef.current.fire = false; }}
-          onPointerLeave={() => { keysRef.current.fire = false; }}
+          onPointerDown={() => heldKeysRef.current.add('fire')}
+          onPointerUp={() => heldKeysRef.current.delete('fire')}
+          onPointerLeave={() => heldKeysRef.current.delete('fire')}
+          onPointerCancel={() => heldKeysRef.current.delete('fire')}
         >
           FIRE
         </button>
       </div>
 
       <div className={styles.legend}>
-        <span>←→ MOVE · SPACE FIRE · P PAUSE · R RESTART</span>
+        <span>←→ / AD MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART</span>
         <span>STELLAR.SYS</span>
       </div>
     </div>
