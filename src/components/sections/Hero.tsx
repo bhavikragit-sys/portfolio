@@ -4,11 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { SITE } from '@/data/site';
 import { ResumeStamp } from '@/components/interactive/ResumeStamp';
-import { Magnetic } from '@/components/interactive/Magnetic';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import type { PortraitMode } from '@/components/interactive/PortraitCanvas';
 import { ensureGsapPlugins, gsap, useGSAP } from '@/lib/motion/gsap';
-import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
 import styles from './Hero.module.scss';
 
 const PortraitCanvas = dynamic(
@@ -45,29 +43,20 @@ const DotMatrixConsole = dynamic(
 
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
-  const { loaderDone, markHeroReady } = usePortfolioUi();
+  const { markHeroReady } = usePortfolioUi();
   const [portraitMode, setPortraitMode] = useState<PortraitMode>('render');
 
   useEffect(() => {
-    const timer = window.setTimeout(markHeroReady, 300);
+    const timer = window.setTimeout(markHeroReady, 120);
     return () => window.clearTimeout(timer);
   }, [markHeroReady]);
 
   useGSAP(
     () => {
-      if (!loaderDone) return;
       ensureGsapPlugins();
       const mm = gsap.matchMedia();
 
       mm.add('(min-width: 1100px) and (prefers-reduced-motion: no-preference)', () => {
-        gsap.from('[data-hero-reveal]', {
-          y: 12,
-          duration: MOTION_DURATION.reveal,
-          stagger: 0.08,
-          ease: MOTION_EASE.out,
-          clearProps: 'y',
-        });
-
         gsap.to('[data-hero-parallax="stamp"]', {
           rotation: 85,
           ease: 'none',
@@ -82,7 +71,7 @@ export function Hero() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [loaderDone] }
+    { scope: sectionRef }
   );
 
   return (
@@ -146,11 +135,9 @@ export function Hero() {
           </div>
         </div>
 
-        <div className={styles.stampCol} data-hero-reveal>
+        <div className={styles.stampCol}>
           <div data-hero-parallax="stamp">
-            <Magnetic strength={0.22}>
-              <ResumeStamp />
-            </Magnetic>
+            <ResumeStamp />
           </div>
         </div>
       </div>

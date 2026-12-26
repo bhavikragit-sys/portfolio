@@ -239,8 +239,10 @@
   color: t.$ink;
   caret-color: t.$red;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  }
   transition: border-color 0.16s ease;
 
   &::-webkit-scrollbar {

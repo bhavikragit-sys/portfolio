@@ -69,8 +69,12 @@
 // Minimalist pixelated drafting-grid vertical scrollbar (disabled on touch devices)
 @mixin pixel-scrollbar($width: 10px) {
   @media not all and (hover: none) and (pointer: coarse) {
-    scrollbar-width: thin;
-    scrollbar-color: #8d8a84 #0a0a0a;
+    // Firefox-only fallback: Chrome 121+ disables ::-webkit-scrollbar* if
+    // scrollbar-width / scrollbar-color are set directly on the same element.
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: #8d8a84 #0a0a0a;
+    }
 
     &::-webkit-scrollbar {
       width: $width;
@@ -96,8 +100,8 @@
         rgba(236, 233, 225, 0.14) 2px,
         rgba(236, 233, 225, 0.14) 4px
       );
-      border-left: 1px solid #ffffff1a;
-      border-radius: 0;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 0px;
     }
 
     &::-webkit-scrollbar-thumb {
@@ -111,7 +115,7 @@
       );
       border: 1px solid #0a0a0a;
       border-left: 2px solid #0a0a0a;
-      border-radius: 0;
+      border-radius: 0px;
 
       &:hover,
       &:active {
