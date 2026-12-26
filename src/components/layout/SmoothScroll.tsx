@@ -28,6 +28,8 @@ export function SmoothScroll() {
     });
 
     lenis.on('scroll', ScrollTrigger.update);
+    const win = window as Window & { __lenis?: Lenis };
+    win.__lenis = lenis;
 
     const unsubscribe = subscribeToMasterTicker((timeSec) => {
       lenis.raf(timeSec * 1000);
@@ -40,6 +42,7 @@ export function SmoothScroll() {
     return () => {
       window.removeEventListener('load', onFontsReady);
       unsubscribe();
+      if (win.__lenis === lenis) delete win.__lenis;
       lenis.destroy();
     };
   }, []);

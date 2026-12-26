@@ -86,6 +86,8 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
     let hitstop = 0;
     let lockFlash = 0;
     let lockY = 0;
+    let milestoneFlash = 0;
+    let milestoneText = '';
 
     const syncHud = () => {
       if (score > best) {
@@ -206,9 +208,18 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       }
 
       curY -= SLAB_H;
-      speed = Math.min(390, 185 + slabs.length * 8.5);
-      dir = slabs.length % 2 === 0 ? -1 : 1;
+      const lvl = slabs.length;
+      // Smooth height-based ramp: +6% every 3 blocks, capped at ~2.4x base speed
+      const tierSteps = Math.floor(lvl / 3);
+      const tempoBump = lvl > 0 && lvl % 10 === 0 ? 18 : 0;
+      speed = Math.min(185 * 2.4, 185 * Math.pow(1.06, tierSteps) + tempoBump);
+      dir = lvl % 2 === 0 ? -1 : 1;
       curX = dir > 0 ? 64 : W - 64 - curW;
+
+      if (lvl === 10 || lvl === 20 || lvl === 30 || (lvl > 30 && lvl % 10 === 0)) {
+        milestoneText = `LVL ${lvl}`;
+        milestoneFlash = 1.0;
+      }
       syncHud();
     };
 
@@ -287,6 +298,7 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
         if (d.life <= 0) dust.splice(i, 1);
       }
       lockFlash = Math.max(0, lockFlash - dt);
+      milestoneFlash = Math.max(0, milestoneFlash - dt);
       shake = Math.max(0, shake - dt * 16);
 
       ctx.save();
@@ -361,6 +373,13 @@ export function StackDropGame({ onBestChange }: { onBestChange: (best: number) =
       }
       ctx.globalAlpha = 1;
       ctx.restore();
+
+      if (milestoneFlash > 0) {
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = `rgba(53, 242, 106, ${Math.min(1, milestoneFlash).toFixed(2)})`;
+        ctx.fillText(milestoneText, W / 2, 26);
+      }
       ctx.restore();
 
       rafId = window.requestAnimationFrame(loop);

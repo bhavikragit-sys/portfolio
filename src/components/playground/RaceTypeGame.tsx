@@ -7,13 +7,19 @@ import styles from './PlaygroundModal.module.scss';
 const W = 640;
 const H = 400;
 const FIREWALL_Y = 342;
-const WORDS = [
-  'async', 'mutex', 'binary', 'react', 'docker', 'kernel', 'rebase', 'lambda',
-  'shader', 'socket', 'stream', 'thread', 'vector', 'schema', 'cookie', 'cipher',
-  'router', 'commit', 'buffer', 'matrix', 'struct', 'module', 'syntax', 'deploy',
-  'cursor', 'render', 'widget', 'cache', 'index', 'merge', 'stack', 'queue',
-  'graph', 'token', 'parse', 'fetch', 'proxy', 'build', 'debug', 'linux',
-  'promise', 'export', 'object', 'signal', 'worker', 'offset', 'canvas', 'branch',
+const WORDS_EASY = [
+  'api', 'git', 'node', 'hash', 'loop', 'heap', 'rest', 'auth', 'byte', 'port',
+  'code', 'list', 'json', 'http', 'ping', 'sync', 'test', 'lint', 'type', 'fork',
+] as const;
+const WORDS_MED = [
+  'react', 'docker', 'kernel', 'socket', 'mutex', 'binary', 'rebase', 'lambda',
+  'shader', 'stream', 'thread', 'vector', 'schema', 'cookie', 'cipher', 'router',
+  'commit', 'buffer', 'matrix', 'struct', 'module', 'syntax', 'deploy', 'cache',
+] as const;
+const WORDS_HARD = [
+  'debounce', 'postgres', 'callback', 'deadlock', 'pipeline', 'throttle',
+  'compiler', 'protocol', 'endpoint', 'snapshot', 'checksum', 'manifest',
+  'middleware', 'websocket', 'recursion', 'hydration',
 ] as const;
 
 interface TargetWord {
@@ -42,7 +48,7 @@ interface Particle {
 export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onBestRef = useRef(onBestChange);
-  const [hud, setHud] = useState({ score: 0, best: 0, wpm: 0, mult: 1.0, lives: 3 });
+  const [hud, setHud] = useState({ score: 0, best: 0, wpm: 0, mult: 1.0, lives: 3, level: 1, tierFlash: false });
   const [status, setStatus] = useState<'playing' | 'over'>('playing');
 
   const statusRef = useRef<'playing' | 'over'>('playing');
@@ -74,6 +80,9 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
     let streak = 0;
     let mult = 1.0;
     let charsTyped = 0;
+    let wordsCleared = 0;
+    let level = 1;
+    let tierFlashTimer = 0;
     let elapsed = 0;
     let nextId = 1;
     let spawnCd = 0.6;
@@ -93,10 +102,13 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
         best = writeBestScore('type', score);
         onBestRef.current(best);
       }
-      setHud({ score, best, wpm, mult, lives });
+      setHud({ score, best, wpm, mult, lives, level, tierFlash: tierFlashTimer > 0 });
     };
 
     const spawnWord = () => {
+      const maxConcurrent = level >= 5 ? 5 : level >= 3 ? 4 : 3;
+      if (words.length >= maxConcurrent) return;
+
       const usedLanes = new Set(words.filter((w) => w.y < 110).map((w) => w.x));
       const freeLanes = lanes.filter((lx) => !usedLanes.has(lx));
       const x =
@@ -104,18 +116,21 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           ? freeLanes[Math.floor(Math.random() * freeLanes.length)]!
           : lanes[Math.floor(Math.random() * lanes.length)]!;
 
+      const tierPool =
+        level <= 2 ? WORDS_EASY : level <= 4 ? WORDS_MED : WORDS_HARD;
       // Avoid duplicate starting letters among active words so target-lock stays unambiguous
       const activeStarts = new Set(words.map((w) => w.text[0]));
-      const uniquePool = WORDS.filter((w) => !activeStarts.has(w[0]));
-      const pool = uniquePool.length > 0 ? uniquePool : WORDS;
+      const uniquePool = tierPool.filter((w) => !activeStarts.has(w[0]));
+      const pool = uniquePool.length > 0 ? uniquePool : tierPool;
       const text = pool[Math.floor(Math.random() * pool.length)]!;
+      const speedMult = Math.min(2.1, Math.pow(1.1, level - 1));
 
       words.push({
         id: nextId++,
         text,
         x,
         y: -14,
-        speed: 28 + Math.min(34, score * 0.012) + Math.random() * 7,
+        speed: (26 + Math.random() * 6) * speedMult,
       });
     };
 
@@ -140,6 +155,9 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       streak = 0;
       mult = 1.0;
       charsTyped = 0;
+      wordsCleared = 0;
+      level = 1;
+      tierFlashTimer = 0;
       elapsed = 0;
       spawnCd = 0.25;
       words = [];
@@ -206,6 +224,12 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
             });
             burst(target.x, target.y, '#35f26a');
             streak += 1;
+            wordsCleared += 1;
+            const nextLevel = 1 + Math.floor(wordsCleared / 6);
+            if (nextLevel > level) {
+              level = nextLevel;
+              tierFlashTimer = 1.6;
+            }
             mult = streak >= 10 ? 2.0 : streak >= 5 ? 1.5 : 1.0;
             score += Math.round(target.text.length * 20 * mult);
             words = words.filter((w) => w.id !== target.id);
@@ -252,10 +276,14 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
       let danger = false;
       if (statusRef.current === 'playing' && !document.hidden) {
         elapsed += dt;
+        if (tierFlashTimer > 0) {
+          tierFlashTimer = Math.max(0, tierFlashTimer - dt);
+          if (tierFlashTimer === 0) syncHud();
+        }
         spawnCd -= dt;
         if (spawnCd <= 0) {
           spawnWord();
-          spawnCd = Math.max(0.95, 2.2 - score * 0.0005);
+          spawnCd = Math.max(0.95, 2.2 * Math.pow(0.86, level - 1));
         }
 
         for (let i = words.length - 1; i >= 0; i -= 1) {
@@ -416,6 +444,11 @@ export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) =>
           </span>
         </div>
         <div className={styles.hudGroup}>
+          <span className={`${styles.hudItem} ${hud.tierFlash ? styles.hudGreen : ''}`}>
+            {hud.tierFlash ? `LVL ${String(hud.level).padStart(2, '0')} · FASTER` : (
+              <>LVL<strong>{String(hud.level).padStart(2, '0')}</strong></>
+            )}
+          </span>
           <span className={styles.hudItem}>
             WPM<strong>{hud.wpm}</strong>
           </span>

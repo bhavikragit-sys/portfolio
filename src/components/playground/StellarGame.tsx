@@ -149,12 +149,14 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       bullets = [];
       const rows = Math.min(5, 4 + Math.floor((wNum - 1) / 3));
       const cols = 9;
+      // Start higher waves (wave >= 3) subtly closer with safe reaction room
+      const startYOffset = wNum >= 3 ? Math.min(28, (wNum - 2) * 14) : 0;
       for (let r = 0; r < rows; r += 1) {
         const tier: 0 | 1 | 2 = r === 0 ? 0 : r <= 2 ? 1 : 2;
         for (let c = 0; c < cols; c += 1) {
           enemies.push({
             x: 112 + c * 52,
-            y: 44 + r * 36,
+            y: 44 + startYOffset + r * 36,
             tier,
             alive: true,
             flash: 0.35,
@@ -163,7 +165,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       }
       invDir = 1;
       stepTimer = 0;
-      waveFlash = 0.85;
+      waveFlash = 0.9;
     };
 
     const syncHud = () => {
@@ -319,12 +321,11 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           }
         }
 
-        // Tempo-synced marching with clean single edge-reversal + drop
+        // Tempo-synced marching scaled asymptotically per wave (capped at ~2.8x Wave 1)
         const aliveList = enemies.filter((e) => e.alive);
-        const tempo = Math.max(
-          0.14,
-          0.56 * (aliveList.length / Math.max(1, enemies.length)) - wave * 0.02
-        );
+        const waveSpeedMult = Math.min(2.8, Math.pow(1.14, wave - 1));
+        const densityFactor = 0.35 + 0.65 * (aliveList.length / Math.max(1, enemies.length));
+        const tempo = Math.max(0.11, (0.58 * densityFactor) / waveSpeedMult);
         stepTimer += dt;
         if (stepTimer >= tempo && aliveList.length > 0) {
           stepTimer = 0;
@@ -363,15 +364,17 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
           if (en.flash > 0) en.flash = Math.max(0, en.flash - dt);
         }
 
+        const maxEnemyBolts = wave >= 5 ? 4 : wave >= 3 ? 3 : 2;
+        const activeEnemyBolts = bullets.reduce((acc, b) => acc + (b.enemy ? 1 : 0), 0);
         enemyFireTimer -= dt;
-        if (enemyFireTimer <= 0 && aliveList.length > 0) {
-          enemyFireTimer = Math.max(0.38, 1.05 - wave * 0.07);
+        if (enemyFireTimer <= 0 && aliveList.length > 0 && activeEnemyBolts < maxEnemyBolts) {
+          enemyFireTimer = Math.max(0.38, 1.08 * Math.pow(0.88, wave - 1));
           const shooter = aliveList[Math.floor(Math.random() * aliveList.length)]!;
           bullets.push({
             x: shooter.x,
             y: shooter.y + ENEMY_HALF_H,
             vx: 0,
-            vy: 205 + wave * 12,
+            vy: Math.min(310, 200 + (wave - 1) * 16),
             enemy: true,
           });
         }
@@ -568,9 +571,13 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       }
 
       if (waveFlash > 0) {
-        ctx.fillStyle = `rgba(236, 233, 225, ${(waveFlash * 0.7).toFixed(2)})`;
+        ctx.fillStyle = `rgba(236, 233, 225, ${Math.min(1, waveFlash * 1.15).toFixed(2)})`;
         ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.fillText(`WAVE ${String(wave).padStart(2, '0')}`, W / 2, 22);
+        const label =
+          wave > 1
+            ? `WAVE ${String(wave).padStart(2, '0')} · SPEED UP`
+            : 'WAVE 01';
+        ctx.fillText(label, W / 2, 22);
       }
 
       for (const pt of particles) {

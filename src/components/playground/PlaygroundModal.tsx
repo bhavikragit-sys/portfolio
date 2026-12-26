@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import type Lenis from 'lenis';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import { PLAYGROUND_GAMES, readBestScore, type GameId } from './types';
 import styles from './PlaygroundModal.module.scss';
@@ -62,10 +63,15 @@ export function PlaygroundModal() {
     type: 0,
   });
 
-  // Lock background scroll and preserve exact scrollY
+  // Lock background scroll, pause Lenis, and restore exact scrollY + focus on close
+  const triggerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!playgroundOpen) return;
+    triggerRef.current = document.activeElement as HTMLElement | null;
     const savedY = window.scrollY;
+    const lenis = (window as Window & { __lenis?: Lenis }).__lenis;
+    lenis?.stop();
+
     const prevOverflow = document.body.style.overflow;
     const prevPos = document.body.style.position;
     const prevTop = document.body.style.top;
@@ -80,7 +86,11 @@ export function PlaygroundModal() {
       document.body.style.position = prevPos;
       document.body.style.top = prevTop;
       document.body.style.width = prevWidth;
-      window.scrollTo(0, savedY);
+      window.scrollTo({ top: savedY, behavior: 'instant' });
+      const activeLenis = (window as Window & { __lenis?: Lenis }).__lenis;
+      activeLenis?.scrollTo(savedY, { immediate: true, force: true });
+      activeLenis?.start();
+      triggerRef.current?.focus({ preventScroll: true });
     };
   }, [playgroundOpen]);
 
