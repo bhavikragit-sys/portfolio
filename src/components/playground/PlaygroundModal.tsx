@@ -59,11 +59,24 @@ export function PlaygroundModal() {
   const { playgroundOpen, closePlayground } = usePortfolioUi();
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [muted, setMuted] = useState(false);
+  const [hideTypingGame, setHideTypingGame] = useState(false);
   const [bestScores, setBestScores] = useState<Record<GameId, number>>({
     stellar: 0,
     stack: 0,
     type: 0,
   });
+
+  // Hide RACE.TYPE on mobile/touch viewports (keyboard-only game)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px), (pointer: coarse)');
+    const sync = () => setHideTypingGame(mq.matches);
+    const t = window.setTimeout(sync, 0);
+    mq.addEventListener('change', sync);
+    return () => {
+      window.clearTimeout(t);
+      mq.removeEventListener('change', sync);
+    };
+  }, []);
 
   // Lock background scroll, pause Lenis, and restore exact scrollY + focus on close
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -211,7 +224,9 @@ export function PlaygroundModal() {
         <div className={styles.body}>
           {!activeGame ? (
             <div className={styles.menuList}>
-              {PLAYGROUND_GAMES.map((game) => (
+              {PLAYGROUND_GAMES.filter(
+                (game) => !(hideTypingGame && game.id === 'type')
+              ).map((game) => (
                 <div key={game.id} className={styles.menuRow}>
                   <div className={styles.thumb}>
                     <GameThumb id={game.id} />

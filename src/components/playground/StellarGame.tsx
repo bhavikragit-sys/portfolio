@@ -92,8 +92,22 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
   const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
 
   const heldKeysRef = useRef<Set<string>>(new Set());
+  const touchTargetXRef = useRef<number | null>(null);
+  const touchActiveRef = useRef(false);
   const statusRef = useRef<'playing' | 'paused' | 'over'>('playing');
   const restartRef = useRef<() => void>(() => {});
+  const [isTouchLayout, setIsTouchLayout] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px), (pointer: coarse)');
+    const sync = () => setIsTouchLayout(mq.matches);
+    const t = window.setTimeout(sync, 0);
+    mq.addEventListener('change', sync);
+    return () => {
+      window.clearTimeout(t);
+      mq.removeEventListener('change', sync);
+    };
+  }, []);
 
   useEffect(() => {
     onBestRef.current = onBestChange;
@@ -249,6 +263,8 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       particles = [];
       powerUps = [];
       heldKeysRef.current.clear();
+      touchTargetXRef.current = null;
+      touchActiveRef.current = false;
       buildShields();
       spawnWave(1);
       statusRef.current = 'playing';
@@ -259,7 +275,11 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
     restartRef.current = resetAll;
     resetAll();
 
-    const clearHeld = () => heldKeysRef.current.clear();
+    const clearHeld = () => {
+      heldKeysRef.current.clear();
+      touchActiveRef.current = false;
+      touchTargetXRef.current = null;
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       const key = e.key;
@@ -315,8 +335,14 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
 
       if (statusRef.current === 'playing' && !document.hidden) {
         const keys = heldKeysRef.current;
-        const move = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
-        playerX = Math.max(24, Math.min(W - 24, playerX + move * 285 * dt));
+        if (touchTargetXRef.current !== null) {
+          // Smooth responsive horizontal tracking to finger position
+          playerX += (touchTargetXRef.current - playerX) * Math.min(1, dt * 24);
+          playerX = Math.max(24, Math.min(W - 24, playerX));
+        } else {
+          const move = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+          playerX = Math.max(24, Math.min(W - 24, playerX + move * 285 * dt));
+        }
 
         fireCd = Math.max(0, fireCd - dt);
         multiTimer = Math.max(0, multiTimer - dt);
@@ -324,7 +350,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         invulnTimer = Math.max(0, invulnTimer - dt);
         waveFlash = Math.max(0, waveFlash - dt);
 
-        if (keys.has('fire') && fireCd <= 0) {
+        if ((keys.has('fire') || touchActiveRef.current) && fireCd <= 0) {
           fireCd = multiTimer > 0 ? 0.19 : 0.24;
           playLaser();
           if (multiTimer > 0) {
@@ -687,6 +713,36 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       rafId = window.requestAnimationFrame(loop);
     };
 
+    const updateTouchTarget = (clientX: number) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const mapped = ((clientX - rect.left) / rect.width) * W;
+      touchTargetXRef.current = Math.max(24, Math.min(W - 24, mapped));
+    };
+
+    const onCanvasPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' && e.button !== 0) return;
+      if (statusRef.current !== 'playing') return;
+      canvas.setPointerCapture?.(e.pointerId);
+      touchActiveRef.current = true;
+      updateTouchTarget(e.clientX);
+    };
+
+    const onCanvasPointerMove = (e: PointerEvent) => {
+      if (!touchActiveRef.current) return;
+      updateTouchTarget(e.clientX);
+    };
+
+    const onCanvasPointerUp = () => {
+      touchActiveRef.current = false;
+      touchTargetXRef.current = null;
+    };
+
+    canvas.addEventListener('pointerdown', onCanvasPointerDown);
+    canvas.addEventListener('pointermove', onCanvasPointerMove);
+    canvas.addEventListener('pointerup', onCanvasPointerUp);
+    canvas.addEventListener('pointercancel', onCanvasPointerUp);
+
     rafId = window.requestAnimationFrame(loop);
     return () => {
       window.cancelAnimationFrame(rafId);
@@ -694,6 +750,10 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', clearHeld);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('pointerdown', onCanvasPointerDown);
+      canvas.removeEventListener('pointermove', onCanvasPointerMove);
+      canvas.removeEventListener('pointerup', onCanvasPointerUp);
+      canvas.removeEventListener('pointercancel', onCanvasPointerUp);
     };
   }, []);
 
@@ -743,7 +803,12 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       </div>
 
       <div className={styles.canvasWrap}>
-        <canvas ref={canvasRef} className={styles.canvas} tabIndex={0} />
+        <canvas
+          ref={canvasRef}
+          className={styles.canvas}
+          style={{ touchAction: 'none' }}
+          tabIndex={0}
+        />
         {status !== 'playing' && (
           <div className={styles.overlayMsg}>
             <div className={styles.overlayTitle}>
@@ -772,41 +837,12 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         )}
       </div>
 
-      <div className={styles.touchBar}>
-        <button
-          type="button"
-          className={styles.touchBtn}
-          onPointerDown={() => heldKeysRef.current.add('left')}
-          onPointerUp={() => heldKeysRef.current.delete('left')}
-          onPointerLeave={() => heldKeysRef.current.delete('left')}
-          onPointerCancel={() => heldKeysRef.current.delete('left')}
-        >
-          ← LEFT
-        </button>
-        <button
-          type="button"
-          className={styles.touchBtn}
-          onPointerDown={() => heldKeysRef.current.add('right')}
-          onPointerUp={() => heldKeysRef.current.delete('right')}
-          onPointerLeave={() => heldKeysRef.current.delete('right')}
-          onPointerCancel={() => heldKeysRef.current.delete('right')}
-        >
-          RIGHT →
-        </button>
-        <button
-          type="button"
-          className={styles.touchBtn}
-          onPointerDown={() => heldKeysRef.current.add('fire')}
-          onPointerUp={() => heldKeysRef.current.delete('fire')}
-          onPointerLeave={() => heldKeysRef.current.delete('fire')}
-          onPointerCancel={() => heldKeysRef.current.delete('fire')}
-        >
-          FIRE
-        </button>
-      </div>
-
       <div className={styles.legend}>
-        <span>←→ / AD MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART</span>
+        <span>
+          {isTouchLayout
+            ? 'DRAG TO MOVE · AUTO-FIRE · P PAUSE'
+            : '←→ / AD MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART'}
+        </span>
         <span>STELLAR.SYS</span>
       </div>
     </div>
