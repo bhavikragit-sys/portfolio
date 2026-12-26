@@ -77,3 +77,35 @@ export const NOW_LOG_ITEMS: readonly { tag: string; text: string }[] = [
   { tag: 'STUDY', text: 'DSA in Java & advanced React patterns' },
   { tag: 'EXPLR', text: 'Practical AI workflows in full-stack web apps' },
 ];
+
+export type StackCategory = 'languages' | 'web' | 'data' | 'tools';
+
+export interface StackElement {
+  index: string;
+  symbol: string;
+  name: string;
+  category: StackCategory;
+  /** Optional matching project slugs from src/data/projects.ts */
+  usedIn?: readonly string[];
+}
+
+export const STACK_ELEMENTS: readonly StackElement[] = [
+  { index: '01', symbol: 'Cp', name: 'c++', category: 'languages' },
+  { index: '02', symbol: 'Jv', name: 'java', category: 'languages' },
+  { index: '03', symbol: 'Py', name: 'python', category: 'languages' },
+  { index: '04', symbol: 'Js', name: 'javascript', category: 'languages', usedIn: ['stayora'] },
+  { index: '05', symbol: 'Ts', name: 'typescript', category: 'languages', usedIn: ['tark'] },
+  { index: '06', symbol: 'Re', name: 'react', category: 'web', usedIn: ['stayora', 'craveit', 'tark', 'evolv'] },
+  { index: '07', symbol: 'Nx', name: 'next.js', category: 'web', usedIn: ['tark'] },
+  { index: '08', symbol: 'No', name: 'node.js', category: 'web', usedIn: ['stayora', 'craveit'] },
+  { index: '09', symbol: 'Ex', name: 'express', category: 'web', usedIn: ['stayora', 'craveit'] },
+  { index: '10', symbol: 'Fa', name: 'fastapi', category: 'web' },
+  { index: '11', symbol: 'Sc', name: 'scss', category: 'web' },
+  { index: '12', symbol: 'Th', name: 'three.js', category: 'web' },
+  { index: '13', symbol: 'Gs', name: 'gsap', category: 'web' },
+  { index: '14', symbol: 'Mo', name: 'mongodb', category: 'data', usedIn: ['stayora', 'craveit'] },
+  { index: '15', symbol: 'Sb', name: 'supabase', category: 'data' },
+  { index: '16', symbol: 'Gh', name: 'git/github', category: 'tools', usedIn: ['stayora', 'craveit', 'tark', 'evolv'] },
+  { index: '17', symbol: 'Vc', name: 'vercel', category: 'tools', usedIn: ['stayora'] },
+  { index: '18', symbol: 'Aw', name: 'aws', category: 'tools' },
+];

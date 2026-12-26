@@ -1,0 +1,304 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/mixins' as m;
+
+.wrap {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  min-width: 0;
+  margin-top: 34px;
+}
+
+.module {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 0;
+  padding: 20px 18px 16px;
+  color: t.$ink;
+
+  @include m.phone {
+    padding: 18px 14px 14px;
+  }
+
+  @include m.desktop {
+    &:hover .hTL,
+    &:focus-within .hTL {
+      transform: translate3d(-2px, -2px, 0);
+      animation: stackAnchorFlash 180ms ease-out;
+    }
+    &:hover .hTR,
+    &:focus-within .hTR {
+      transform: translate3d(2px, -2px, 0);
+      animation: stackAnchorFlash 180ms ease-out;
+    }
+    &:hover .hBL,
+    &:focus-within .hBL {
+      transform: translate3d(-2px, 2px, 0);
+      animation: stackAnchorFlash 180ms ease-out;
+    }
+    &:hover .hBR,
+    &:focus-within .hBR {
+      transform: translate3d(2px, 2px, 0);
+      animation: stackAnchorFlash 180ms ease-out;
+    }
+  }
+}
+
+.handle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #ece9e1;
+  pointer-events: none;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hTL {
+  top: -2px;
+  left: -2px;
+}
+.hTR {
+  top: -2px;
+  right: -2px;
+}
+.hBL {
+  bottom: -2px;
+  left: -2px;
+}
+.hBR {
+  bottom: -2px;
+  right: -2px;
+}
+
+@keyframes stackAnchorFlash {
+  0% {
+    background: #ff2b24;
+  }
+  100% {
+    background: #ece9e1;
+  }
+}
+
+.tab {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  margin-bottom: -1px;
+  padding: 4px 8px;
+  background: #ece9e1;
+  color: #080808;
+  font: 700 8.5px/1 t.$font-mono;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// Clean auto-fit periodic-table grid with zero horizontal overflow
+.grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+
+  @include m.phone {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 6px;
+  }
+}
+
+.cell {
+  min-width: 0;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 6px 4px;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  color: t.$ink;
+  text-align: center;
+  transition:
+    opacity 0.18s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: t.$red;
+    background: rgba(255, 43, 36, 0.06);
+
+    .symbol {
+      color: t.$red;
+    }
+
+    .index {
+      color: t.$ink;
+    }
+  }
+}
+
+.tileDataTone {
+  &:hover,
+  &:focus-visible {
+    border-color: t.$green;
+    background: rgba(53, 242, 106, 0.06);
+
+    .symbol {
+      color: t.$green;
+    }
+  }
+}
+
+.tileActive {
+  border-color: t.$red;
+  background: rgba(255, 43, 36, 0.05);
+
+  .symbol {
+    color: t.$red;
+  }
+}
+
+.tileActiveData {
+  border-color: t.$green;
+  background: rgba(53, 242, 106, 0.05);
+
+  .symbol {
+    color: t.$green;
+  }
+}
+
+.tileDim {
+  opacity: 0.25;
+}
+
+.index {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  font: 400 8px/1 t.$font-mono;
+  color: t.$dim;
+  letter-spacing: 0.04em;
+  transition: color 0.16s ease;
+
+  @include m.phone {
+    top: 4px;
+    left: 4px;
+    font-size: 7.5px;
+  }
+}
+
+.symbol {
+  font: 700 18px/1 t.$font-sans;
+  letter-spacing: -0.02em;
+  color: t.$ink;
+  margin-top: 2px;
+  transition: color 0.16s ease;
+
+  @include m.phone {
+    font-size: 16px;
+  }
+}
+
+.name {
+  margin-top: 4px;
+  font: 400 8px/1.1 t.$font-mono;
+  color: t.$dim;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @include m.phone {
+    font-size: 7px;
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: t.$dim-aa;
+  font: 400 9.5px/1 t.$font-mono;
+  letter-spacing: 0.04em;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+
+  &:hover {
+    color: t.$ink;
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  @include m.phone {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 10px;
+  }
+}
+
+.filterActive {
+  border-color: t.$red;
+  background: rgba(255, 43, 36, 0.12);
+  color: t.$ink;
+
+  &:hover {
+    border-color: t.$red;
+    color: t.$ink;
+  }
+}
+
+.filterActiveData {
+  border-color: t.$green;
+  background: rgba(53, 242, 106, 0.1);
+  color: t.$green;
+
+  &:hover {
+    border-color: t.$green;
+    color: t.$green;
+  }
+}
+
+.readout {
+  font: 400 9.5px/1.2 t.$font-mono;
+  color: t.$dim;
+  white-space: nowrap;
+
+  @include m.phone {
+    white-space: normal;
+    font-size: 9px;
+  }
+}
