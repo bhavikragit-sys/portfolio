@@ -226,12 +226,29 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       ducking = false;
     };
 
+    const autoPause = () => {
+      clearInput();
+      if (statusRef.current === 'playing') {
+        statusRef.current = 'paused';
+        setStatus('paused');
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) autoPause();
+    };
+    const onTouchMovePrevent = (e: TouchEvent) => {
+      e.preventDefault();
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', clearInput);
+    window.addEventListener('blur', autoPause);
+    document.addEventListener('visibilitychange', onVisibility);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('touchmove', onTouchMovePrevent, { passive: false });
 
     let rafId = 0;
     let last = performance.now();
@@ -454,10 +471,12 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', clearInput);
+      window.removeEventListener('blur', autoPause);
+      document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('touchmove', onTouchMovePrevent);
     };
   }, []);
 
@@ -486,7 +505,7 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
         <canvas
           ref={canvasRef}
           className={styles.canvas}
-          style={{ touchAction: 'none' }}
+          style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
           tabIndex={0}
         />
         {status !== 'playing' && (
@@ -520,10 +539,22 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       <div className={styles.legend}>
         <span>
           {isTouch
-            ? 'TAP JUMP (×2) · SWIPE ↓ DUCK / STOMP · P PAUSE'
+            ? 'TAP JUMP (×2) · SWIPE ↓ DUCK / STOMP'
             : 'SPACE / ↑ JUMP (×2) · ↓ DUCK / STOMP · P PAUSE'}
         </span>
-        <span>BUN.HOP</span>
+        {status !== 'over' && (
+          <button
+            type="button"
+            className={styles.pauseBtn}
+            onClick={() => {
+              const next = statusRef.current === 'paused' ? 'playing' : 'paused';
+              statusRef.current = next;
+              setStatus(next);
+            }}
+          >
+            {status === 'paused' ? 'RESUME' : 'PAUSE'}
+          </button>
+        )}
       </div>
     </div>
   );

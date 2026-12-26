@@ -196,6 +196,14 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
       touchTarget = null;
     };
 
+    const autoPause = () => {
+      clearHeld();
+      if (statusRef.current === 'playing') {
+        statusRef.current = 'paused';
+        setStatus('paused');
+      }
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
         e.preventDefault();
@@ -257,17 +265,21 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
       touchTarget = null;
     };
     const onVisibility = () => {
-      if (document.hidden) clearHeld();
+      if (document.hidden) autoPause();
+    };
+    const onTouchMovePrevent = (e: TouchEvent) => {
+      e.preventDefault();
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', clearHeld);
+    window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', onVisibility);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('touchmove', onTouchMovePrevent, { passive: false });
 
     let rafId = 0;
     let last = performance.now();
@@ -530,12 +542,13 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', clearHeld);
+      window.removeEventListener('blur', autoPause);
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('touchmove', onTouchMovePrevent);
     };
   }, []);
 
@@ -564,7 +577,7 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
         <canvas
           ref={canvasRef}
           className={styles.canvas}
-          style={{ touchAction: 'none' }}
+          style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
           tabIndex={0}
         />
         {status !== 'playing' && (
@@ -598,10 +611,22 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
       <div className={styles.legend}>
         <span>
           {isTouch
-            ? 'DRAG TO STEER · TAP TO POUNCE · P PAUSE'
+            ? 'DRAG TO STEER · TAP TO POUNCE'
             : 'WASD / ←→↑↓ MOVE · SPACE POUNCE · P PAUSE'}
         </span>
-        <span>CAT.POUNCE</span>
+        {status !== 'over' && (
+          <button
+            type="button"
+            className={styles.pauseBtn}
+            onClick={() => {
+              const next = statusRef.current === 'paused' ? 'playing' : 'paused';
+              statusRef.current = next;
+              setStatus(next);
+            }}
+          >
+            {status === 'paused' ? 'RESUME' : 'PAUSE'}
+          </button>
+        )}
       </div>
     </div>
   );

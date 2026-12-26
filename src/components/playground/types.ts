@@ -13,7 +13,7 @@ export const PLAYGROUND_GAMES: readonly GameMeta[] = [
     id: 'cat',
     file: 'cat.pounce',
     title: 'CAT.POUNCE',
-    desc: 'Dash and pounce laser dots with the #ff2b24 cat, dodge roombas, grab catnip.',
+    desc: 'Dash and pounce laser dots with the cat, dodge roombas, grab catnip.',
     controls: 'WASD / ←→↑↓ MOVE · SPACE POUNCE · P PAUSE',
   },
   {

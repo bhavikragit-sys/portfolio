@@ -207,7 +207,7 @@ export function PlaygroundModal() {
               className={styles.topBtn}
               onClick={handleClose}
             >
-              CLOSE [ESC]
+              CLOSE<span className={styles.escHint}> [ESC]</span>
             </button>
           </div>
         </div>

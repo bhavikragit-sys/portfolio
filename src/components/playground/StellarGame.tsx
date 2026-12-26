@@ -282,6 +282,14 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       touchTargetXRef.current = null;
     };
 
+    const autoPause = () => {
+      clearHeld();
+      if (statusRef.current === 'playing') {
+        statusRef.current = 'paused';
+        setStatus('paused');
+      }
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       const key = e.key;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(key)) {
@@ -319,12 +327,15 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
     };
 
     const onVisibility = () => {
-      if (document.hidden) clearHeld();
+      if (document.hidden) autoPause();
+    };
+    const onTouchMovePrevent = (e: TouchEvent) => {
+      e.preventDefault();
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', clearHeld);
+    window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', onVisibility);
 
     let rafId = 0;
@@ -755,18 +766,20 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
     canvas.addEventListener('pointermove', onCanvasPointerMove);
     canvas.addEventListener('pointerup', onCanvasPointerUp);
     canvas.addEventListener('pointercancel', onCanvasPointerUp);
+    canvas.addEventListener('touchmove', onTouchMovePrevent, { passive: false });
 
     rafId = window.requestAnimationFrame(loop);
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', clearHeld);
+      window.removeEventListener('blur', autoPause);
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onCanvasPointerDown);
       canvas.removeEventListener('pointermove', onCanvasPointerMove);
       canvas.removeEventListener('pointerup', onCanvasPointerUp);
       canvas.removeEventListener('pointercancel', onCanvasPointerUp);
+      canvas.removeEventListener('touchmove', onTouchMovePrevent);
     };
   }, []);
 
@@ -821,7 +834,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         <canvas
           ref={canvasRef}
           className={styles.canvas}
-          style={{ touchAction: 'none' }}
+          style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
           tabIndex={0}
         />
         {status !== 'playing' && (
@@ -855,10 +868,22 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
       <div className={styles.legend}>
         <span>
           {isTouchLayout
-            ? 'DRAG TO MOVE · AUTO-FIRE · P PAUSE'
+            ? 'DRAG TO MOVE · AUTO-FIRE'
             : '←→ / AD MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART'}
         </span>
-        <span>BOT.BLAST</span>
+        {status !== 'over' && (
+          <button
+            type="button"
+            className={styles.pauseBtn}
+            onClick={() => {
+              const next = statusRef.current === 'paused' ? 'playing' : 'paused';
+              statusRef.current = next;
+              setStatus(next);
+            }}
+          >
+            {status === 'paused' ? 'RESUME' : 'PAUSE'}
+          </button>
+        )}
       </div>
     </div>
   );

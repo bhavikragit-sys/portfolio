@@ -12,6 +12,8 @@
   background: rgba(10, 10, 10, 0.78);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
+  overscroll-behavior: contain;
+  touch-action: none;
   animation: pgFade 180ms ease-out;
 
   @include m.phone {
@@ -118,6 +120,38 @@
 
   @include m.phone {
     min-height: 36px;
+  }
+}
+
+.escHint {
+  @media (max-width: 767px), (pointer: coarse) {
+    display: none;
+  }
+}
+
+.pauseBtn {
+  display: none;
+
+  @media (max-width: 767px), (pointer: coarse) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 72px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0;
+    background: #0a0a0a;
+    color: t.$ink;
+    font: 700 10px/1 t.$font-mono;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    touch-action: manipulation;
+
+    &:active {
+      border-color: t.$red;
+      color: t.$red;
+    }
   }
 }
 
@@ -282,6 +316,8 @@
   aspect-ratio: 16 / 10;
   background: #0a0a0a;
   overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
 
   @include m.phone {
     aspect-ratio: 4 / 3;
