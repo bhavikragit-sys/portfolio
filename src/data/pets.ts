@@ -39,11 +39,11 @@ export const PIXEL_COLORS: Record<string, string> = {
  */
 export const PET_PALETTES: Record<PetId, Record<string, string>> = {
   cat: {
-    r: '#ff2b24', // body
-    d: '#a81a15', // shade
-    k: '#fbbf24', // inner ear / accent
-    w: '#fbbf24', // eyes / highlight
-    g: '#fbbf24',
+    r: '#f97316', // orange tabby body
+    d: '#c2410c', // dark paws / tail tip shade
+    k: '#fef08a', // bright soft yellow inner ear / accent
+    w: '#fef08a', // eyes / highlight
+    g: '#fef08a',
     b: '#0a0a0a',
   },
   bot: {
@@ -55,11 +55,11 @@ export const PET_PALETTES: Record<PetId, Record<string, string>> = {
     b: '#0a0a0a', // visor cutout
   },
   bun: {
-    r: '#ece9e1', // body
-    d: '#a6a29a', // shade
-    k: '#fb7185', // inner-ear pixel
-    w: '#35f26a', // accent / tail glow
-    g: '#35f26a',
+    r: '#f5f0e6', // soft cream body
+    d: '#d6cfc2', // subtle warm shade
+    k: '#fda4af', // soft inner ear / nose / accent
+    w: '#fecdd3', // soft tail glow
+    g: '#fecdd3',
     b: '#0a0a0a',
   },
 };

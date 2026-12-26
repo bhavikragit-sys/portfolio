@@ -93,7 +93,7 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
     let shake = 0;
     let animTime = 0;
 
-    let target = { x: 180, y: 140, timer: 4.5, maxTimer: 4.5, pauseCd: 0.9 };
+    let target = { x: 180, y: 140, timer: 4.5, maxTimer: 4.5, pauseCd: 0.9, dir: 1 as 1 | -1 };
     let catnip: { x: number; y: number; active: boolean; life: number } = {
       x: 320,
       y: 200,
@@ -115,12 +115,14 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
 
     const spawnTarget = () => {
       const margin = 48;
+      const nx = margin + Math.random() * (W - margin * 2);
       target = {
-        x: margin + Math.random() * (W - margin * 2),
+        x: nx,
         y: margin + Math.random() * (H - margin * 2),
         timer: Math.max(2.6, 4.8 - catches * 0.08),
         maxTimer: Math.max(2.6, 4.8 - catches * 0.08),
         pauseCd: 0.7 + Math.random() * 0.7,
+        dir: nx >= cx ? 1 : -1,
       };
     };
 
@@ -319,8 +321,12 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
         target.pauseCd -= dt;
         if (target.pauseCd <= 0) {
           target.pauseCd = 0.65 + Math.random() * 0.7;
+          const prevX = target.x;
           target.x = Math.max(34, Math.min(W - 34, target.x + (Math.random() - 0.5) * 140));
           target.y = Math.max(34, Math.min(H - 34, target.y + (Math.random() - 0.5) * 110));
+          if (Math.abs(target.x - prevX) > 2) {
+            target.dir = target.x >= prevX ? 1 : -1;
+          }
         }
         if (target.timer <= 0) {
           combo = 0;
@@ -336,7 +342,8 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
           score += Math.round(100 * mult);
           shake = 2.4;
           playCatch(combo);
-          burst(target.x, target.y, '#35f26a', 14);
+          burst(target.x, target.y, '#d1d5db', 8);
+          burst(target.x, target.y, '#fda4af', 6);
           spawnTarget();
 
           // Spawn patrolling roomba every 5 catches
@@ -426,15 +433,41 @@ export function CatPounceGame({ onBestChange }: { onBestChange: (best: number) =
       ctx.lineWidth = 1;
       ctx.strokeRect(12.5, 12.5, W - 25, H - 25);
 
-      // Laser dot target + countdown ring
+      // Gray pixel-art mouse target + subtle countdown ring
       const tFrac = Math.max(0, target.timer / target.maxTimer);
-      ctx.strokeStyle = tFrac < 0.3 ? '#ff2b24' : 'rgba(53, 242, 106, 0.55)';
+      ctx.strokeStyle = tFrac < 0.3 ? '#ff2b24' : 'rgba(209, 213, 219, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(target.x, target.y, 13, -Math.PI / 2, -Math.PI / 2 + tFrac * Math.PI * 2);
+      ctx.arc(target.x, target.y, 16, -Math.PI / 2, -Math.PI / 2 + tFrac * Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = '#35f26a';
-      ctx.fillRect(target.x - 4, target.y - 4, 8, 8);
+
+      const mouseWag = Math.floor(animTime * 9) % 2;
+      const mouseFrame =
+        mouseWag === 0
+          ? ['...p.p...', '..hgggh..', '.ggggggg.', 'gggggggbp', 't.g...g..']
+          : ['...p.p...', '..hgggh..', '.ggggggg.', 'gggggggbp', '.tg...g..'];
+      const mColors: Record<string, string> = {
+        g: '#9ca3af',
+        h: '#d1d5db',
+        p: '#fda4af',
+        b: '#0a0a0a',
+        t: '#9ca3af',
+      };
+      const mpx = 2;
+      const mw = 9 * mpx;
+      const mh = mouseFrame.length * mpx;
+      const mx = Math.round(target.x - mw / 2);
+      const my = Math.round(target.y - mh / 2);
+      for (let r = 0; r < mouseFrame.length; r += 1) {
+        const row = mouseFrame[r]!;
+        for (let c = 0; c < row.length; c += 1) {
+          const ch = row[c] ?? '.';
+          if (ch === '.') continue;
+          const dc = target.dir === 1 ? c : row.length - 1 - c;
+          ctx.fillStyle = mColors[ch] ?? '#9ca3af';
+          ctx.fillRect(mx + dc * mpx, my + r * mpx, mpx, mpx);
+        }
+      }
 
       // Catnip node (#a855f7)
       if (catnip.active) {

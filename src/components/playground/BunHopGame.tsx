@@ -134,12 +134,12 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
         bunVy = -510;
         jumpsLeft = 1;
         playJump();
-        burst(116, bunY, '#35f26a', 6);
+        burst(116, bunY, '#fecdd3', 6);
       } else if (jumpsLeft === 1) {
         bunVy = -450;
         jumpsLeft = 0;
         playDoubleJump();
-        burst(116, bunY, '#fb7185', 8);
+        burst(116, bunY, '#fda4af', 8);
       }
     };
 
@@ -256,7 +256,7 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
         if (bunY >= GROUND_Y) {
           if (bunVy > 480) {
             shake = 2.2;
-            burst(116, GROUND_Y, '#35f26a', 7);
+            burst(116, GROUND_Y, '#fecdd3', 7);
           }
           bunY = GROUND_Y;
           bunVy = 0;
@@ -363,7 +363,7 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       drawDraftingBackdrop(ctx, W, H);
 
       // Scrolling ground hairline + ticks
-      ctx.fillStyle = tierFlash > 0 ? '#35f26a' : 'rgba(236, 233, 225, 0.42)';
+      ctx.fillStyle = tierFlash > 0 ? '#fda4af' : 'rgba(236, 233, 225, 0.42)';
       ctx.fillRect(0, GROUND_Y, W, 1);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
       for (let x = -trackOffset; x < W; x += 18) {
@@ -428,7 +428,7 @@ export function BunHopGame({ onBestChange }: { onBestChange: (best: number) => v
       // Tier flash
       if (tierFlash > 0) {
         ctx.font = '700 12px "JetBrains Mono", monospace';
-        ctx.fillStyle = `rgba(53, 242, 106, ${Math.min(1, tierFlash).toFixed(2)})`;
+        ctx.fillStyle = `rgba(253, 164, 175, ${Math.min(1, tierFlash).toFixed(2)})`;
         ctx.fillText(tierLabel(), W / 2, 32);
       }
 
