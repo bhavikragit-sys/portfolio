@@ -67,7 +67,7 @@
   max-height: min(360px, 52vh);
   overflow-y: auto;
   padding: 8px;
-  @include m.hide-scrollbar;
+  @include m.pixel-scrollbar(6px);
 }
 
 .groupLabel {
@@ -132,7 +132,7 @@
   background: rgba(6, 6, 6, 0.85);
   max-height: 150px;
   overflow-y: auto;
-  @include m.hide-scrollbar;
+  @include m.pixel-scrollbar(6px);
   display: grid;
   gap: 8px;
 }

@@ -155,7 +155,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  @include m.hide-scrollbar;
+  @include m.pixel-scrollbar(6px);
 }
 
 // Tight 2-column desktop split: ~55% left (preview + note), ~45% right (brief + stack)

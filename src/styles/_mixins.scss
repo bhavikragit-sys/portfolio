@@ -65,3 +65,58 @@
     height: 0;
   }
 }
+
+// Minimalist pixelated drafting-grid vertical scrollbar (disabled on touch devices)
+@mixin pixel-scrollbar($width: 10px) {
+  @media not all and (hover: none) and (pointer: coarse) {
+    scrollbar-width: thin;
+    scrollbar-color: #8d8a84 #0a0a0a;
+
+    &::-webkit-scrollbar {
+      width: $width;
+      height: $width;
+    }
+
+    &::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    &::-webkit-scrollbar-corner {
+      background: #0a0a0a;
+    }
+
+    &::-webkit-scrollbar-track {
+      background-color: #0a0a0a;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(236, 233, 225, 0.14) 2px,
+        rgba(236, 233, 225, 0.14) 4px
+      );
+      border-left: 1px solid #ffffff1a;
+      border-radius: 0;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: #8d8a84;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        #8d8a84 0px,
+        #8d8a84 3px,
+        #ece9e1 3px,
+        #ece9e1 4px
+      );
+      border: 1px solid #0a0a0a;
+      border-left: 2px solid #0a0a0a;
+      border-radius: 0;
+
+      &:hover,
+      &:active {
+        background: #ff2b24;
+      }
+    }
+  }
+}
