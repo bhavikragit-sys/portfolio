@@ -107,6 +107,41 @@
   padding-top: 4px;
 }
 
+.playgroundLauncher {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-left: -6px;
+  color: t.$dim;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  transition: color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:hover,
+  &:focus-visible {
+    color: t.$ink;
+    transform: translateY(-1px);
+  }
+}
+
+.playgroundIcon {
+  display: block;
+  width: 28px;
+  height: 22px;
+  image-rendering: pixelated;
+}
+
+.playgroundLabel {
+  font: 700 8px/1 t.$font-mono;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+}
+
 // Main Hero body matching both mobile reference (stacked, RESUME stamp below)
 // and desktop reference (2 columns, RESUME stamp on right)
 .heroBody {

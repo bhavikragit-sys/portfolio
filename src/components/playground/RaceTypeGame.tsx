@@ -1,0 +1,441 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { drawDraftingBackdrop, readBestScore, writeBestScore } from './types';
+import styles from './PlaygroundModal.module.scss';
+
+const W = 640;
+const H = 400;
+const FIREWALL_Y = 342;
+const WORDS = [
+  'async', 'mutex', 'binary', 'react', 'docker', 'kernel', 'rebase', 'lambda',
+  'shader', 'socket', 'stream', 'thread', 'vector', 'schema', 'cookie', 'cipher',
+  'router', 'commit', 'buffer', 'matrix', 'struct', 'module', 'syntax', 'deploy',
+  'cursor', 'render', 'widget', 'cache', 'index', 'merge', 'stack', 'queue',
+  'graph', 'token', 'parse', 'fetch', 'proxy', 'build', 'debug', 'linux',
+] as const;
+
+interface TargetWord {
+  id: number;
+  text: string;
+  x: number;
+  y: number;
+  speed: number;
+}
+interface Beam {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  life: number;
+}
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  color: string;
+}
+
+export function RaceTypeGame({ onBestChange }: { onBestChange: (best: number) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [hud, setHud] = useState({ score: 0, best: 0, wpm: 0, mult: 1.0, lives: 3 });
+  const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
+
+  const statusRef = useRef<'playing' | 'paused' | 'over'>('playing');
+  const restartRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let best = readBestScore('type');
+    let score = 0;
+    let lives = 3;
+    let streak = 0;
+    let mult = 1.0;
+    let charsTyped = 0;
+    let elapsed = 0;
+    let nextId = 1;
+    let spawnCd = 0.6;
+    let shake = 0;
+
+    let words: TargetWord[] = [];
+    let beams: Beam[] = [];
+    let particles: Particle[] = [];
+    let lockedId: number | null = null;
+    let typed = '';
+
+    const lanes = [96, 208, 320, 432, 544];
+
+    const syncHud = () => {
+      const wpm = elapsed > 2 ? Math.round((charsTyped / 5) / (elapsed / 60)) : 0;
+      if (score > best) {
+        best = writeBestScore('type', score);
+        onBestChange(best);
+      }
+      setHud({ score, best, wpm, mult, lives });
+    };
+
+    const spawnWord = () => {
+      const usedLanes = new Set(words.filter((w) => w.y < 110).map((w) => w.x));
+      const freeLanes = lanes.filter((lx) => !usedLanes.has(lx));
+      const x =
+        freeLanes.length > 0
+          ? freeLanes[Math.floor(Math.random() * freeLanes.length)]!
+          : lanes[Math.floor(Math.random() * lanes.length)]!;
+      const text = WORDS[Math.floor(Math.random() * WORDS.length)]!;
+      words.push({
+        id: nextId++,
+        text,
+        x,
+        y: -14,
+        speed: 30 + Math.min(34, score * 0.014) + Math.random() * 8,
+      });
+    };
+
+    const burst = (x: number, y: number, color: string) => {
+      for (let i = 0; i < 16; i += 1) {
+        const ang = (Math.PI * 2 * i) / 16;
+        const spd = 60 + Math.random() * 120;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.35 + Math.random() * 0.25,
+          color,
+        });
+      }
+    };
+
+    const resetAll = () => {
+      score = 0;
+      lives = 3;
+      streak = 0;
+      mult = 1.0;
+      charsTyped = 0;
+      elapsed = 0;
+      spawnCd = 0.2;
+      words = [];
+      beams = [];
+      particles = [];
+      lockedId = null;
+      typed = '';
+      spawnWord();
+      statusRef.current = 'playing';
+      setStatus('playing');
+      syncHud();
+    };
+
+    restartRef.current = resetAll;
+    resetAll();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') return; // let modal handle Escape
+
+      if (statusRef.current === 'over') {
+        if (e.key === 'r' || e.key === 'R') resetAll();
+        return;
+      }
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        if (typed.length > 0) {
+          typed = typed.slice(0, -1);
+          if (typed.length === 0) lockedId = null;
+        }
+        return;
+      }
+
+      if (e.key.length !== 1) return;
+      const ch = e.key.toLowerCase();
+      if (!/[a-z]/.test(ch)) return;
+
+      if (statusRef.current === 'paused') return;
+
+      if (lockedId !== null) {
+        const target = words.find((w) => w.id === lockedId);
+        if (!target) {
+          lockedId = null;
+          typed = '';
+        } else if (target.text[typed.length] === ch) {
+          typed += ch;
+          charsTyped += 1;
+          if (typed === target.text) {
+            // Fire instant laser beam & shatter
+            beams.push({ x1: W / 2, y1: FIREWALL_Y + 20, x2: target.x, y2: target.y, life: 0.22 });
+            burst(target.x, target.y, '#35f26a');
+            streak += 1;
+            mult = streak >= 10 ? 2.0 : streak >= 5 ? 1.5 : 1.0;
+            score += Math.round(target.text.length * 20 * mult);
+            words = words.filter((w) => w.id !== target.id);
+            lockedId = null;
+            typed = '';
+            shake = 2.6;
+            syncHud();
+          }
+          return;
+        } else {
+          streak = 0;
+          mult = 1.0;
+          shake = 1.5;
+          syncHud();
+          return;
+        }
+      }
+
+      // Lock nearest word starting with ch
+      const candidates = words
+        .filter((w) => w.text.startsWith(ch))
+        .sort((a, b) => b.y - a.y);
+      const first = candidates[0];
+      if (first) {
+        lockedId = first.id;
+        typed = ch;
+        charsTyped += 1;
+      } else {
+        streak = 0;
+        mult = 1.0;
+        syncHud();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+
+    let rafId = 0;
+    let last = performance.now();
+
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      let danger = false;
+      if (statusRef.current === 'playing') {
+        elapsed += dt;
+        spawnCd -= dt;
+        if (spawnCd <= 0) {
+          spawnWord();
+          spawnCd = Math.max(0.95, 2.2 - score * 0.0005);
+        }
+
+        for (let i = words.length - 1; i >= 0; i -= 1) {
+          const w = words[i]!;
+          w.y += w.speed * dt;
+          if (w.y > FIREWALL_Y * 0.75) danger = true;
+          if (w.y >= FIREWALL_Y) {
+            burst(w.x, FIREWALL_Y, '#ff2b24');
+            words.splice(i, 1);
+            if (lockedId === w.id) {
+              lockedId = null;
+              typed = '';
+            }
+            lives -= 1;
+            streak = 0;
+            mult = 1.0;
+            shake = 4;
+            if (lives <= 0) {
+              statusRef.current = 'over';
+              setStatus('over');
+            }
+            syncHud();
+          }
+        }
+      }
+
+      for (let i = beams.length - 1; i >= 0; i -= 1) {
+        beams[i]!.life -= dt;
+        if (beams[i]!.life <= 0) beams.splice(i, 1);
+      }
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const pt = particles[i]!;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      shake = Math.max(0, shake - dt * 18);
+
+      // Render
+      ctx.save();
+      if (shake > 0.1) {
+        ctx.translate(
+          (Math.random() - 0.5) * shake * 2,
+          (Math.random() - 0.5) * shake * 2
+        );
+      }
+
+      drawDraftingBackdrop(ctx, W, H);
+
+      // Vertical drafting guide lanes
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (const lx of lanes) {
+        ctx.beginPath();
+        ctx.moveTo(lx + 0.5, 0);
+        ctx.lineTo(lx + 0.5, FIREWALL_Y);
+        ctx.stroke();
+      }
+
+      // Bottom firewall line + red danger-zone pulse
+      if (danger) {
+        const pulse = 0.08 + Math.sin(now * 0.015) * 0.05;
+        ctx.fillStyle = `rgba(255, 43, 36, ${pulse.toFixed(3)})`;
+        ctx.fillRect(0, FIREWALL_Y * 0.75, W, FIREWALL_Y * 0.25);
+      }
+      ctx.fillStyle = danger ? '#ff2b24' : 'rgba(236, 233, 225, 0.35)';
+      ctx.fillRect(0, FIREWALL_Y, W, 1);
+
+      // Dashed tracking line from turret to locked target
+      const locked = words.find((w) => w.id === lockedId);
+      if (locked) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 43, 36, 0.65)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(W / 2, FIREWALL_Y + 20);
+        ctx.lineTo(locked.x, locked.y + 8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Instant laser beams
+      for (const bm of beams) {
+        ctx.strokeStyle = `rgba(53, 242, 106, ${(bm.life / 0.22).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bm.x1, bm.y1);
+        ctx.lineTo(bm.x2, bm.y2);
+        ctx.stroke();
+      }
+
+      // Words
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.textBaseline = 'middle';
+      for (const w of words) {
+        const isLocked = w.id === lockedId;
+        const tw = ctx.measureText(w.text).width;
+        const startX = w.x - tw / 2;
+
+        ctx.fillStyle = '#0a0a0a';
+        ctx.fillRect(startX - 7, w.y - 11, tw + 14, 22);
+        ctx.strokeStyle = isLocked ? '#ff2b24' : 'rgba(255, 255, 255, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(startX - 6.5, w.y - 10.5, tw + 13, 21);
+
+        if (isLocked) {
+          // Corner reticle ticks
+          ctx.fillStyle = '#ff2b24';
+          ctx.fillRect(startX - 10, w.y - 14, 3, 3);
+          ctx.fillRect(startX + tw + 7, w.y - 14, 3, 3);
+          ctx.fillRect(startX - 10, w.y + 11, 3, 3);
+          ctx.fillRect(startX + tw + 7, w.y + 11, 3, 3);
+
+          const matched = w.text.slice(0, typed.length);
+          const rest = w.text.slice(typed.length);
+          const mw = ctx.measureText(matched).width;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#35f26a';
+          ctx.fillText(matched, startX, w.y + 0.5);
+          ctx.fillStyle = '#ece9e1';
+          ctx.fillText(rest, startX + mw, w.y + 0.5);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ece9e1';
+          ctx.fillText(w.text, w.x, w.y + 0.5);
+        }
+      }
+
+      // Bottom turret
+      ctx.fillStyle = '#ece9e1';
+      ctx.fillRect(W / 2 - 14, FIREWALL_Y + 20, 28, 12);
+      ctx.fillStyle = '#ff2b24';
+      ctx.fillRect(W / 2 - 3, FIREWALL_Y + 12, 6, 8);
+
+      // Particles
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / 0.6);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, 3, 3);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    rafId = window.requestAnimationFrame(loop);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onBestChange]);
+
+  return (
+    <div className={styles.gameShell}>
+      <div className={styles.hud}>
+        <div className={styles.hudGroup}>
+          <span className={styles.hudItem}>
+            SCORE<strong>{String(hud.score).padStart(5, '0')}</strong>
+          </span>
+          <span className={`${styles.hudItem} ${styles.hudGreen}`}>
+            BEST<strong>{String(hud.best).padStart(5, '0')}</strong>
+          </span>
+        </div>
+        <div className={styles.hudGroup}>
+          <span className={styles.hudItem}>
+            WPM<strong>{hud.wpm}</strong>
+          </span>
+          <span className={`${styles.hudItem} ${styles.hudGreen}`}>
+            STREAK<strong>{hud.mult.toFixed(1)}x</strong>
+          </span>
+          <span className={`${styles.hudItem} ${styles.hudRed}`}>
+            LIVES<strong>{hud.lives}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div className={styles.canvasWrap}>
+        <canvas ref={canvasRef} className={styles.canvas} tabIndex={0} />
+        {status === 'over' && (
+          <div className={styles.overlayMsg}>
+            <div className={styles.overlayTitle}>FIREWALL BREACHED</div>
+            <div className={styles.overlaySub}>
+              Score: {hud.score} · {hud.wpm} WPM · Press R to retry
+            </div>
+            <button
+              type="button"
+              className={styles.playBtn}
+              onClick={() => restartRef.current()}
+            >
+              RETRY
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className={styles.legend}>
+        <span>TYPE TO LOCK &amp; FIRE · BACKSPACE UNDO · ESC MENU</span>
+        <span>RACE.TYPE</span>
+      </div>
+    </div>
+  );
+}

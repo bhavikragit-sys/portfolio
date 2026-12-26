@@ -29,6 +29,9 @@ interface PortfolioUiContextValue {
   openPalette: () => void;
   closePalette: () => void;
   togglePalette: () => void;
+  playgroundOpen: boolean;
+  openPlayground: () => void;
+  closePlayground: () => void;
   consoleMode: ConsoleMode;
   setConsoleMode: (mode: ConsoleMode) => void;
   planeSentCount: number;
@@ -52,6 +55,7 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
   const [projectOriginRect, setProjectOriginRect] =
     useState<ProjectOriginRect | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [playgroundOpen, setPlaygroundOpen] = useState(false);
   const [consoleMode, setConsoleMode] = useState<ConsoleMode>('brk');
   const [planeSentCount, setPlaneSentCount] = useState(0);
   const [emailCopiedCount, setEmailCopiedCount] = useState(0);
@@ -80,6 +84,8 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const togglePalette = useCallback(() => setPaletteOpen((v) => !v), []);
+  const openPlayground = useCallback(() => setPlaygroundOpen(true), []);
+  const closePlayground = useCallback(() => setPlaygroundOpen(false), []);
   const markPlaneSent = useCallback(() => setPlaneSentCount((c) => c + 1), []);
   const markEmailCopied = useCallback(() => setEmailCopiedCount((c) => c + 1), []);
   const markLoaderDone = useCallback(() => setLoaderDone(true), []);
@@ -96,6 +102,9 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
       openPalette,
       closePalette,
       togglePalette,
+      playgroundOpen,
+      openPlayground,
+      closePlayground,
       consoleMode,
       setConsoleMode,
       planeSentCount,
@@ -119,6 +128,9 @@ export function PortfolioUiProvider({ children }: { children: ReactNode }) {
       openPalette,
       closePalette,
       togglePalette,
+      playgroundOpen,
+      openPlayground,
+      closePlayground,
       consoleMode,
       planeSentCount,
       markPlaneSent,

@@ -1,0 +1,626 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { drawDraftingBackdrop, readBestScore, writeBestScore } from './types';
+import styles from './PlaygroundModal.module.scss';
+
+// 2D binary sprite matrices (3 distinct enemy tiers, 2 marching frames each)
+const SPRITE_ELITE: readonly string[][] = [
+  ['..1...1..', '...1.1...', '..11111..', '.11.1.11.', '111111111', '1.11111.1', '1.1...1.1', '...1.1...'],
+  ['..1...1..', '1..1.1..1', '1.11111.1', '111.1.111', '111111111', '.1111111.', '..1...1..', '.1.....1.'],
+];
+const SPRITE_BUG: readonly string[][] = [
+  ['...111...', '.1111111.', '111111111', '11.111.11', '111111111', '..1.1.1..', '.1.....1.'],
+  ['...111...', '.1111111.', '111111111', '11.111.11', '111111111', '.1.1.1.1.', '1.......1'],
+];
+const SPRITE_SHIELD: readonly string[][] = [
+  ['..11111..', '.1111111.', '111111111', '11..1..11', '111111111', '.1.1.1.1.', '1..1.1..1'],
+  ['..11111..', '.1111111.', '111111111', '11..1..11', '111111111', '..1...1..', '.1.1.1.1.'],
+];
+const SPRITE_SHIP: readonly string[] = [
+  '....1....',
+  '...111...',
+  '...111...',
+  '.1111111.',
+  '111111111',
+  '1.11111.1',
+];
+
+const W = 640;
+const H = 400;
+
+interface Enemy {
+  x: number;
+  y: number;
+  tier: 0 | 1 | 2;
+  alive: boolean;
+  flash: number;
+}
+interface Bullet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  enemy: boolean;
+}
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  size: number;
+}
+interface ShieldBlock {
+  x: number;
+  y: number;
+  hp: number;
+}
+interface PowerUp {
+  x: number;
+  y: number;
+  kind: 'MULTI' | 'SHIELD';
+}
+
+export function StellarGame({ onBestChange }: { onBestChange: (best: number) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [hud, setHud] = useState({ score: 0, best: 0, wave: 1, lives: 3 });
+  const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
+
+  const keysRef = useRef({ left: false, right: false, fire: false });
+  const statusRef = useRef<'playing' | 'paused' | 'over'>('playing');
+  const restartRef = useRef<() => void>(() => {});
+
+  const handleRestart = useCallback(() => {
+    restartRef.current();
+  }, []);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let best = readBestScore('stellar');
+    let score = 0;
+    let wave = 1;
+    let lives = 3;
+    let playerX = W / 2;
+    let fireCd = 0;
+    let multiTimer = 0;
+    let shieldTimer = 0;
+    let invDir = 1;
+    let stepTimer = 0;
+    let animFrame = 0;
+    let enemyFireTimer = 0.9;
+    let shake = 0;
+    let waveFlash = 0;
+
+    let enemies: Enemy[] = [];
+    let bullets: Bullet[] = [];
+    let particles: Particle[] = [];
+    let shields: ShieldBlock[] = [];
+    let powerUps: PowerUp[] = [];
+    const stars = Array.from({ length: 34 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      s: 0.4 + Math.random() * 0.9,
+    }));
+
+    const buildShields = () => {
+      shields = [];
+      const centers = [140, 260, 380, 500];
+      for (const cx of centers) {
+        for (let r = 0; r < 3; r += 1) {
+          for (let c = -3; c <= 3; c += 1) {
+            if (r === 2 && Math.abs(c) < 2) continue;
+            shields.push({ x: cx + c * 7, y: 316 + r * 7, hp: 3 });
+          }
+        }
+      }
+    };
+
+    const spawnWave = (wNum: number) => {
+      enemies = [];
+      bullets = [];
+      const rows = Math.min(5, 4 + Math.floor((wNum - 1) / 3));
+      const cols = 9;
+      for (let r = 0; r < rows; r += 1) {
+        const tier: 0 | 1 | 2 = r === 0 ? 0 : r <= 2 ? 1 : 2;
+        for (let c = 0; c < cols; c += 1) {
+          enemies.push({
+            x: 112 + c * 52,
+            y: 44 + r * 36,
+            tier,
+            alive: true,
+            flash: 0.35,
+          });
+        }
+      }
+      invDir = 1;
+      stepTimer = 0;
+      waveFlash = 0.8;
+    };
+
+    const syncHud = () => {
+      if (score > best) {
+        best = writeBestScore('stellar', score);
+        onBestChange(best);
+      }
+      setHud({ score, best, wave, lives });
+    };
+
+    const explode = (x: number, y: number, color: string, count = 12) => {
+      for (let i = 0; i < count; i += 1) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 45 + Math.random() * 115;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6,
+          color,
+          size: Math.random() > 0.5 ? 3 : 2,
+        });
+      }
+    };
+
+    const drawMatrix = (
+      matrix: readonly string[],
+      cx: number,
+      cy: number,
+      px: number,
+      color: string
+    ) => {
+      const mw = (matrix[0]?.length ?? 0) * px;
+      const mh = matrix.length * px;
+      const ox = Math.round(cx - mw / 2);
+      const oy = Math.round(cy - mh / 2);
+      ctx.fillStyle = color;
+      for (let r = 0; r < matrix.length; r += 1) {
+        const row = matrix[r] ?? '';
+        for (let c = 0; c < row.length; c += 1) {
+          if (row[c] === '1') ctx.fillRect(ox + c * px, oy + r * px, px, px);
+        }
+      }
+    };
+
+    const resetAll = () => {
+      score = 0;
+      wave = 1;
+      lives = 3;
+      playerX = W / 2;
+      multiTimer = 0;
+      shieldTimer = 0;
+      particles = [];
+      powerUps = [];
+      buildShields();
+      spawnWave(1);
+      setStatus('playing');
+      statusRef.current = 'playing';
+      syncHud();
+    };
+
+    restartRef.current = resetAll;
+    resetAll();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (['ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysRef.current.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysRef.current.right = true;
+      if (e.key === ' ') keysRef.current.fire = true;
+      if (e.key === 'p' || e.key === 'P') {
+        if (statusRef.current !== 'over') {
+          const next = statusRef.current === 'paused' ? 'playing' : 'paused';
+          statusRef.current = next;
+          setStatus(next);
+        }
+      }
+      if (e.key === 'r' || e.key === 'R') resetAll();
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysRef.current.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysRef.current.right = false;
+      if (e.key === ' ') keysRef.current.fire = false;
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    let rafId = 0;
+    let last = performance.now();
+
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (statusRef.current === 'playing') {
+        // Player move
+        const move = (keysRef.current.right ? 1 : 0) - (keysRef.current.left ? 1 : 0);
+        playerX = Math.max(28, Math.min(W - 28, playerX + move * 280 * dt));
+
+        fireCd = Math.max(0, fireCd - dt);
+        multiTimer = Math.max(0, multiTimer - dt);
+        shieldTimer = Math.max(0, shieldTimer - dt);
+        waveFlash = Math.max(0, waveFlash - dt);
+
+        if (keysRef.current.fire && fireCd <= 0) {
+          fireCd = multiTimer > 0 ? 0.19 : 0.24;
+          if (multiTimer > 0) {
+            bullets.push(
+              { x: playerX, y: 356, vx: 0, vy: -420, enemy: false },
+              { x: playerX - 8, y: 360, vx: -62, vy: -400, enemy: false },
+              { x: playerX + 8, y: 360, vx: 62, vy: -400, enemy: false }
+            );
+          } else {
+            bullets.push({ x: playerX, y: 356, vx: 0, vy: -430, enemy: false });
+          }
+        }
+
+        // Parallax star/grid-node drift
+        for (const s of stars) {
+          s.y += (14 + s.s * 18) * dt;
+          if (s.y > H) {
+            s.y = -2;
+            s.x = Math.random() * W;
+          }
+        }
+
+        // Tempo-synced marching
+        const aliveList = enemies.filter((e) => e.alive);
+        const tempo = Math.max(0.14, 0.58 * (aliveList.length / Math.max(1, enemies.length)) - wave * 0.025);
+        stepTimer += dt;
+        if (stepTimer >= tempo && aliveList.length > 0) {
+          stepTimer = 0;
+          animFrame = animFrame === 0 ? 1 : 0;
+          let hitEdge = false;
+          for (const en of aliveList) {
+            en.x += invDir * 12;
+            if (en.x < 34 || en.x > W - 34) hitEdge = true;
+          }
+          if (hitEdge) {
+            invDir *= -1;
+            for (const en of aliveList) {
+              en.y += 14;
+              if (en.y > 304) {
+                lives = 0;
+                statusRef.current = 'over';
+                setStatus('over');
+                syncHud();
+              }
+            }
+          }
+        }
+
+        for (const en of aliveList) {
+          if (en.flash > 0) en.flash = Math.max(0, en.flash - dt);
+        }
+
+        // Enemy fire
+        enemyFireTimer -= dt;
+        if (enemyFireTimer <= 0 && aliveList.length > 0) {
+          enemyFireTimer = Math.max(0.38, 1.05 - wave * 0.07);
+          const shooter = aliveList[Math.floor(Math.random() * aliveList.length)]!;
+          bullets.push({
+            x: shooter.x,
+            y: shooter.y + 12,
+            vx: 0,
+            vy: 205 + wave * 12,
+            enemy: true,
+          });
+        }
+
+        // Update bullets
+        for (let i = bullets.length - 1; i >= 0; i -= 1) {
+          const b = bullets[i]!;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y < -12 || b.y > H + 12) {
+            bullets.splice(i, 1);
+            continue;
+          }
+
+          // Shield collisions
+          let hitShield = false;
+          for (let s = shields.length - 1; s >= 0; s -= 1) {
+            const sh = shields[s]!;
+            if (Math.abs(b.x - sh.x) < 5 && Math.abs(b.y - sh.y) < 5) {
+              sh.hp -= 1;
+              explode(sh.x, sh.y, '#ece9e1', 3);
+              if (sh.hp <= 0) shields.splice(s, 1);
+              bullets.splice(i, 1);
+              hitShield = true;
+              break;
+            }
+          }
+          if (hitShield) continue;
+
+          if (!b.enemy) {
+            for (const en of enemies) {
+              if (!en.alive) continue;
+              if (Math.abs(b.x - en.x) < 16 && Math.abs(b.y - en.y) < 12) {
+                en.alive = false;
+                bullets.splice(i, 1);
+                const pts = en.tier === 0 ? 150 : en.tier === 1 ? 100 : 60;
+                const col = en.tier === 0 ? '#ff2b24' : en.tier === 1 ? '#35f26a' : '#ece9e1';
+                score += pts;
+                shake = 3;
+                explode(en.x, en.y, col, 14);
+                if (Math.random() < 0.14) {
+                  powerUps.push({
+                    x: en.x,
+                    y: en.y,
+                    kind: Math.random() < 0.55 ? 'MULTI' : 'SHIELD',
+                  });
+                }
+                syncHud();
+                break;
+              }
+            }
+          } else if (Math.abs(b.x - playerX) < 16 && Math.abs(b.y - 368) < 12) {
+            bullets.splice(i, 1);
+            if (shieldTimer > 0) {
+              explode(playerX, 360, '#35f26a', 8);
+              shieldTimer = 0;
+            } else {
+              lives -= 1;
+              shake = 4;
+              explode(playerX, 368, '#ff2b24', 18);
+              if (lives <= 0) {
+                statusRef.current = 'over';
+                setStatus('over');
+              }
+              syncHud();
+            }
+          }
+        }
+
+        // Power-ups
+        for (let i = powerUps.length - 1; i >= 0; i -= 1) {
+          const p = powerUps[i]!;
+          p.y += 88 * dt;
+          if (Math.abs(p.x - playerX) < 22 && Math.abs(p.y - 368) < 16) {
+            if (p.kind === 'MULTI') multiTimer = 6.5;
+            else shieldTimer = 8;
+            explode(p.x, p.y, '#35f26a', 10);
+            powerUps.splice(i, 1);
+            continue;
+          }
+          if (p.y > H + 20) powerUps.splice(i, 1);
+        }
+
+        // Next wave
+        if (enemies.every((e) => !e.alive)) {
+          wave += 1;
+          score += 200;
+          spawnWave(wave);
+          syncHud();
+        }
+      }
+
+      // Particles & shake update always smoothly
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const pt = particles[i]!;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      shake = Math.max(0, shake - dt * 18);
+
+      // Render
+      ctx.save();
+      if (shake > 0.1) {
+        ctx.translate(
+          (Math.random() - 0.5) * shake * 2,
+          (Math.random() - 0.5) * shake * 2
+        );
+      }
+
+      drawDraftingBackdrop(ctx, W, H);
+
+      // Parallax grid nodes
+      ctx.fillStyle = 'rgba(236, 233, 225, 0.16)';
+      for (const s of stars) {
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+      }
+
+      // Shields
+      for (const sh of shields) {
+        ctx.fillStyle =
+          sh.hp === 3
+            ? '#ece9e1'
+            : sh.hp === 2
+            ? '#8d8a84'
+            : 'rgba(255,43,36,0.75)';
+        ctx.fillRect(sh.x - 3, sh.y - 3, 6, 6);
+      }
+
+      // Enemies
+      for (const en of enemies) {
+        if (!en.alive) continue;
+        const spr =
+          en.tier === 0
+            ? SPRITE_ELITE[animFrame]!
+            : en.tier === 1
+            ? SPRITE_BUG[animFrame]!
+            : SPRITE_SHIELD[animFrame]!;
+        const col =
+          en.flash > 0
+            ? '#ece9e1'
+            : en.tier === 0
+            ? '#ff2b24'
+            : en.tier === 1
+            ? '#35f26a'
+            : '#ece9e1';
+        drawMatrix(spr, en.x, en.y, 3, col);
+      }
+
+      // Falling power-ups
+      ctx.font = '700 8px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const p of powerUps) {
+        ctx.fillStyle = '#0a0a0a';
+        ctx.strokeStyle = p.kind === 'MULTI' ? '#ff2b24' : '#35f26a';
+        ctx.lineWidth = 1;
+        ctx.fillRect(p.x - 20, p.y - 8, 40, 16);
+        ctx.strokeRect(p.x - 20, p.y - 8, 40, 16);
+        ctx.fillStyle = p.kind === 'MULTI' ? '#ff2b24' : '#35f26a';
+        ctx.fillText(p.kind, p.x, p.y + 0.5);
+      }
+
+      // Bullets with subtle fade trails
+      for (const b of bullets) {
+        if (b.enemy) {
+          ctx.fillStyle = 'rgba(255, 43, 36, 0.32)';
+          ctx.fillRect(b.x - 1, b.y - 12, 2, 10);
+          ctx.fillStyle = '#ff2b24';
+          ctx.fillRect(b.x - 1.5, b.y - 3, 3, 7);
+        } else {
+          ctx.fillStyle = 'rgba(53, 242, 106, 0.3)';
+          ctx.fillRect(b.x - 1, b.y + 4, 2, 10);
+          ctx.fillStyle = multiTimer > 0 ? '#ff2b24' : '#35f26a';
+          ctx.fillRect(b.x - 1.5, b.y - 4, 3, 8);
+        }
+      }
+
+      // Player ship
+      drawMatrix(SPRITE_SHIP, playerX, 368, 3, '#ece9e1');
+      if (shieldTimer > 0) {
+        ctx.strokeStyle = '#35f26a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(playerX - 18, 353, 36, 26);
+      }
+
+      // Wave flash banner
+      if (waveFlash > 0) {
+        ctx.fillStyle = `rgba(236, 233, 225, ${(waveFlash * 0.7).toFixed(2)})`;
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(`WAVE ${String(wave).padStart(2, '0')}`, W / 2, 22);
+      }
+
+      // Particles
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    rafId = window.requestAnimationFrame(loop);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [onBestChange]);
+
+  return (
+    <div className={styles.gameShell}>
+      <div className={styles.hud}>
+        <div className={styles.hudGroup}>
+          <span className={styles.hudItem}>
+            SCORE<strong>{String(hud.score).padStart(5, '0')}</strong>
+          </span>
+          <span className={`${styles.hudItem} ${styles.hudGreen}`}>
+            BEST<strong>{String(hud.best).padStart(5, '0')}</strong>
+          </span>
+        </div>
+        <div className={styles.hudGroup}>
+          <span className={styles.hudItem}>
+            WAVE<strong>{String(hud.wave).padStart(2, '0')}</strong>
+          </span>
+          <span className={`${styles.hudItem} ${styles.hudRed}`}>
+            LIVES<strong>{hud.lives}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div className={styles.canvasWrap}>
+        <canvas ref={canvasRef} className={styles.canvas} tabIndex={0} />
+        {status !== 'playing' && (
+          <div className={styles.overlayMsg}>
+            <div className={styles.overlayTitle}>
+              {status === 'paused' ? 'PAUSED' : 'GAME OVER'}
+            </div>
+            <div className={styles.overlaySub}>
+              {status === 'paused'
+                ? 'Press P to resume'
+                : `Final score: ${hud.score} · Press R to retry`}
+            </div>
+            <button
+              type="button"
+              className={styles.playBtn}
+              onClick={() => {
+                if (status === 'paused') {
+                  statusRef.current = 'playing';
+                  setStatus('playing');
+                } else {
+                  handleRestart();
+                }
+              }}
+            >
+              {status === 'paused' ? 'RESUME' : 'RETRY'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className={styles.touchBar}>
+        <button
+          type="button"
+          className={styles.touchBtn}
+          onPointerDown={() => { keysRef.current.left = true; }}
+          onPointerUp={() => { keysRef.current.left = false; }}
+          onPointerLeave={() => { keysRef.current.left = false; }}
+        >
+          ← LEFT
+        </button>
+        <button
+          type="button"
+          className={styles.touchBtn}
+          onPointerDown={() => { keysRef.current.right = true; }}
+          onPointerUp={() => { keysRef.current.right = false; }}
+          onPointerLeave={() => { keysRef.current.right = false; }}
+        >
+          RIGHT →
+        </button>
+        <button
+          type="button"
+          className={styles.touchBtn}
+          onPointerDown={() => { keysRef.current.fire = true; }}
+          onPointerUp={() => { keysRef.current.fire = false; }}
+          onPointerLeave={() => { keysRef.current.fire = false; }}
+        >
+          FIRE
+        </button>
+      </div>
+
+      <div className={styles.legend}>
+        <span>←→ MOVE · SPACE FIRE · P PAUSE · R RESTART</span>
+        <span>STELLAR.SYS</span>
+      </div>
+    </div>
+  );
+}

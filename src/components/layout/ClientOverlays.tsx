@@ -32,15 +32,25 @@ const CommandPalette = dynamic(
   { ssr: false }
 );
 
+const PlaygroundModal = dynamic(
+  () =>
+    import('@/components/playground/PlaygroundModal').then(
+      (mod) => mod.PlaygroundModal
+    ),
+  { ssr: false }
+);
+
 /**
  * Splits non-critical overlays and desktop-only enhancers out of the initial
  * mobile JS bundle so first paint stays fast with zero visual changes.
  */
 export function ClientOverlays() {
-  const { selectedProjectSlug, paletteOpen, togglePalette } = usePortfolioUi();
+  const { selectedProjectSlug, paletteOpen, playgroundOpen, togglePalette } =
+    usePortfolioUi();
   const [hasFinePointer, setHasFinePointer] = useState(false);
   const [modalEverOpened, setModalEverOpened] = useState(false);
   const [paletteEverOpened, setPaletteEverOpened] = useState(false);
+  const [playgroundEverOpened, setPlaygroundEverOpened] = useState(false);
 
   useEffect(() => {
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -78,6 +88,13 @@ export function ClientOverlays() {
     }
   }, [paletteOpen]);
 
+  useEffect(() => {
+    if (playgroundOpen) {
+      const t = window.setTimeout(() => setPlaygroundEverOpened(true), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, [playgroundOpen]);
+
   return (
     <>
       {hasFinePointer && (
@@ -88,6 +105,7 @@ export function ClientOverlays() {
       )}
       {(modalEverOpened || selectedProjectSlug) && <ProjectModal />}
       {(paletteEverOpened || paletteOpen) && <CommandPalette />}
+      {(playgroundEverOpened || playgroundOpen) && <PlaygroundModal />}
     </>
   );
 }
