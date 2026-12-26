@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { PETS, PIXEL_COLORS, type PetId } from '@/data/pets';
+import { PETS, getPetColor, type PetId } from '@/data/pets';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import styles from './PetPreloader.module.scss';
 
@@ -154,7 +154,7 @@ export function PetPreloader() {
               for (let c = 0; c < row.length; c += 1) {
                 const ch = row[c] ?? '.';
                 if (ch === '.') continue;
-                ctx.fillStyle = PIXEL_COLORS[ch] ?? '#ff2b24';
+                ctx.fillStyle = getPetColor(chosen, ch);
                 ctx.fillRect(drawX + c * PX, drawY + r * PX, PX, PX);
               }
             }

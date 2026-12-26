@@ -157,3 +157,27 @@ export function playLineClear(lines: number): void {
 export function playRockSplit(): void {
   tone('sawtooth', 240, 95, 0.1, 0.04);
 }
+
+export function playCatch(combo: number): void {
+  const idx = Math.min(PENTATONIC.length - 1, Math.max(0, combo - 1));
+  const f = PENTATONIC[idx] ?? 440;
+  tone('triangle', f, f * 1.18, 0.1, 0.05);
+}
+
+export function playZoomies(): void {
+  tone('square', 440, 660, 0.07, 0.035, 0);
+  tone('square', 660, 880, 0.09, 0.04, 0.06);
+  tone('square', 880, 1174, 0.12, 0.04, 0.12);
+}
+
+export function playJump(): void {
+  tone('triangle', 260, 480, 0.09, 0.045);
+}
+
+export function playDoubleJump(): void {
+  tone('triangle', 380, 680, 0.1, 0.048);
+}
+
+export function playStomp(): void {
+  tone('sawtooth', 220, 72, 0.08, 0.05);
+}

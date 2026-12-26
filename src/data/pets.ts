@@ -33,6 +33,41 @@ export const PIXEL_COLORS: Record<string, string> = {
   b: '#0a0a0a',
 };
 
+/**
+ * Global signature palette per pet shared across DotMatrixConsole,
+ * FooterPet, PetPreloader, and all playground.sys arcade games.
+ */
+export const PET_PALETTES: Record<PetId, Record<string, string>> = {
+  cat: {
+    r: '#ff2b24', // body
+    d: '#a81a15', // shade
+    k: '#fbbf24', // inner ear / accent
+    w: '#fbbf24', // eyes / highlight
+    g: '#fbbf24',
+    b: '#0a0a0a',
+  },
+  bot: {
+    r: '#ece9e1', // chassis
+    d: '#8d8a84', // chassis shade
+    k: '#22d3ee', // accent
+    w: '#ece9e1', // cap / feet
+    g: '#22d3ee', // visor LED / core
+    b: '#0a0a0a', // visor cutout
+  },
+  bun: {
+    r: '#ece9e1', // body
+    d: '#a6a29a', // shade
+    k: '#fb7185', // inner-ear pixel
+    w: '#35f26a', // accent / tail glow
+    g: '#35f26a',
+    b: '#0a0a0a',
+  },
+};
+
+export function getPetColor(petId: PetId, token: string): string {
+  return PET_PALETTES[petId]?.[token] ?? PIXEL_COLORS[token] ?? '#ff2b24';
+}
+
 export type SpriteFrame = readonly string[];
 
 export type BallReaction = 'bat' | 'scan' | 'nudge';

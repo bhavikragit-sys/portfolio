@@ -8,6 +8,7 @@ import {
   PETS,
   PET_TABS,
   PIXEL_COLORS,
+  getPetColor,
   type EmoteId,
   type PetId,
   type PetState,
@@ -367,7 +368,7 @@ export function DotMatrixConsole() {
           const ch = rowStr[c] ?? '.';
           if (ch === '.') continue;
           const drawCol = facing === 1 ? startX + c : startX + (w - 1 - c);
-          drawDot(drawCol, startY + r, PIXEL_COLORS[ch] ?? '#ff2b24', 2.15);
+          drawDot(drawCol, startY + r, getPetColor(petIdRef.current, ch), 2.15);
         }
       }
     };

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { drawDraftingBackdrop, readBestScore, writeBestScore } from './types';
+import { PETS, getPetColor } from '@/data/pets';
 import {
   playExplosion,
   playLaser,
@@ -668,24 +669,35 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
         }
       }
 
-      // Invulnerability blink after hit
+      // Invulnerability blink after hit — BOT sprite (#ece9e1 chassis + #22d3ee visor)
       const showShip = invulnTimer <= 0 || Math.floor(invulnTimer * 16) % 2 === 0;
       if (showShip) {
         // Faint vertical dashed sightline extending ~40px upward from the barrel
         ctx.save();
-        ctx.strokeStyle = 'rgba(236, 233, 225, 0.22)';
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.28)';
         ctx.lineWidth = 1;
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
-        ctx.moveTo(Math.round(playerX) + 0.5, PLAYER_Y - 12);
-        ctx.lineTo(Math.round(playerX) + 0.5, PLAYER_Y - 52);
+        ctx.moveTo(Math.round(playerX) + 0.5, PLAYER_Y - 14);
+        ctx.lineTo(Math.round(playerX) + 0.5, PLAYER_Y - 54);
         ctx.stroke();
         ctx.restore();
 
-        drawMatrix(SPRITE_SHIP, playerX, PLAYER_Y, PX, '#ece9e1');
-        // Crisp #35f26a cockpit pixel
-        ctx.fillStyle = '#35f26a';
-        ctx.fillRect(Math.round(playerX - 1.5), Math.round(PLAYER_Y - 1.5), 3, 3);
+        const botFrame = PETS.bot.frames.idle[0] ?? SPRITE_SHIP;
+        const bpx = 2.6;
+        const bw = (botFrame[0]?.length ?? 0) * bpx;
+        const bh = botFrame.length * bpx;
+        const ox = Math.round(playerX - bw / 2);
+        const oy = Math.round(PLAYER_Y - bh / 2);
+        for (let r = 0; r < botFrame.length; r += 1) {
+          const row = botFrame[r] ?? '';
+          for (let c = 0; c < row.length; c += 1) {
+            const ch = row[c] ?? '.';
+            if (ch === '.') continue;
+            ctx.fillStyle = getPetColor('bot', ch);
+            ctx.fillRect(ox + c * bpx, oy + r * bpx, bpx, bpx);
+          }
+        }
       }
       if (shieldTimer > 0) {
         ctx.strokeStyle = '#35f26a';
@@ -793,9 +805,11 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
                 >
                   <path
                     fill="#ece9e1"
-                    d="M4 0h1v1H4zM3 1h3v2H3zM1 3h7v1H1zM0 4h9v1H0zM0 5h1v1H0zM2 5h5v1H2zM8 5h1v1H8z"
+                    d="M2 0h5v1H2zM1 1h7v4H1zM2 5h2v1H2zM5 5h2v1H5z"
                   />
-                  <rect x="4" y="3" width="1" height="1" fill="#35f26a" />
+                  <rect x="2" y="2" width="5" height="2" fill="#0a0a0a" />
+                  <rect x="3" y="2" width="1" height="2" fill="#22d3ee" />
+                  <rect x="5" y="2" width="1" height="2" fill="#22d3ee" />
                 </svg>
               ))}
             </span>
@@ -844,7 +858,7 @@ export function StellarGame({ onBestChange }: { onBestChange: (best: number) => 
             ? 'DRAG TO MOVE · AUTO-FIRE · P PAUSE'
             : '←→ / AD MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART'}
         </span>
-        <span>STELLAR.SYS</span>
+        <span>BOT.BLAST</span>
       </div>
     </div>
   );

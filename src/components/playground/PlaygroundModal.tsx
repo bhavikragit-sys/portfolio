@@ -3,64 +3,49 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type Lenis from 'lenis';
+import { PETS, getPetColor, type PetId } from '@/data/pets';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import { PLAYGROUND_GAMES, readBestScore, type GameId } from './types';
 import { isSfxMuted, setSfxMuted, unlockSfx } from './sfx';
 import styles from './PlaygroundModal.module.scss';
 
+const CatPounceGame = dynamic(
+  () => import('./CatPounceGame').then((m) => m.CatPounceGame),
+  { ssr: false }
+);
 const StellarGame = dynamic(
   () => import('./StellarGame').then((m) => m.StellarGame),
   { ssr: false }
 );
-const HexBlocksGame = dynamic(
-  () => import('./HexBlocksGame').then((m) => m.HexBlocksGame),
-  { ssr: false }
-);
-const VectorRockGame = dynamic(
-  () => import('./VectorRockGame').then((m) => m.VectorRockGame),
+const BunHopGame = dynamic(
+  () => import('./BunHopGame').then((m) => m.BunHopGame),
   { ssr: false }
 );
 
-function GameThumb({ id }: { id: GameId }) {
-  if (id === 'stellar') {
-    return (
-      <svg viewBox="0 0 11 8" shapeRendering="crispEdges" aria-hidden="true">
-        <path
-          fill="#ff2b24"
-          d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v1H0zM2 5h7v1H2zM10 5h1v1h-1zM0 6h1v1H0zM2 6h1v1H2zM8 6h1v1H8zM10 6h1v1h-1zM3 7h2v1H3zM6 7h2v1H6z"
-        />
-      </svg>
-    );
-  }
-  if (id === 'hex') {
-    return (
-      <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="1" y="8" width="2.4" height="2.4" fill="#22d3ee" />
-        <rect x="3.6" y="8" width="2.4" height="2.4" fill="#22d3ee" />
-        <rect x="6.2" y="8" width="2.4" height="2.4" fill="#22d3ee" />
-        <rect x="8.8" y="8" width="2.4" height="2.4" fill="#22d3ee" />
-        <rect x="3.6" y="5.2" width="2.4" height="2.4" fill="#a855f7" />
-        <rect x="1" y="5.2" width="2.4" height="2.4" fill="#a855f7" />
-        <rect x="6.2" y="5.2" width="2.4" height="2.4" fill="#a855f7" />
-        <rect x="3.6" y="2.6" width="2.4" height="2.4" fill="#a855f7" />
-        <rect x="8.8" y="2.6" width="2.4" height="2.4" fill="#fbbf24" />
-        <rect x="8.8" y="5.2" width="2.4" height="2.4" fill="#fbbf24" />
-      </svg>
-    );
-  }
+function PetThumb({ petId }: { petId: PetId }) {
+  const frame = PETS[petId].frames.idle[0] ?? [];
+  const h = frame.length || 1;
+  const w = frame[0]?.length || 1;
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <polygon
-        points="4,8 10,3 17,6 15,13 8,14"
-        stroke="#22d3ee"
-        strokeWidth="1.5"
-      />
-      <polygon
-        points="14,19 19,14 21,20"
-        stroke="#ece9e1"
-        strokeWidth="1.4"
-      />
-      <line x1="17" y1="15" x2="14" y2="11" stroke="#35f26a" strokeWidth="1.4" />
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {frame.map((row, r) =>
+        [...row].map((ch, c) =>
+          ch === '.' ? null : (
+            <rect
+              key={`${r}-${c}`}
+              x={c}
+              y={r}
+              width={1}
+              height={1}
+              fill={getPetColor(petId, ch)}
+            />
+          )
+        )
+      )}
     </svg>
   );
 }
@@ -70,9 +55,9 @@ export function PlaygroundModal() {
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [muted, setMuted] = useState(false);
   const [bestScores, setBestScores] = useState<Record<GameId, number>>({
+    cat: 0,
     stellar: 0,
-    hex: 0,
-    vector: 0,
+    bun: 0,
   });
 
   // Lock background scroll, pause Lenis, and restore exact scrollY + focus on close
@@ -112,9 +97,9 @@ export function PlaygroundModal() {
     const t = window.setTimeout(() => {
       setMuted(isSfxMuted());
       setBestScores({
+        cat: readBestScore('cat'),
         stellar: readBestScore('stellar'),
-        hex: readBestScore('hex'),
-        vector: readBestScore('vector'),
+        bun: readBestScore('bun'),
       });
     }, 0);
     return () => window.clearTimeout(t);
@@ -143,16 +128,16 @@ export function PlaygroundModal() {
     );
   }, []);
 
+  const handleCatBest = useCallback(
+    (s: number) => handleBestChange('cat', s),
+    [handleBestChange]
+  );
   const handleStellarBest = useCallback(
     (s: number) => handleBestChange('stellar', s),
     [handleBestChange]
   );
-  const handleHexBest = useCallback(
-    (s: number) => handleBestChange('hex', s),
-    [handleBestChange]
-  );
-  const handleVectorBest = useCallback(
-    (s: number) => handleBestChange('vector', s),
+  const handleBunBest = useCallback(
+    (s: number) => handleBestChange('bun', s),
     [handleBestChange]
   );
 
@@ -233,7 +218,15 @@ export function PlaygroundModal() {
               {PLAYGROUND_GAMES.map((game) => (
                 <div key={game.id} className={styles.menuRow}>
                   <div className={styles.thumb}>
-                    <GameThumb id={game.id} />
+                    <PetThumb
+                      petId={
+                        game.id === 'cat'
+                          ? 'cat'
+                          : game.id === 'stellar'
+                          ? 'bot'
+                          : 'bun'
+                      }
+                    />
                   </div>
 
                   <div className={styles.rowInfo}>
@@ -256,12 +249,12 @@ export function PlaygroundModal() {
                 </div>
               ))}
             </div>
+          ) : activeGame === 'cat' ? (
+            <CatPounceGame onBestChange={handleCatBest} />
           ) : activeGame === 'stellar' ? (
             <StellarGame onBestChange={handleStellarBest} />
-          ) : activeGame === 'hex' ? (
-            <HexBlocksGame onBestChange={handleHexBest} />
           ) : (
-            <VectorRockGame onBestChange={handleVectorBest} />
+            <BunHopGame onBestChange={handleBunBest} />
           )}
         </div>
       </div>

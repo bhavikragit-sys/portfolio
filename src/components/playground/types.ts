@@ -1,4 +1,4 @@
-export type GameId = 'stellar' | 'hex' | 'vector';
+export type GameId = 'cat' | 'stellar' | 'bun';
 
 export interface GameMeta {
   id: GameId;
@@ -10,32 +10,33 @@ export interface GameMeta {
 
 export const PLAYGROUND_GAMES: readonly GameMeta[] = [
   {
+    id: 'cat',
+    file: 'cat.pounce',
+    title: 'CAT.POUNCE',
+    desc: 'Dash and pounce laser dots with the #ff2b24 cat, dodge roombas, grab catnip.',
+    controls: 'WASD / ←→↑↓ MOVE · SPACE POUNCE · P PAUSE',
+  },
+  {
     id: 'stellar',
-    file: 'stellar.sys',
-    title: 'STELLAR.SYS',
-    desc: 'Pixel invader shooter with three enemy tiers, shields, and power-ups.',
-    controls: '←→ MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART',
+    file: 'bot.blast',
+    title: 'BOT.BLAST',
+    desc: 'Tactical invader shooter starring BOT with shields, UFO drops, and auto-fire.',
+    controls: '←→ / AD MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART',
   },
   {
-    id: 'hex',
-    file: 'hex.blocks',
-    title: 'HEX.BLOCKS',
-    desc: 'Brutalist Tetris with 7-bag pieces, ghost outline, hold box, and wall kicks.',
-    controls: '←→ MOVE · ↑ ROTATE · ↓ SOFT · SPACE DROP · C HOLD',
-  },
-  {
-    id: 'vector',
-    file: 'vector.rock',
-    title: 'VECTOR.ROCK',
-    desc: 'Wireframe asteroids with inertia thrust, splitting shards, and UFO hunters.',
-    controls: '←→ TURN · ↑ THRUST · SPACE FIRE · P PAUSE',
+    id: 'bun',
+    file: 'bun.hop',
+    title: 'BUN.HOP',
+    desc: 'Rhythmic endless runner with double-jump, fast-fall stomp, and 404 barriers.',
+    controls: 'SPACE / ↑ JUMP (×2) · ↓ DUCK / STOMP · P PAUSE',
   },
 ] as const;
 
 export function readBestScore(id: GameId): number {
   if (typeof window === 'undefined') return 0;
   try {
-    const raw = window.localStorage.getItem(`portfolio_pg_best_${id}`);
+    const key = id === 'stellar' ? 'portfolio_pg_best_stellar' : `portfolio_pg_best_${id}`;
+    const raw = window.localStorage.getItem(key);
     const num = Number(raw);
     return Number.isFinite(num) && num > 0 ? Math.floor(num) : 0;
   } catch {
@@ -44,10 +45,11 @@ export function readBestScore(id: GameId): number {
 }
 
 export function writeBestScore(id: GameId, score: number): number {
+  const key = id === 'stellar' ? 'portfolio_pg_best_stellar' : `portfolio_pg_best_${id}`;
   const best = Math.max(readBestScore(id), Math.floor(score));
   if (typeof window !== 'undefined') {
     try {
-      window.localStorage.setItem(`portfolio_pg_best_${id}`, String(best));
+      window.localStorage.setItem(key, String(best));
     } catch {
       // ignore storage errors
     }

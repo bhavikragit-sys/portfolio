@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { PETS, PET_TABS, PIXEL_COLORS, type PetId } from '@/data/pets';
+import { PETS, PET_TABS, getPetColor, type PetId } from '@/data/pets';
 import { subscribeToMasterTicker } from '@/lib/motion/ticker';
 
 const PET_STORAGE_KEY = 'portfolio_pet_id';
@@ -184,7 +184,7 @@ export function FooterPet() {
           const ch = row[c] ?? '.';
           if (ch === '.') continue;
           const dc = dir === 1 ? c : w - 1 - c;
-          ctx.fillStyle = PIXEL_COLORS[ch] ?? '#ff2b24';
+          ctx.fillStyle = getPetColor(pet.id, ch);
           ctx.fillRect(drawX + dc * PX, drawY + r * PX, PX - 0.5, PX - 0.5);
         }
       }
