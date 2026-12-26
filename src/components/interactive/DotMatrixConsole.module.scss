@@ -67,6 +67,17 @@
   &:hover {
     color: t.$ink;
   }
+
+  // Invisible 44px touch target on coarse pointers without changing visual typography
+  @media (pointer: coarse) {
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -14px -8px;
+      min-width: 40px;
+      min-height: 40px;
+    }
+  }
 }
 
 .tabActive {

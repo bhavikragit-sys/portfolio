@@ -296,13 +296,25 @@ export function ContactForm() {
                       <textarea
                         id="contact-message"
                         name="message"
+                        rows={3}
                         maxLength={CONTACT_LIMITS.messageMax}
                         placeholder={
                           TOPIC_PLACEHOLDERS[topic.trim()] ??
                           "Anything else you'd like to share (optional)..."
                         }
                         value={details}
-                        onChange={(e) => setDetails(e.target.value)}
+                        onChange={(e) => {
+                          setDetails(e.target.value);
+                          const el = e.currentTarget;
+                          el.style.height = 'auto';
+                          el.style.height = `${Math.min(260, Math.max(92, el.scrollHeight))}px`;
+                        }}
+                        onKeyDown={(e) => {
+                          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                            e.preventDefault();
+                            e.currentTarget.form?.requestSubmit();
+                          }
+                        }}
                         onFocus={(e) => scrollFieldIntoView(e.currentTarget)}
                         aria-invalid={Boolean(detailsError)}
                         className={styles.detailsInput}

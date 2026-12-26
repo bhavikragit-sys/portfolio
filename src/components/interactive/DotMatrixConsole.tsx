@@ -556,12 +556,25 @@ export function DotMatrixConsole() {
             setSimState('fetch', 4);
           }
         } else {
+          const maxPetX = Math.max(0, COLS - pet.width);
           const petCenter = sim.x + pet.width / 2;
           const diff = ball.x - petCenter;
+          const clampedTargetX = Math.max(
+            0,
+            Math.min(maxPetX, ball.x - pet.width / 2)
+          );
+          const atEdgeOnBallSide =
+            (sim.x <= 0.6 && ball.x <= petCenter) ||
+            (sim.x >= maxPetX - 0.6 && ball.x >= petCenter);
           const reach = pet.ballReaction === 'scan' ? 4.8 : CHASE_DEADZONE;
-          if (Math.abs(diff) <= reach && ball.y > FLOOR_ROW - 5) {
-            // Reached ball inside deadzone: lock facing direction, react once, then fetch
-            if (!ball.reacted) {
+          const reachedBall =
+            Math.abs(diff) <= reach ||
+            Math.abs(clampedTargetX - sim.x) <= 0.8 ||
+            atEdgeOnBallSide;
+
+          if (reachedBall && ball.y > FLOOR_ROW - 6) {
+            // Reached ball (or clamped rail boundary on ball's side): stop chasing immediately
+            if (!ball.reacted && !atEdgeOnBallSide) {
               ball.reacted = true;
               if (pet.ballReaction === 'bat') {
                 ball.vy = -10;
@@ -574,9 +587,11 @@ export function DotMatrixConsole() {
                 ball.vx = 0;
               }
             } else {
-              ball.heldByPet = true;
-              sim.targetX = Math.max(2, Math.min(COLS - pet.width - 2, (COLS - pet.width) / 2));
-              setSimState('fetch', 4);
+              // Caught cleanly — transition directly to happy/idle without running into the wall
+              ball.active = false;
+              ball.heldByPet = false;
+              ball.reacted = false;
+              setSimState('happy', 1.5);
             }
           } else {
             // Turn cooldown prevents rapid left/right mirroring when ball lands overhead
@@ -589,10 +604,10 @@ export function DotMatrixConsole() {
               sim.facing = desiredFacing;
               lastTurnSec = sim.timeSec;
             }
-            if (Math.abs(diff) > CHASE_DEADZONE) {
+            if (Math.abs(clampedTargetX - sim.x) > 0.8) {
               sim.x = Math.max(
                 0,
-                Math.min(COLS - pet.width, sim.x + sim.facing * pet.chaseSpeed * dt)
+                Math.min(maxPetX, sim.x + sim.facing * pet.chaseSpeed * dt)
               );
             }
           }
@@ -662,6 +677,7 @@ export function DotMatrixConsole() {
     if (actionRef.current?.isOnPet(gx, gy)) {
       draggingPetRef.current = true;
       dragStartRef.current = { gx, moved: false };
+      document.body.style.userSelect = 'none';
       e.currentTarget.setPointerCapture?.(e.pointerId);
       return;
     }
@@ -682,6 +698,7 @@ export function DotMatrixConsole() {
   const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!draggingPetRef.current) return;
     draggingPetRef.current = false;
+    document.body.style.userSelect = '';
     e.currentTarget.releasePointerCapture?.(e.pointerId);
     const { gx, gy } = toGrid(e);
     if (dragStartRef.current.moved) {

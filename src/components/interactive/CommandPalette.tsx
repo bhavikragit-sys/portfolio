@@ -55,6 +55,7 @@ export function CommandPalette() {
   const [history, setHistory] = useState<TermEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
   const pushOutput = useCallback(
@@ -178,7 +179,7 @@ export function CommandPalette() {
       if (cmd === 'email' || cmd === 'copy' || cmd === 'copy email') {
         void navigator.clipboard?.writeText(SITE.email).catch(() => undefined);
         markEmailCopied();
-        pushOutput(cleaned, [`Copied ${SITE.email}`], 'secret');
+        pushOutput(cleaned, [`COPIED · OK  (${SITE.email})`], 'secret');
         setQuery('');
         return true;
       }
@@ -300,11 +301,11 @@ export function CommandPalette() {
             ?.writeText(SITE.email)
             .then(() => {
               markEmailCopied();
-              setToast('Copied email');
+              setToast('COPIED · OK');
               window.setTimeout(() => {
                 setToast('');
                 closePalette();
-              }, 650);
+              }, 800);
             })
             .catch(() => closePalette());
         },
@@ -393,8 +394,17 @@ export function CommandPalette() {
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    const savedScrollY = window.scrollY;
     const prevOverflow = document.body.style.overflow;
+    const prevPosition = document.body.style.position;
+    const prevTop = document.body.style.top;
+    const prevLeft = document.body.style.left;
+    const prevRight = document.body.style.right;
     document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
     document.documentElement.classList.add('lenis-stopped');
     const resetT = window.setTimeout(() => {
       setQuery('');
@@ -414,38 +424,17 @@ export function CommandPalette() {
       window.clearTimeout(resetT);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
+      document.body.style.position = prevPosition;
+      document.body.style.top = prevTop;
+      document.body.style.left = prevLeft;
+      document.body.style.right = prevRight;
       document.documentElement.classList.remove('lenis-stopped');
+      window.scrollTo({ top: savedScrollY, behavior: 'instant' });
       prevFocusRef.current?.focus?.();
     };
   }, [paletteOpen, closePalette]);
 
-  // Keep the keyboard-selected option scrolled into view inside the list
-  useEffect(() => {
-    if (!paletteOpen) return;
-    const list = listRef.current;
-    if (!list) return;
-    const activeEl = list.querySelector<HTMLElement>(
-      `[data-palette-idx="${activeIdx}"]`
-    );
-    activeEl?.scrollIntoView({ block: 'nearest' });
-  }, [activeIdx, paletteOpen, filtered.length]);
-
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActiveIdx((i) => (filtered.length > 0 ? (i + 1) % filtered.length : 0));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActiveIdx((i) =>
-        filtered.length > 0 ? (i - 1 + filtered.length) % filtered.length : 0
-      );
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (runTerminalCommand(query)) return;
-      filtered[activeIdx]?.run();
-    }
-  };
-
+  // Single flat ordered list matching exact top-to-bottom visual render order
   const groups = useMemo(() => {
     const map = new Map<PaletteAction['group'], PaletteAction[]>();
     for (const item of filtered) {
@@ -456,7 +445,43 @@ export function CommandPalette() {
     return [...map.entries()];
   }, [filtered]);
 
-  let flatCursor = -1;
+  const orderedItems = useMemo(
+    () => groups.flatMap(([, items]) => items),
+    [groups]
+  );
+
+  // Build non-mutating visual group slices with precomputed flat indices
+  const indexedGroups = useMemo(() => {
+    let cursor = 0;
+    return groups.map(([group, items]) => ({
+      group,
+      items: items.map((item) => ({ item, flatIndex: cursor++ })),
+    }));
+  }, [groups]);
+
+  // Keep the keyboard-selected option scrolled into view via its exact flat ref
+  useEffect(() => {
+    if (!paletteOpen) return;
+    const activeEl = itemRefs.current[activeIdx];
+    if (activeEl) {
+      activeEl.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }, [activeIdx, paletteOpen, orderedItems.length]);
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const count = orderedItems.length;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (count > 0) setActiveIdx((prev) => (prev + 1) % count);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (count > 0) setActiveIdx((prev) => (prev - 1 + count) % count);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (runTerminalCommand(query)) return;
+      orderedItems[activeIdx]?.run();
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -530,27 +555,28 @@ export function CommandPalette() {
             )}
 
             <div ref={listRef} className={styles.list}>
-              {filtered.length === 0 ? (
+              {orderedItems.length === 0 ? (
                 <div className={styles.empty}>
                   No menu match — try typing <code>help</code> and pressing ↵.
                 </div>
               ) : (
-                groups.map(([group, items]) => (
+                indexedGroups.map(({ group, items }) => (
                   <div key={group}>
                     <div className={styles.groupLabel}>{group}</div>
-                    {items.map((item) => {
-                      flatCursor += 1;
-                      const currentIndex = flatCursor;
-                      const isActive = currentIndex === activeIdx;
+                    {items.map(({ item, flatIndex }) => {
+                      const isActive = flatIndex === activeIdx;
                       return (
                         <button
                           key={item.id}
+                          ref={(el) => {
+                            itemRefs.current[flatIndex] = el;
+                          }}
                           type="button"
-                          data-palette-idx={currentIndex}
+                          data-palette-idx={flatIndex}
                           className={`${styles.item} ${
                             isActive ? styles.itemActive : ''
                           }`}
-                          onMouseEnter={() => setActiveIdx(currentIndex)}
+                          onMouseEnter={() => setActiveIdx(flatIndex)}
                           onClick={item.run}
                         >
                           <span>{item.label}</span>

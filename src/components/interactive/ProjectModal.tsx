@@ -221,11 +221,16 @@ export function ProjectModal() {
     [projectIndex, openProject]
   );
 
-  // Body scroll lock (scrollbar-width compensated) + Escape & arrow keys
+  // Body scroll lock preserving exact scrollY (zero jump on close) + Escape & arrow keys
   useEffect(() => {
     if (!project || !selectedProjectSlug) return;
 
+    const savedScrollY = window.scrollY;
     const prevOverflow = document.body.style.overflow;
+    const prevPosition = document.body.style.position;
+    const prevTop = document.body.style.top;
+    const prevLeft = document.body.style.left;
+    const prevRight = document.body.style.right;
     const prevPaddingRight = document.body.style.paddingRight;
     const scrollbarWidth =
       window.innerWidth - document.documentElement.clientWidth;
@@ -234,6 +239,10 @@ export function ProjectModal() {
       document.body.style.paddingRight = `${scrollbarWidth}px`;
     }
     document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
     document.documentElement.classList.add('lenis-stopped');
     const t = window.setTimeout(() => closeBtnRef.current?.focus(), 60);
 
@@ -255,8 +264,13 @@ export function ProjectModal() {
       window.clearTimeout(t);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
+      document.body.style.position = prevPosition;
+      document.body.style.top = prevTop;
+      document.body.style.left = prevLeft;
+      document.body.style.right = prevRight;
       document.body.style.paddingRight = prevPaddingRight;
       document.documentElement.classList.remove('lenis-stopped');
+      window.scrollTo({ top: savedScrollY, behavior: 'instant' });
     };
   }, [project, selectedProjectSlug, requestClose, stepProject]);
 

@@ -7,6 +7,29 @@ import styles from './GridCursor.module.scss';
 const GRID_SIZE = 18;
 const FADE_MS = 650;
 
+const NO_TRAIL_SELECTOR = [
+  '[data-no-cursor-trail]',
+  '[role="dialog"]',
+  '#dot-console',
+  '.footer-pet-rail',
+  '#board',
+  'form',
+  'canvas',
+  'input',
+  'textarea',
+  'select',
+  'button',
+  'a',
+  '[role="button"]',
+  '[contenteditable="true"]',
+].join(',');
+
+function isRestrictedTarget(target: EventTarget | null, buttons: number): boolean {
+  if (buttons !== 0) return true; // Pause spawning during active drag
+  if (!(target instanceof Element)) return false;
+  return target.closest(NO_TRAIL_SELECTOR) !== null;
+}
+
 /**
  * Red pixel trail that snaps to the 18×18px drafting grid behind page content.
  * Skips mounting completely on touch/mobile and reduced-motion devices.
@@ -38,6 +61,16 @@ export function GridCursor() {
     let lastCol = -999;
     let lastRow = -999;
     let hasPainted = false;
+    let tabVisible = !document.hidden;
+
+    const onVisChange = () => {
+      tabVisible = document.visibilityState !== 'hidden';
+      if (!tabVisible) {
+        cells.clear();
+        lastCol = -999;
+        lastRow = -999;
+      }
+    };
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -55,6 +88,13 @@ export function GridCursor() {
     };
 
     const onMove = (e: PointerEvent) => {
+      if (isRestrictedTarget(e.target, e.buttons)) {
+        // Stop spawning new pixels & reset interpolation anchor so existing cells fade naturally
+        lastCol = -999;
+        lastRow = -999;
+        return;
+      }
+
       const col = Math.floor(e.clientX / GRID_SIZE);
       const row = Math.floor(e.clientY / GRID_SIZE);
       if (col === lastCol && row === lastRow) return;
@@ -86,8 +126,10 @@ export function GridCursor() {
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
+    document.addEventListener('visibilitychange', onVisChange);
 
     const unsubscribe = subscribeToMasterTicker(() => {
+      if (!tabVisible) return;
       if (cells.size === 0) {
         if (hasPainted) {
           ctx.clearRect(0, 0, width, height);
@@ -128,6 +170,7 @@ export function GridCursor() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
+      document.removeEventListener('visibilitychange', onVisChange);
     };
   }, [enabled]);
 

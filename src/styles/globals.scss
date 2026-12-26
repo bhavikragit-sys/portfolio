@@ -248,11 +248,12 @@ select {
 
 .section-block {
   padding: 36px 0;
-  scroll-margin-top: 64px;
+  scroll-margin-top: 98px;
   border-bottom: 0;
 
   @include m.tablet {
     padding: 44px 0;
+    scroll-margin-top: 84px;
   }
 
   @include m.desktop {

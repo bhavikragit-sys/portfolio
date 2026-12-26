@@ -48,9 +48,9 @@ export function ContactBoard() {
       } else {
         throw new Error('Clipboard API unavailable');
       }
-      setCopyLabel('Copied');
+      setCopyLabel('COPIED · OK');
       markEmailCopied();
-      window.setTimeout(() => setCopyLabel('Copy address'), 2200);
+      window.setTimeout(() => setCopyLabel('Copy address'), 1850);
     } catch {
       // Fallback for non-HTTPS local/LAN contexts (e.g. testing on mobile Wi-Fi)
       try {
@@ -63,10 +63,10 @@ export function ContactBoard() {
         ta.select();
         const ok = document.execCommand('copy');
         document.body.removeChild(ta);
-        setCopyLabel(ok ? 'Copied' : 'Select address above');
+        setCopyLabel(ok ? 'COPIED · OK' : 'Select address above');
         if (ok) {
           markEmailCopied();
-          window.setTimeout(() => setCopyLabel('Copy address'), 2200);
+          window.setTimeout(() => setCopyLabel('Copy address'), 1850);
         }
       } catch {
         setCopyLabel('Select address above');
@@ -173,11 +173,13 @@ export function ContactBoard() {
 
   const handlePieceDragStart = (id: PieceId) => () => {
     movedMapRef.current[id] = true;
+    document.body.style.userSelect = 'none';
   };
 
   const handlePieceDragEnd = (id: PieceId) => (
     e: MouseEvent | TouchEvent | PointerEvent
   ) => {
+    document.body.style.userSelect = '';
     // Keep flag true through the synchronous post-mouseup click event
     if (movedMapRef.current[id]) {
       window.setTimeout(() => {

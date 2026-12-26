@@ -103,7 +103,19 @@ export function FooterPet() {
           ball.x = Math.max(12, Math.min(width - 12, ball.x));
           const petCenter = x + spriteW / 2;
           const diff = ball.x - petCenter;
-          if (Math.abs(diff) <= DEADZONE_PX) {
+          const clampedTargetX = Math.max(
+            8,
+            Math.min(maxX, ball.x - spriteW / 2)
+          );
+          const atEdgeOnBallSide =
+            (x <= 9 && ball.x <= petCenter) ||
+            (x >= maxX - 1 && ball.x >= petCenter);
+
+          if (
+            Math.abs(diff) <= DEADZONE_PX ||
+            Math.abs(clampedTargetX - x) <= 2 ||
+            atEdgeOnBallSide
+          ) {
             ball.active = false;
             ball.hopTicks = 2;
           } else {

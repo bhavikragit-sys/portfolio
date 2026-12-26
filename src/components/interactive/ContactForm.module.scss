@@ -229,15 +229,31 @@
 .detailsInput {
   width: 100%;
   min-height: 92px;
-  resize: vertical;
-  background: #060606;
+  max-height: 260px;
+  resize: none;
+  background: #0a0a0a;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 0;
-  padding: 10px 12px;
-  font: 14px/1.55 t.$font-sans;
+  padding: 12px 14px;
+  font: 400 13px/1.6 t.$font-mono;
   color: t.$ink;
   caret-color: t.$red;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   transition: border-color 0.16s ease;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+  }
 
   @include m.phone {
     font-size: 16px;
