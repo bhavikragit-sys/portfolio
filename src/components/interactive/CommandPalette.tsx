@@ -43,7 +43,6 @@ export function CommandPalette() {
   const {
     paletteOpen,
     closePalette,
-    togglePalette,
     openResume,
     openProject,
     setConsoleMode,
@@ -55,6 +54,8 @@ export function CommandPalette() {
   const [toast, setToast] = useState('');
   const [history, setHistory] = useState<TermEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
 
   const pushOutput = useCallback(
     (cmd: string, lines: string[], tone: 'normal' | 'secret' = 'normal') => {
@@ -384,25 +385,22 @@ export function CommandPalette() {
     );
   }, [actions, query]);
 
-  useEffect(() => {
-    const onGlobalKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setQuery('');
-        setActiveIdx(0);
-        togglePalette();
-      }
-    };
-    window.addEventListener('keydown', onGlobalKey);
-    return () => window.removeEventListener('keydown', onGlobalKey);
-  }, [togglePalette]);
-
+  // Single owner of global Ctrl/Cmd+K lives in ClientOverlays.tsx.
+  // Reset query/active index on open, lock scroll, handle Escape, and restore focus on close.
   useEffect(() => {
     if (!paletteOpen) return;
+    prevFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     document.documentElement.classList.add('lenis-stopped');
-    const t = window.setTimeout(() => inputRef.current?.focus(), 20);
+    const resetT = window.setTimeout(() => {
+      setQuery('');
+      setActiveIdx(0);
+      inputRef.current?.focus();
+    }, 20);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -413,12 +411,24 @@ export function CommandPalette() {
     window.addEventListener('keydown', onKey);
 
     return () => {
-      window.clearTimeout(t);
+      window.clearTimeout(resetT);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
       document.documentElement.classList.remove('lenis-stopped');
+      prevFocusRef.current?.focus?.();
     };
   }, [paletteOpen, closePalette]);
+
+  // Keep the keyboard-selected option scrolled into view inside the list
+  useEffect(() => {
+    if (!paletteOpen) return;
+    const list = listRef.current;
+    if (!list) return;
+    const activeEl = list.querySelector<HTMLElement>(
+      `[data-palette-idx="${activeIdx}"]`
+    );
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [activeIdx, paletteOpen, filtered.length]);
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
@@ -519,7 +529,7 @@ export function CommandPalette() {
               </div>
             )}
 
-            <div className={styles.list}>
+            <div ref={listRef} className={styles.list}>
               {filtered.length === 0 ? (
                 <div className={styles.empty}>
                   No menu match — try typing <code>help</code> and pressing ↵.
@@ -536,6 +546,7 @@ export function CommandPalette() {
                         <button
                           key={item.id}
                           type="button"
+                          data-palette-idx={currentIndex}
                           className={`${styles.item} ${
                             isActive ? styles.itemActive : ''
                           }`}
