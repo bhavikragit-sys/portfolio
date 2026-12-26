@@ -1,0 +1,86 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/mixins' as m;
+
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 62px;
+  margin-top: 26px;
+  padding: 12px 14px;
+  background: #0a0a0a;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0;
+  color: t.$ink;
+  text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgba(255, 255, 255, 0.35);
+    background: #0f0f0f;
+
+    .openTag {
+      border-color: t.$red;
+      color: t.$red;
+    }
+  }
+
+  // Visible strictly on mobile & tablet (< 1100px) so desktop isn't duplicated
+  @include m.desktop {
+    display: none;
+  }
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.icon {
+  display: block;
+  width: 24px;
+  height: 18px;
+  flex: none;
+  image-rendering: pixelated;
+  color: t.$ink;
+}
+
+.copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.label {
+  font: 700 9px/1 t.$font-mono;
+  letter-spacing: 0.09em;
+  color: t.$dim-aa;
+  text-transform: uppercase;
+}
+
+.text {
+  font: 400 12.5px/1.35 t.$font-sans;
+  color: t.$ink;
+}
+
+.openTag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0;
+  font: 700 9.5px/1 t.$font-mono;
+  letter-spacing: 0.08em;
+  color: t.$ink;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}

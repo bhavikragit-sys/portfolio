@@ -114,21 +114,19 @@
   justify-content: center;
   align-self: flex-start;
   gap: 6px;
-  padding: 8px 10px;
-  margin-left: -10px;
+  padding: 6px 8px;
+  margin-left: -8px;
   color: t.$dim;
   background: transparent;
-  border: 1px dashed transparent;
+  border: 0;
   border-radius: 0;
   transition:
     color 0.16s ease,
-    border-color 0.16s ease,
     transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 
   &:hover,
   &:focus-visible {
     color: t.$ink;
-    border-color: rgba(255, 255, 255, 0.18);
     transform: translateY(-1px);
 
     .playgroundDot {
