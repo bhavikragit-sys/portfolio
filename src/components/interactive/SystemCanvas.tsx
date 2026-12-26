@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useDragControls } from 'motion/react';
 import { subscribeToMasterTicker } from '@/lib/motion/ticker';
+import { StackSys } from './StackSys';
 import styles from './SystemCanvas.module.scss';
 
 const HEX_STRINGS = [
@@ -140,7 +141,8 @@ function CornerHandles() {
 
 export function SystemCanvas() {
   const stageRef = useRef<HTMLDivElement>(null);
-  const zRef = useRef(4);
+  const stackDragControls = useDragControls();
+  const zRef = useRef(5);
   const [isDesktop, setIsDesktop] = useState(false);
   const [resetTick, setResetTick] = useState(0);
   const [controls, setControls] = useState<GridControls>({
@@ -172,7 +174,7 @@ export function SystemCanvas() {
     mods?.forEach((m) => {
       m.style.zIndex = '';
     });
-    zRef.current = 4;
+    zRef.current = 5;
   };
 
   const modTransition = (idx: number) =>
@@ -181,8 +183,15 @@ export function SystemCanvas() {
       : { type: 'spring' as const, stiffness: 420, damping: 32 };
 
   const handleModPointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    if (!isDesktop || (e.target as HTMLElement).closest('input')) return;
+    if (!isDesktop || (e.target as HTMLElement).closest('input, button')) return;
     bringToFront(e.currentTarget);
+  };
+
+  const handleStackPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (!isDesktop) return;
+    bringToFront(e.currentTarget);
+    if ((e.target as HTMLElement).closest('button, input, a')) return;
+    stackDragControls.start(e);
   };
 
   return (
@@ -339,6 +348,26 @@ export function SystemCanvas() {
             />
           </label>
         </div>
+      </motion.article>
+      {/* Module 5: STACK.SYS (spans full width beneath existing 4 modules) */}
+      <motion.article
+        key={`stack-${resetTick}`}
+        className={`${styles.module} ${styles.modStack}`}
+        drag={isDesktop}
+        dragListener={false}
+        dragControls={stackDragControls}
+        dragConstraints={stageRef}
+        dragMomentum={false}
+        dragElastic={0.08}
+        whileDrag={isDesktop ? { scale: 1.01 } : undefined}
+        animate={isDesktop ? { x: 0, y: 0 } : undefined}
+        transition={modTransition(4)}
+        onPointerDown={handleStackPointerDown}
+        data-sys-mod="stack"
+      >
+        <CornerHandles />
+        <span className={`${styles.tag} ${styles.tagInk}`}>STACK.SYS</span>
+        <StackSys embedded />
       </motion.article>
     </div>
   );
