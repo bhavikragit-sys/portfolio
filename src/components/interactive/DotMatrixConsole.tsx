@@ -394,7 +394,25 @@ export function DotMatrixConsole() {
       if (!list || list.length === 0) return;
       const frame = list[sim.frameIdx % list.length];
       if (!frame) return;
-      const drawX = Math.round(sim.x);
+
+      // Measure actual non-empty vertical bounds so every pet's feet rest flush on the floor line
+      let firstSolidRow = 0;
+      let lastSolidRow = frame.length - 1;
+      for (let r = 0; r < frame.length; r += 1) {
+        if (/[a-z]/i.test(frame[r] ?? '')) {
+          firstSolidRow = r;
+          break;
+        }
+      }
+      for (let r = frame.length - 1; r >= 0; r -= 1) {
+        if (/[a-z]/i.test(frame[r] ?? '')) {
+          lastSolidRow = r;
+          break;
+        }
+      }
+
+      const frameW = frame[0]?.length ?? pet.width;
+      const drawX = Math.round(sim.x + (pet.width - frameW) / 2);
 
       let bobY = 0;
       if (!calm) {
@@ -403,7 +421,8 @@ export function DotMatrixConsole() {
         else if (sim.state === 'startled') bobY = -1;
         else if (pet.hopWalk && (sim.state === 'walk' || sim.state === 'chase' || sim.state === 'fetch') && sim.frameIdx % 2 === 0) bobY = -1;
       }
-      const drawY = FLOOR_ROW - pet.height + bobY;
+      const drawY = FLOOR_ROW - 1 - lastSolidRow + bobY;
+      const headY = drawY + firstSolidRow;
 
       drawSprite(frame, drawX, drawY, sim.facing);
 
@@ -424,23 +443,23 @@ export function DotMatrixConsole() {
         if (pet.sleepBlink) {
           const blink = Math.floor(sim.timeSec * 2.2) % 2 === 0;
           if (blink) {
-            const ledX = sim.facing === 1 ? drawX + 4 : drawX + (pet.width - 5);
-            drawDot(ledX, drawY + 2, '#ff2b24', 2.0);
+            const ledX = sim.facing === 1 ? drawX + 4 : drawX + (frameW - 5);
+            drawDot(ledX, headY + 2, '#ff2b24', 2.0);
           }
         } else {
           const zPhase = Math.floor(sim.timeSec * 1.3) % 3;
-          drawEmote('zzz', drawX + pet.width - 1 + zPhase * 0.8, drawY - 1 - zPhase * 0.8, 1.15);
+          drawEmote('zzz', drawX + frameW - 1 + zPhase * 0.8, headY - 1 - zPhase * 0.8, 1.15);
         }
       } else if (sim.state === 'happy') {
         const lift = Math.floor(sim.timeSec * 4) % 2;
-        drawEmote('heart', drawX + pet.width / 2 - 1.5, drawY - 4 - lift * 0.7, 1.25);
+        drawEmote('heart', drawX + frameW / 2 - 1.5, headY - 4 - lift * 0.7, 1.25);
       } else if (sim.state === 'dizzy') {
         const jitter = Math.floor(sim.timeSec * 8) % 2;
-        drawEmote('spark', drawX + pet.width / 2 - 1 + jitter * 0.8, drawY - 4, 1.25);
+        drawEmote('spark', drawX + frameW / 2 - 1 + jitter * 0.8, headY - 4, 1.25);
       } else if (sim.state === 'startled') {
-        drawEmote('alert', drawX + pet.width / 2 - 0.5, drawY - 5, 1.3);
+        drawEmote('alert', drawX + frameW / 2 - 0.5, headY - 5, 1.3);
       } else if (sim.state === 'dangle') {
-        drawEmote('question', drawX + pet.width + 0.5, drawY - 2, 1.1);
+        drawEmote('question', drawX + frameW + 0.5, headY - 2, 1.1);
       }
 
       // Robot scan beam right before collecting the ball
