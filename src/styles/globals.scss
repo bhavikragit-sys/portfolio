@@ -33,14 +33,10 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px));
   overflow-x: clip;
   @include m.pixel-scrollbar(10px);
-
-  @include m.reduced-motion {
-    scroll-behavior: auto;
-  }
 }
 
 body {

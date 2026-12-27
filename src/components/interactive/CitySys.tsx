@@ -112,7 +112,29 @@ export function CitySys({ data, loading = false, skipHref = '#contact' }: Props)
     let cam = selectedRef.current * STEP_X;
     let petX = selectedRef.current * STEP_X;
     let hover = -1;
-    let drag: { x: number; startSel: number; moved: boolean } | null = null;
+    let overCat = false;
+    let drag: { x: number; startSel: number; moved: boolean; mode: 'street' | 'cat' } | null = null;
+
+    const isOnCat = (clientX: number, clientY: number) => {
+      const r = canvas.getBoundingClientRect();
+      const lx = clientX - r.left;
+      const ly = clientY - r.top;
+      const catScreenX = width / 2 + petX - cam;
+      return Math.abs(lx - catScreenX) <= 28 && ly >= CAT_FLOOR_Y - 40 && ly <= CAT_FLOOR_Y + 12;
+    };
+
+    const syncCursor = () => {
+      if (drag?.mode === 'cat') {
+        canvas.style.cursor = 'grabbing';
+        canvas.dataset.dragging = 'true';
+      } else if (overCat) {
+        canvas.style.cursor = 'grab';
+        delete canvas.dataset.dragging;
+      } else {
+        canvas.style.cursor = 'ew-resize';
+        delete canvas.dataset.dragging;
+      }
+    };
 
     const pick = (i: number) => {
       const clamped = Math.max(0, Math.min(weeks.length - 1, i));
@@ -322,30 +344,55 @@ export function CitySys({ data, loading = false, skipHref = '#contact' }: Props)
 
     const onPointerDown = (e: PointerEvent) => {
       canvas.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, startSel: selectedRef.current, moved: false };
+      const grabbingCat = isOnCat(e.clientX, e.clientY);
+      drag = {
+        x: e.clientX,
+        startSel: selectedRef.current,
+        moved: false,
+        mode: grabbingCat ? 'cat' : 'street',
+      };
+      syncCursor();
     };
 
     const onPointerMove = (e: PointerEvent) => {
       if (drag) {
+        if (drag.mode === 'cat') {
+          drag.moved = true;
+          const r = canvas.getBoundingClientRect();
+          const worldX = e.clientX - r.left - width / 2 + cam;
+          const clampedX = Math.max(0, Math.min((weeks.length - 1) * STEP_X, worldX));
+          petX = clampedX;
+          pick(Math.round(clampedX / STEP_X));
+          syncCursor();
+          return;
+        }
         const dx = drag.x - e.clientX;
         if (Math.abs(dx) > 6) drag.moved = true;
         if (drag.moved) pick(drag.startSel + Math.round(dx / 30));
       } else {
         hover = atClientX(e.clientX);
+        overCat = isOnCat(e.clientX, e.clientY);
+        syncCursor();
       }
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (drag && !drag.moved) pick(atClientX(e.clientX));
+      if (drag && !drag.moved && drag.mode === 'street') pick(atClientX(e.clientX));
       drag = null;
+      overCat = isOnCat(e.clientX, e.clientY);
+      syncCursor();
     };
 
     const onPointerCancel = () => {
       drag = null;
+      overCat = false;
+      syncCursor();
     };
 
     const onPointerLeave = () => {
       hover = -1;
+      overCat = false;
+      syncCursor();
     };
 
     const onVisChange = () => {

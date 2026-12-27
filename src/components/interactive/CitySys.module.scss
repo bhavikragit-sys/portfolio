@@ -140,9 +140,9 @@
   outline: none;
   image-rendering: pixelated;
 
+  &:focus,
   &:focus-visible {
-    outline: 1px solid t.$green;
-    outline-offset: -1px;
+    outline: none;
   }
 }
 
