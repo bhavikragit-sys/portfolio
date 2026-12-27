@@ -57,12 +57,21 @@ interface Pop {
   life: number;
 }
 
+interface WaveRing {
+  x: number;
+  y: number;
+  r: number;
+  life: number;
+}
+
 interface State {
   foes: Foe[];
   mis: Missile[];
   fx: Fx[];
   pops: Pop[];
+  waves: WaveRing[];
   wave: number;
+  loop: number;
   score: number;
   lives: number;
   shake: number;
@@ -73,6 +82,7 @@ interface State {
   bn?: number;
   aim?: number;
   bt?: number;
+  bossBt?: number;
   by?: number;
   taught?: boolean;
   won?: boolean;
@@ -174,7 +184,9 @@ export function BotMissileGame({ onBestChange }: Props) {
         mis: [],
         fx: [],
         pops: [],
+        waves: [],
         wave: 0,
+        loop: 1,
         score: 0,
         lives: 3,
         shake: 0,
@@ -183,6 +195,22 @@ export function BotMissileGame({ onBestChange }: Props) {
         over: false,
         wait: 0,
       };
+      wave();
+    }
+
+    function nextLoop() {
+      finger = null;
+      s.foes = [];
+      s.mis = [];
+      s.waves = [];
+      s.wave = 0;
+      s.loop++;
+      s.by = undefined;
+      s.bossBt = undefined;
+      s.over = false;
+      s.won = false;
+      s.on = true;
+      s.pops.push({ x: 200, y: 200, v: 'LOOP ' + s.loop, life: 1.2 });
       wave();
     }
 
@@ -291,10 +319,16 @@ export function BotMissileGame({ onBestChange }: Props) {
         p.y -= 25 * t;
         p.life -= t;
       }
+      for (const wv of s.waves) {
+        wv.r += 220 * t;
+        wv.life -= t;
+      }
       s.fx = s.fx.filter((p) => p.life > 0);
       s.pops = s.pops.filter((p) => p.life > 0);
+      s.waves = s.waves.filter((wv) => wv.life > 0);
       if (!s.on || s.over) return;
 
+      const loopScale = 1 + (s.loop - 1) * 0.18;
       s.aim = finger ? (s.aim || 0) + t : 0;
       if (s.aim > 1.6) {
         releaseLock();
@@ -310,9 +344,21 @@ export function BotMissileGame({ onBestChange }: Props) {
           if (g) s.foes.push({ x: g.x, y: g.y, p: 0, hp: 1, bomb: true, locks: 0 });
         }
       }
+      const bossNodesLeft = s.foes.filter((f) => f.boss && !f.dead).length;
+      const bossPhase2 = s.wave === 5 && bossNodesLeft > 0 && bossNodesLeft <= 4;
+      if (bossPhase2) {
+        s.bossBt = (s.bossBt === undefined ? 1.8 : s.bossBt) - k;
+        const core = s.foes.find((f) => f.boss && !f.dead);
+        if (s.bossBt < 0 && core) {
+          s.bossBt = 1.65;
+          const bx = core.x - (core.ox || 0);
+          const by = core.y - (core.oy || 0);
+          s.foes.push({ x: bx, y: by + 20, p: 0, hp: 1, bomb: true, locks: 0 });
+        }
+      }
       for (const f of s.foes) {
         if (f.bomb) {
-          f.y += (65 + s.wave * 14) * k;
+          f.y += (65 + s.wave * 14) * k * loopScale;
           f.x += (200 - f.x) * 0.5 * k;
           if (f.y > 340) {
             f.dead = 1;
@@ -325,7 +371,7 @@ export function BotMissileGame({ onBestChange }: Props) {
           continue;
         }
         if (f.boss) {
-          f.p += k;
+          f.p += k * (bossPhase2 ? 1.55 : 1);
           if (s.by === undefined) s.by = -60;
           s.by += (s.by < 130 ? 70 : 4) * k;
           f.x = 200 + Math.sin(f.p * 0.8) * 60 + (f.ox || 0);
@@ -334,7 +380,7 @@ export function BotMissileGame({ onBestChange }: Props) {
           continue;
         }
         f.p += k;
-        f.y += (f.y < 30 ? 120 : 18 + s.wave * 6) * k;
+        f.y += (f.y < 30 ? 120 : (18 + s.wave * 6) * loopScale) * k;
         f.x += Math.sin(f.p * 2) * 22 * k;
         if (f.y > 340) {
           f.dead = 1;
@@ -369,8 +415,29 @@ export function BotMissileGame({ onBestChange }: Props) {
               const gain = 10 * m.size * (m.f.big ? 3 : 1);
               s.score += gain;
               s.pops.push({ x: m.f.x, y: m.f.y, v: '+' + gain, life: 0.6 });
-              boom(m.f.x, m.f.y, '#fb7185', m.f.big ? 50 : 18);
-              s.shake = m.f.big ? 0.3 : 0.12;
+              if (m.f.bomb) {
+                // Mid-air bomb chain-reaction shockwave (~55px)
+                s.waves.push({ x: m.f.x, y: m.f.y, r: 8, life: 0.28 });
+                boom(m.f.x, m.f.y, '#f97316', 18);
+                boom(m.f.x, m.f.y, '#22d3ee', 12);
+                s.shake = 0.22;
+                for (const other of s.foes) {
+                  if (other.dead || other === m.f) continue;
+                  if (Math.hypot(other.x - m.f.x, other.y - m.f.y) <= 55) {
+                    other.hp -= 1;
+                    if (other.hp <= 0) {
+                      other.dead = 1;
+                      const g2 = 20 * (other.big ? 3 : 1);
+                      s.score += g2;
+                      s.pops.push({ x: other.x, y: other.y, v: '+' + g2, life: 0.6 });
+                      boom(other.x, other.y, '#fb7185', 14);
+                    }
+                  }
+                }
+              } else {
+                boom(m.f.x, m.f.y, '#fb7185', m.f.big ? 50 : 18);
+                s.shake = m.f.big ? 0.3 : 0.12;
+              }
               beep(300 + Math.random() * 200, 50, 0.18);
             }
           }
@@ -518,6 +585,13 @@ export function BotMissileGame({ onBestChange }: Props) {
         );
         if (m.t >= 0) box('#fff', m.x - 3, m.y - 3, 6, 6);
       }
+      for (const wv of s.waves) {
+        ctx!.strokeStyle = `rgba(34,211,238,${Math.max(0, wv.life / 0.28)})`;
+        ctx!.lineWidth = 2;
+        ctx!.beginPath();
+        ctx!.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2);
+        ctx!.stroke();
+      }
       for (const p of s.fx) box(p.col, p.x, p.y, 4, 4);
       for (const p of s.pops) text(p.v, p.x, p.y, 11, '#ece9e1');
       // Shared shaded BOT sprite at bottom defense position
@@ -581,7 +655,15 @@ export function BotMissileGame({ onBestChange }: Props) {
         ctx!.lineWidth = 1;
         ctx!.strokeRect(24.5, 148.5, 351, 101);
         text(s.won ? 'BOSS DESTROYED' : 'BASE OVERRUN', 200, 188, 20, s.won ? '#35f26a' : '#ff2b24');
-        text('SCORE ' + s.score + ' · TAP TO RETRY', 200, 222, 10, 'rgba(236,233,225,0.75)');
+        text(
+          s.won
+            ? 'SCORE ' + s.score + ' · TAP FOR LOOP ' + (s.loop + 1)
+            : 'SCORE ' + s.score + ' · TAP TO RETRY',
+          200,
+          222,
+          10,
+          'rgba(236,233,225,0.75)'
+        );
       }
       if (pausedRef.current) {
         box('rgba(10,10,10,0.85)', 110, 164, 180, 64);
@@ -608,7 +690,10 @@ export function BotMissileGame({ onBestChange }: Props) {
         return;
       }
       if (s.over) {
-        if (s.wait <= 0) reset();
+        if (s.wait <= 0) {
+          if (s.won) nextLoop();
+          else reset();
+        }
         return;
       }
       s.on = true;

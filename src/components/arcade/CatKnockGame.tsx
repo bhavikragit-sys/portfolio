@@ -50,7 +50,11 @@ interface Drag {
 }
 
 interface State {
+  room: number;
   swiped: boolean;
+  afterBatReady: boolean;
+  afterBatUsed: boolean;
+  broken: number;
   done: boolean;
   bill: number;
   still: number;
@@ -60,6 +64,8 @@ interface State {
   pops: Pop[];
   items: Item[];
 }
+
+const ROOM_NAMES = ['CLASSIC', 'DEV DESK', 'KITCHEN'] as const;
 
 const SHELVES: ReadonlyArray<readonly [number, number, number]> = [
   [20, 314, 130],
@@ -96,6 +102,7 @@ export function CatKnockGame({ onBestChange }: Props) {
     let last = 0;
     let raf = 0;
     let drag: Drag | null = null;
+    let roomIdx = 0;
     let ac: AudioContext | null = null;
     let s: State;
     const calm = prefersReducedMotion();
@@ -119,7 +126,8 @@ export function CatKnockGame({ onBestChange }: Props) {
       }
     }
 
-    function reset() {
+    function reset(nextRoom = false) {
+      if (nextRoom) roomIdx = (roomIdx + 1) % ROOM_NAMES.length;
       const it = (
         name: string,
         cx: number,
@@ -142,16 +150,8 @@ export function CatKnockGame({ onBestChange }: Props) {
         dead: false,
       });
 
-      s = {
-        swiped: false,
-        done: false,
-        bill: 0,
-        still: 0,
-        slow: 0,
-        shake: 0,
-        fx: [],
-        pops: [],
-        items: [
+      const rooms: Item[][] = [
+        [
           it('Mug', 75, 0, 18, 20, 12, '#f5f0e6'),
           it('Book', 150, 0, 12, 34, 20, '#60a5fa'),
           it('Book', 172, 0, 12, 30, 20, '#a78bfa'),
@@ -163,6 +163,46 @@ export function CatKnockGame({ onBestChange }: Props) {
           it('Fishbowl', 343, 2, 36, 30, 120, '#38bdf8'),
           it('TV', 66, 2, 60, 44, 400, '#64748b'),
         ],
+        [
+          it('Coffee Cup', 75, 0, 18, 20, 15, '#f5f0e6'),
+          it('Keycap Jar', 142, 0, 18, 26, 55, '#a78bfa'),
+          it('Headphones', 184, 0, 24, 26, 120, '#94a3b8'),
+          it('Router', 238, 0, 28, 22, 85, '#38bdf8'),
+          it('Desk Lamp', 292, 0, 20, 40, 90, '#fbbf24'),
+          it('Phone', 130, 1, 16, 28, 180, '#60a5fa'),
+          it('Mini Monitor', 274, 1, 36, 30, 220, '#64748b'),
+          it('Webcam', 326, 1, 18, 22, 70, '#cbd5e1'),
+          it('Speaker', 346, 2, 26, 38, 140, '#78716c'),
+          it('Ultrawide', 78, 2, 72, 42, 480, '#475569'),
+        ],
+        [
+          it('Mug', 75, 0, 18, 20, 12, '#f5f0e6'),
+          it('Glass Jar', 136, 0, 18, 28, 28, '#bae6fd'),
+          it('Plate Stack', 184, 0, 28, 20, 42, '#ece9e1'),
+          it('Spice Tin', 232, 0, 18, 24, 22, '#f97316'),
+          it('Kettle', 286, 0, 26, 30, 75, '#f87171'),
+          it('Bowl', 132, 1, 28, 20, 30, '#38bdf8'),
+          it('Toaster', 268, 1, 30, 26, 95, '#d6d3d1'),
+          it('Pitcher', 324, 1, 22, 34, 65, '#7dd3fc'),
+          it('Blender', 340, 2, 26, 42, 150, '#a78bfa'),
+          it('Microwave', 74, 2, 64, 40, 360, '#64748b'),
+        ],
+      ];
+
+      s = {
+        room: roomIdx,
+        swiped: false,
+        afterBatReady: false,
+        afterBatUsed: false,
+        broken: 0,
+        done: false,
+        bill: 0,
+        still: 0,
+        slow: 0,
+        shake: 0,
+        fx: [],
+        pops: [],
+        items: rooms[roomIdx] ?? rooms[0]!,
       };
     }
 
@@ -185,6 +225,8 @@ export function CatKnockGame({ onBestChange }: Props) {
     function smash(o: Item) {
       if (o.dead) return;
       o.dead = true;
+      s.broken++;
+      if (s.swiped && !s.afterBatUsed) s.afterBatReady = true;
       s.bill += o.price;
       s.pops.push({
         x: Math.max(40, Math.min(360, o.x)),
@@ -342,6 +384,7 @@ export function CatKnockGame({ onBestChange }: Props) {
       const h = o.h;
       switch (o.name) {
         case 'Mug':
+        case 'Coffee Cup':
           // Handle on right
           box('#d6d3c9', hw - 3, -hh + 6, 4, 8);
           box('#0a0a0a', hw - 2, -hh + 8, 2, 4);
@@ -381,6 +424,7 @@ export function CatKnockGame({ onBestChange }: Props) {
           box('#ea580c', -hw + 5, hh - 9, 3, 8);
           break;
         case 'Lamp':
+        case 'Desk Lamp':
           // Base & slim stand
           box('#525252', -hw + 4, hh - 4, w - 8, 4);
           box('#a3a3a3', -2, -hh + 14, 4, h - 18);
@@ -442,6 +486,8 @@ export function CatKnockGame({ onBestChange }: Props) {
           box('#0369a1', -hw + 7, hh - 2, w - 14, 2);
           break;
         case 'TV':
+        case 'Mini Monitor':
+        case 'Ultrawide':
           // Dark bezel
           box('#334155', -hw, -hh, w, h - 5);
           box('#1e293b', -hw + 2, -hh + 2, w - 4, h - 9);
@@ -459,8 +505,10 @@ export function CatKnockGame({ onBestChange }: Props) {
           box('#64748b', hw - 21, hh - 2, 12, 2);
           break;
         default:
+          // Crisp shaded fallback for Dev Desk & Kitchen props
           box(o.col, -hw, -hh, w, h);
-          box('rgba(0,0,0,.35)', -hw + 4, -hh + 5, w - 8, 4);
+          box('rgba(255,255,255,0.28)', -hw + 2, -hh + 2, Math.max(2, w - 4), 3);
+          box('rgba(0,0,0,0.28)', -hw, hh - 3, w, 3);
       }
     }
 
@@ -526,19 +574,27 @@ export function CatKnockGame({ onBestChange }: Props) {
       // Theme-matched drafting HUD
       text('DAMAGE', 14, 18, 9, 'rgba(236,233,225,0.5)', 'left');
       text('$' + s.bill, 58, 18, 11, '#ece9e1', 'left');
+      text(ROOM_NAMES[s.room] ?? 'CLASSIC', 200, 18, 9, 'rgba(236,233,225,0.45)', 'center');
       text('BEST', 330, 18, 9, 'rgba(236,233,225,0.5)', 'right');
       text('$' + Math.max(best, s.bill), 386, 18, 11, '#35f26a', 'right');
+      if (s.afterBatReady && !s.done) {
+        text('AFTER-BAT READY', 200, 34, 9, '#f97316', 'center');
+      }
       if (!s.swiped && !drag) {
         text('DRAG RIGHT TO SWIPE THE MUG', 200, 184, 11, 'rgba(236,233,225,0.75)');
       }
       if (s.done) {
-        box('rgba(10,10,10,0.88)', 56, 140, 288, 108);
+        const comboMult = s.broken >= 6 ? 3 : s.broken >= 3 ? 2 : 1;
+        box('rgba(10,10,10,0.88)', 56, 134, 288, 120);
         ctx!.strokeStyle = 'rgba(255,255,255,0.22)';
         ctx!.lineWidth = 1;
-        ctx!.strokeRect(56.5, 140.5, 287, 107);
-        text('RECEIPT', 200, 162, 9, 'rgba(236,233,225,0.5)');
-        text('You owe $' + s.bill, 200, 194, 24, '#ff2b24');
-        text('TAP TO TRY AGAIN', 200, 224, 10, 'rgba(236,233,225,0.7)');
+        ctx!.strokeRect(56.5, 134.5, 287, 119);
+        text('RECEIPT · ' + (ROOM_NAMES[s.room] ?? 'CLASSIC'), 200, 156, 9, 'rgba(236,233,225,0.5)');
+        text('You owe $' + s.bill, 200, 188, 24, '#ff2b24');
+        if (comboMult > 1) {
+          text(`COMBO x${comboMult} (${s.broken} BROKEN)`, 200, 210, 9, '#fbbf24');
+        }
+        text('TAP FOR NEXT ROOM', 200, 234, 10, 'rgba(236,233,225,0.7)');
       }
       if (pausedRef.current) {
         box('rgba(10,10,10,0.85)', 110, 164, 180, 64);
@@ -565,10 +621,18 @@ export function CatKnockGame({ onBestChange }: Props) {
         return;
       }
       if (s.done) {
-        reset();
+        reset(true);
         return;
       }
-      if (s.swiped) return;
+      if (s.swiped && !s.afterBatReady) {
+        // Tap while settling skips straight to the end card
+        s.done = true;
+        if (s.bill > best) {
+          best = writeBestScore('knock', s.bill);
+          onBestRef.current(best);
+        }
+        return;
+      }
       canvas.setPointerCapture(e.pointerId);
       const p = point(e);
       drag = { a: p, b: p };
@@ -586,13 +650,30 @@ export function CatKnockGame({ onBestChange }: Props) {
       if (!drag) return;
       const v = aim();
       drag = null;
-      if (Math.hypot(v.x, v.y) < 60) return;
-      const m = s.items[0];
-      if (!m) return;
-      m.vx = v.x;
-      m.vy = v.y;
-      m.air = v.y < -20;
+      if (Math.hypot(v.x, v.y) < 60) {
+        if (s.afterBatReady) {
+          // Tiny tap while waiting skips to receipt
+          s.done = true;
+          if (s.bill > best) {
+            best = writeBestScore('knock', s.bill);
+            onBestRef.current(best);
+          }
+        }
+        return;
+      }
+      const target = s.swiped
+        ? s.items.find((o) => !o.dead && o.y < 140) || s.items.find((o) => !o.dead)
+        : s.items[0];
+      if (!target) return;
+      target.vx = v.x;
+      target.vy = v.y;
+      target.air = v.y < -20;
+      if (s.swiped) {
+        s.afterBatReady = false;
+        s.afterBatUsed = true;
+      }
       s.swiped = true;
+      s.still = 0;
       beep(500, 0.12, 'triangle');
     };
 

@@ -25,12 +25,14 @@ interface Line {
 }
 
 interface Obs {
-  type: 'gap' | 'spike' | 'bird';
+  type: 'gap' | 'spike' | 'bird' | 'acorn' | 'spring';
   x: number;
   w: number;
   y: number;
   n: number;
   dead?: number;
+  used?: number;
+  slowDone?: number;
 }
 
 interface Carrot {
@@ -109,6 +111,7 @@ export function BunDrawGame({ onBestChange }: Props) {
     let last = 0;
     let raf = 0;
     let pen: Pt | null = null;
+    let drewSeg = false;
     let ac: AudioContext | null = null;
     let s: State;
 
@@ -209,23 +212,34 @@ export function BunDrawGame({ onBestChange }: Props) {
 
     function spawn() {
       const n = s.n++;
-      const types: ReadonlyArray<'gap' | 'spike' | 'bird'> = ['gap', 'spike', 'bird'];
-      const type: 'gap' | 'spike' | 'bird' =
-        (n < 3 ? types[n] : types[(Math.random() * 3) | 0]) ?? 'gap';
-      const w = type === 'gap' ? (n ? 70 + Math.random() * 70 : 70) : 26;
-      s.obs.push({ type, x: s.next, w, y: 150, n });
+      const types: ReadonlyArray<'gap' | 'spike' | 'bird' | 'acorn' | 'spring'> = [
+        'gap',
+        'spike',
+        'bird',
+        'acorn',
+        'spring',
+      ];
+      const type: 'gap' | 'spike' | 'bird' | 'acorn' | 'spring' =
+        (n < 3 ? types[n] : types[(Math.random() * types.length) | 0]) ?? 'gap';
+      const w = type === 'gap' ? (n ? 70 + Math.random() * 70 : 70) : type === 'spring' ? 28 : 26;
+      const y = type === 'bird' ? 150 : type === 'acorn' ? 290 : 300;
+      s.obs.push({ type, x: s.next, w, y, n });
       for (let i = 0; i < 3; i++) {
         s.car.push({
-          x: s.next + w / 2 - 30 + i * 30,
+          x: s.next + w / 2 - 30 + i * 30 + (type === 'spring' ? 68 : 0),
           y:
             type === 'spike'
               ? 235 - (i === 1 ? 18 : 0)
               : type === 'gap'
               ? 270
+              : type === 'acorn'
+              ? 248 - (i === 1 ? 14 : 0)
+              : type === 'spring'
+              ? 176 - (i === 1 ? 18 : 0)
               : 200 + i * 12,
         });
       }
-      s.next += w + 220 + Math.random() * 100;
+      s.next += w + (type === 'spring' ? 280 : 220) + Math.random() * 100;
     }
 
     function step(t: number) {
@@ -250,7 +264,9 @@ export function BunDrawGame({ onBestChange }: Props) {
       }
       if (!s.on) return;
 
-      const first = s.obs.find((o) => o.n < 3 && o.x + o.w > s.d + 100);
+      const first = s.obs.find(
+        (o) => o.n < 3 && !o.slowDone && o.x + o.w > s.d + 100
+      );
       const slow =
         first && first.x - s.d < 260 && first.x - s.d > 110 ? 0.45 : 1;
       const k = t * slow;
@@ -276,6 +292,11 @@ export function BunDrawGame({ onBestChange }: Props) {
         const impact = s.vy;
         ny = Math.min(...hit);
         s.vy = Math.max(-340, Math.min(0, (ny - old) / k));
+        // Subtle downhill slide boost with blush dust particles
+        if (ny > old + 0.6) {
+          s.d += 45 * k;
+          if (Math.random() < k * 14) burst(w - 8, ny, '#fecdd3', 1);
+        }
         if (!was && impact > 150) {
           s.squash = 0.35;
           burst(w, ny, '#a8a29e', 8);
@@ -327,6 +348,39 @@ export function BunDrawGame({ onBestChange }: Props) {
           } else if (h < 18 && !s.over) {
             end();
           }
+        }
+        if (o.type === 'acorn' && !o.dead && o.x - s.d < 420) {
+          o.x -= 68 * k;
+          if (
+            s.lines.some((l) => {
+              const v = at(l, o.x);
+              return v !== null && Math.abs(v - o.y) < 16;
+            })
+          ) {
+            o.dead = 1;
+            s.score += 20;
+            s.pops.push({ x: o.x, y: o.y - 8, v: 'Deflected +20', life: 0.8 });
+            burst(o.x, o.y, '#fbbf24', 12);
+            s.shake = 0.1;
+            beep(660, 240, 0.12, 'triangle');
+          } else if (Math.abs(o.x - w) < 15 && s.y > 282 && !s.over) {
+            end();
+          }
+        }
+        if (
+          o.type === 'spring' &&
+          !o.used &&
+          Math.abs(o.x + 14 - w) < 18 &&
+          s.y >= 282 &&
+          s.y <= 308
+        ) {
+          o.used = 1;
+          s.vy = -420;
+          s.ground = false;
+          s.squash = 0.35;
+          burst(o.x + 14, 296, '#fda4af', 10);
+          s.pops.push({ x: o.x + 14, y: 274, v: 'BOING', life: 0.6 });
+          beep(280, 760, 0.16, 'triangle');
         }
       }
 
@@ -453,6 +507,21 @@ export function BunDrawGame({ onBestChange }: Props) {
           box('#22d3ee', a + 9, o.y - 10 + f, 12, 5);
           box('#0a0a0a', a - 6, o.y - 2, 4, 4);
         }
+        if (o.type === 'acorn') {
+          box('#78350f', a - 9, o.y - 10, 18, 8);
+          box('#92400e', a - 7, o.y - 12, 14, 4);
+          box('#d97706', a - 8, o.y - 2, 16, 10);
+          box('#fbbf24', a - 6, o.y, 4, 4);
+          box('#451a03', a - 1, o.y - 14, 2, 3);
+        }
+        if (o.type === 'spring') {
+          const comp = o.used ? 4 : 0;
+          box('#fda4af', a + 2, 286 + comp, 24, 6);
+          box('#fb7185', a + 4, 284 + comp, 20, 3);
+          box('#f5f0e6', a + 8, 286 + comp, 3, 2);
+          box('#f5f0e6', a + 17, 286 + comp, 3, 2);
+          box('#a8a29e', a + 8, 292 + comp, 12, 8 - comp);
+        }
         if (o.n < 3 && a > 60 && a < 400) {
           const g: readonly [number, number, number, number] =
             o.type === 'gap'
@@ -563,6 +632,7 @@ export function BunDrawGame({ onBestChange }: Props) {
         return;
       }
       s.on = true;
+      drewSeg = false;
       canvas.setPointerCapture(e.pointerId);
       pen = point(e);
     };
@@ -574,6 +644,7 @@ export function BunDrawGame({ onBestChange }: Props) {
       if (l < 6) return;
       if (l <= s.ink) {
         s.lines.push({ a: pen, b: p });
+        drewSeg = true;
         s.ink -= l;
         burst(p.x, p.y, '#fecdd3', 1);
         if (s.lines.length % 4 === 0) beep(500 + s.ink, 700, 0.04, 'sine', 0.02);
@@ -582,6 +653,14 @@ export function BunDrawGame({ onBestChange }: Props) {
     };
 
     const onPointerUp = () => {
+      if (drewSeg) {
+        for (const o of s.obs) {
+          if (o.n < 3 && !o.slowDone && o.x - s.d < 300 && o.x + o.w > s.d + 80) {
+            o.slowDone = 1;
+          }
+        }
+      }
+      drewSeg = false;
       pen = null;
     };
 
