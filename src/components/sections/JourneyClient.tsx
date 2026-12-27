@@ -18,7 +18,7 @@ export function JourneyClient({ data }: { data: JourneyActivityData }) {
 
       <h3 className={styles.activityHead}>Activity</h3>
 
-      <CitySys data={data} skipHref="#contact" />
+      <CitySys data={data} />
 
       <div className="sr-only">
         <h3>Monthly activity totals</h3>

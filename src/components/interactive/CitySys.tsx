@@ -20,7 +20,6 @@ interface CityWeek {
 interface Props {
   data: JourneyActivityData;
   loading?: boolean;
-  skipHref?: string;
 }
 
 const STEP_X = 44;
@@ -28,7 +27,7 @@ const CANVAS_H = 320;
 const STREET_Y = 260;
 const CAT_FLOOR_Y = 284;
 
-export function CitySys({ data, loading = false, skipHref = '#contact' }: Props) {
+export function CitySys({ data, loading = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [filter, setFilter] = useState<CityFilter>('both');
   const filterRef = useRef<CityFilter>('both');
@@ -492,10 +491,6 @@ export function CitySys({ data, loading = false, skipHref = '#contact' }: Props)
             LEETCODE · {totals.lc}
           </button>
         </div>
-
-        <a href={skipHref} className={styles.skipLink}>
-          Skip timeline ↓
-        </a>
       </div>
 
       <section className={styles.win} aria-label="CITY.SYS weekly activity city">
