@@ -162,27 +162,53 @@
   @include m.pixel-scrollbar(6px);
 }
 
-// Launcher menu rows
+// Launcher menu cards — flush top-left folder tab + 0px matte card
 .menuList {
   display: grid;
+  gap: 26px;
+  padding: 28px 20px 20px;
+
+  @include m.phone {
+    gap: 24px;
+    padding: 26px 14px 16px;
+  }
 }
 
-.menuRow {
+.menuCard {
+  position: relative;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  transition: border-color 0.16s ease;
+
+  &:hover,
+  &:focus-within {
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+}
+
+.cardTab {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  margin-bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px 2px;
+  border-radius: 0;
+  color: #0a0a0a;
+  font: 700 8.5px/1.15 t.$font-mono;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cardBody {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
-  padding: 18px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  transition: background-color 0.14s ease;
-
-  &:last-child {
-    border-bottom: 0;
-  }
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.025);
-  }
+  padding: 16px 18px;
 
   @include m.phone {
     grid-template-columns: 44px minmax(0, 1fr);
@@ -194,7 +220,7 @@
 .thumb {
   width: 44px;
   height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: #070707;
   display: grid;
   place-items: center;
@@ -222,14 +248,15 @@
 
 .rowTitle {
   font: 700 13px/1.2 t.$font-mono;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: t.$ink;
 }
 
 .bestBadge {
   font: 700 9px/1 t.$font-mono;
   padding: 3px 5px;
-  border: 1px solid rgba(53, 242, 106, 0.4);
+  border: 1px solid rgba(53, 242, 106, 0.35);
+  border-radius: 0;
   color: t.$green;
   letter-spacing: 0.06em;
 }
@@ -243,20 +270,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 0 18px;
-  border: 1px solid t.$red;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 0;
-  background: t.$red;
-  color: #080808;
+  background: transparent;
+  color: t.$ink;
   font: 700 10px/1 t.$font-mono;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background-color 0.14s ease;
 
-  &:hover {
-    background: transparent;
-    color: t.$red;
+  &:hover,
+  &:focus-visible {
+    border-color: var(--card-accent, t.$ink);
+    color: var(--card-accent, t.$ink);
+    background: rgba(255, 255, 255, 0.03);
   }
 
   @include m.phone {

@@ -32,10 +32,10 @@ const CommandPalette = dynamic(
   { ssr: false }
 );
 
-const PlaygroundModal = dynamic(
+const ArcadeModal = dynamic(
   () =>
-    import('@/components/playground/PlaygroundModal').then(
-      (mod) => mod.PlaygroundModal
+    import('@/components/arcade/ArcadeModal').then(
+      (mod) => mod.ArcadeModal
     ),
   { ssr: false }
 );
@@ -45,12 +45,12 @@ const PlaygroundModal = dynamic(
  * mobile JS bundle so first paint stays fast with zero visual changes.
  */
 export function ClientOverlays() {
-  const { selectedProjectSlug, paletteOpen, playgroundOpen, togglePalette } =
+  const { selectedProjectSlug, paletteOpen, arcadeOpen, togglePalette } =
     usePortfolioUi();
   const [hasFinePointer, setHasFinePointer] = useState(false);
   const [modalEverOpened, setModalEverOpened] = useState(false);
   const [paletteEverOpened, setPaletteEverOpened] = useState(false);
-  const [playgroundEverOpened, setPlaygroundEverOpened] = useState(false);
+  const [arcadeEverOpened, setArcadeEverOpened] = useState(false);
 
   useEffect(() => {
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -89,11 +89,11 @@ export function ClientOverlays() {
   }, [paletteOpen]);
 
   useEffect(() => {
-    if (playgroundOpen) {
-      const t = window.setTimeout(() => setPlaygroundEverOpened(true), 0);
+    if (arcadeOpen) {
+      const t = window.setTimeout(() => setArcadeEverOpened(true), 0);
       return () => window.clearTimeout(t);
     }
-  }, [playgroundOpen]);
+  }, [arcadeOpen]);
 
   return (
     <>
@@ -105,7 +105,7 @@ export function ClientOverlays() {
       )}
       {(modalEverOpened || selectedProjectSlug) && <ProjectModal />}
       {(paletteEverOpened || paletteOpen) && <CommandPalette />}
-      {(playgroundEverOpened || playgroundOpen) && <PlaygroundModal />}
+      {(arcadeEverOpened || arcadeOpen) && <ArcadeModal />}
     </>
   );
 }

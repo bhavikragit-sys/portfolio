@@ -7,7 +7,7 @@ import {
   readBestScore,
   writeBestScore,
 } from './types';
-import styles from './PlaygroundModal.module.scss';
+import styles from './ArcadeModal.module.scss';
 
 interface Props {
   onBestChange: (score: number) => void;

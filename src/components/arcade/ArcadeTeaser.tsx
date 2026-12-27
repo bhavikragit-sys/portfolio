@@ -1,16 +1,16 @@
 'use client';
 
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
-import styles from './PlaygroundTeaser.module.scss';
+import styles from './ArcadeTeaser.module.scss';
 
-export function PlaygroundTeaser() {
-  const { openPlayground } = usePortfolioUi();
+export function ArcadeTeaser() {
+  const { openArcade } = usePortfolioUi();
 
   return (
     <button
       type="button"
       className={styles.strip}
-      onClick={openPlayground}
+      onClick={openArcade}
       aria-label="Open arcade mini-games"
     >
       <span className={styles.left}>

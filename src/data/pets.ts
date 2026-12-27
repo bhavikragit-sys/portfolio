@@ -35,7 +35,7 @@ export const PIXEL_COLORS: Record<string, string> = {
 
 /**
  * Global signature palette per pet shared across DotMatrixConsole,
- * FooterPet, PetPreloader, and all playground.sys arcade games.
+ * FooterPet, PetPreloader, and all arcade.sys games.
  */
 export const PET_PALETTES: Record<PetId, Record<string, string>> = {
   cat: {

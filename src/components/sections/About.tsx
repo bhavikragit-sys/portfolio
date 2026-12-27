@@ -1,6 +1,6 @@
 import { SITE } from '@/data/site';
 import { SystemCanvas } from '@/components/interactive/SystemCanvas';
-import { PlaygroundTeaser } from '@/components/playground/PlaygroundTeaser';
+import { ArcadeTeaser } from '@/components/arcade/ArcadeTeaser';
 import { ScrambleLink } from '@/components/interactive/ScrambleLink';
 import { Magnetic } from '@/components/interactive/Magnetic';
 import { ScrollHeading } from '@/components/interactive/ScrollHeading';
@@ -21,7 +21,7 @@ export function About() {
           </ScrambleLink>
         </Magnetic>
       </div>
-      <PlaygroundTeaser />
+      <ArcadeTeaser />
     </section>
   );
 }

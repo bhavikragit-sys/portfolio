@@ -43,7 +43,7 @@ const DotMatrixConsole = dynamic(
 
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
-  const { markHeroReady, openPlayground } = usePortfolioUi();
+  const { markHeroReady, openArcade } = usePortfolioUi();
   const [portraitMode, setPortraitMode] = useState<PortraitMode>('render');
 
   useEffect(() => {
@@ -115,8 +115,8 @@ export function Hero() {
 
         <button
           type="button"
-          className={styles.playgroundLauncher}
-          onClick={openPlayground}
+          className={styles.arcadeLauncher}
+          onClick={openArcade}
           aria-label="Open arcade"
         >
           <svg
@@ -125,7 +125,7 @@ export function Hero() {
             height="28"
             shapeRendering="crispEdges"
             aria-hidden="true"
-            className={styles.playgroundIcon}
+            className={styles.arcadeIcon}
           >
             {/* Muted cabinet shell */}
             <rect x="2" y="0" width="10" height="1" fill="#6b6b6b" />
@@ -150,8 +150,8 @@ export function Hero() {
             <rect x="3" y="12" width="8" height="3" fill="#171717" />
             <rect x="6" y="13" width="2" height="2" fill="#2c2c2c" />
           </svg>
-          <span className={styles.playgroundLabel}>
-            <i className={styles.playgroundDot} aria-hidden="true" />
+          <span className={styles.arcadeLabel}>
+            <i className={styles.arcadeDot} aria-hidden="true" />
             arcade
           </span>
         </button>

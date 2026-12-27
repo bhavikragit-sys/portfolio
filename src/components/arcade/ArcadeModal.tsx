@@ -5,9 +5,15 @@ import dynamic from 'next/dynamic';
 import type Lenis from 'lenis';
 import { PETS, getPetColor, type PetId } from '@/data/pets';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
-import { PLAYGROUND_GAMES, readBestScore, type GameId } from './types';
+import { ARCADE_GAMES, readBestScore, type GameId } from './types';
 import { isSfxMuted, setSfxMuted, unlockSfx } from './sfx';
-import styles from './PlaygroundModal.module.scss';
+import styles from './ArcadeModal.module.scss';
+
+const TAB_ACCENTS: Record<GameId, { label: string; color: string }> = {
+  knock: { label: 'CAT.KNOCK', color: '#f97316' },
+  missile: { label: 'BOT.MISSILE', color: '#22d3ee' },
+  bun_draw: { label: 'BUN.DRAW', color: '#fda4af' },
+};
 
 const CatKnockGame = dynamic(
   () => import('./CatKnockGame').then((m) => m.CatKnockGame),
@@ -50,8 +56,8 @@ function PetThumb({ petId }: { petId: PetId }) {
   );
 }
 
-export function PlaygroundModal() {
-  const { playgroundOpen, closePlayground } = usePortfolioUi();
+export function ArcadeModal() {
+  const { arcadeOpen, closeArcade } = usePortfolioUi();
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [muted, setMuted] = useState(false);
   const [bestScores, setBestScores] = useState<Record<GameId, number>>({
@@ -63,7 +69,7 @@ export function PlaygroundModal() {
   // Lock background scroll, pause Lenis, and restore exact scrollY + focus on close
   const triggerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!playgroundOpen) return;
+    if (!arcadeOpen) return;
     triggerRef.current = document.activeElement as HTMLElement | null;
     const savedY = window.scrollY;
     const lenis = (window as Window & { __lenis?: Lenis }).__lenis;
@@ -89,11 +95,11 @@ export function PlaygroundModal() {
       activeLenis?.start();
       triggerRef.current?.focus({ preventScroll: true });
     };
-  }, [playgroundOpen]);
+  }, [arcadeOpen]);
 
   // Refresh high scores & mute preference whenever opening modal or returning to menu
   useEffect(() => {
-    if (!playgroundOpen) return;
+    if (!arcadeOpen) return;
     const t = window.setTimeout(() => {
       setMuted(isSfxMuted());
       setBestScores({
@@ -103,24 +109,24 @@ export function PlaygroundModal() {
       });
     }, 0);
     return () => window.clearTimeout(t);
-  }, [playgroundOpen, activeGame]);
+  }, [arcadeOpen, activeGame]);
 
   // Escape returns to menu inside a game, or closes modal from menu
   useEffect(() => {
-    if (!playgroundOpen) return;
+    if (!arcadeOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         if (activeGame) {
           setActiveGame(null);
         } else {
-          closePlayground();
+          closeArcade();
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [playgroundOpen, activeGame, closePlayground]);
+  }, [arcadeOpen, activeGame, closeArcade]);
 
   const handleBestChange = useCallback((id: GameId, score: number) => {
     setBestScores((prev) =>
@@ -141,15 +147,15 @@ export function PlaygroundModal() {
     [handleBestChange]
   );
 
-  if (!playgroundOpen) return null;
+  if (!arcadeOpen) return null;
 
   const activeMeta = activeGame
-    ? PLAYGROUND_GAMES.find((g) => g.id === activeGame) ?? null
+    ? ARCADE_GAMES.find((g) => g.id === activeGame) ?? null
     : null;
 
   const handleClose = () => {
     setActiveGame(null);
-    closePlayground();
+    closeArcade();
   };
 
   return (
@@ -164,7 +170,7 @@ export function PlaygroundModal() {
         className={styles.panel}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="playground-modal-title"
+        aria-labelledby="arcade-modal-title"
       >
         <span className={`${styles.handle} ${styles.hTL}`} aria-hidden="true" />
         <span className={`${styles.handle} ${styles.hTR}`} aria-hidden="true" />
@@ -182,7 +188,7 @@ export function PlaygroundModal() {
                 ← MENU
               </button>
             )}
-            <span id="playground-modal-title" className={styles.fileTag}>
+            <span id="arcade-modal-title" className={styles.fileTag}>
               <i className={styles.fileDot} aria-hidden="true" />
               {activeMeta ? activeMeta.file : 'arcade.sys · 3 pet mini-games'}
             </span>
@@ -215,39 +221,55 @@ export function PlaygroundModal() {
         <div className={styles.body}>
           {!activeGame ? (
             <div className={styles.menuList}>
-              {PLAYGROUND_GAMES.map((game) => (
-                <div key={game.id} className={styles.menuRow}>
-                  <div className={styles.thumb}>
-                    <PetThumb
-                      petId={
-                        game.id === 'knock'
-                          ? 'cat'
-                          : game.id === 'missile'
-                          ? 'bot'
-                          : 'bun'
-                      }
-                    />
-                  </div>
-
-                  <div className={styles.rowInfo}>
-                    <div className={styles.rowTitleLine}>
-                      <span className={styles.rowTitle}>{game.title}</span>
-                      <span className={styles.bestBadge}>
-                        BEST {String(bestScores[game.id]).padStart(4, '0')}
-                      </span>
-                    </div>
-                    <p className={styles.rowDesc}>{game.desc}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    className={styles.playBtn}
-                    onClick={() => setActiveGame(game.id)}
+              {ARCADE_GAMES.map((game) => {
+                const tab = TAB_ACCENTS[game.id];
+                return (
+                  <div
+                    key={game.id}
+                    className={styles.menuCard}
+                    style={{ '--card-accent': tab.color } as React.CSSProperties}
                   >
-                    PLAY
-                  </button>
-                </div>
-              ))}
+                    <span
+                      className={styles.cardTab}
+                      style={{ backgroundColor: tab.color }}
+                    >
+                      {tab.label}
+                    </span>
+
+                    <div className={styles.cardBody}>
+                      <div className={styles.thumb}>
+                        <PetThumb
+                          petId={
+                            game.id === 'knock'
+                              ? 'cat'
+                              : game.id === 'missile'
+                              ? 'bot'
+                              : 'bun'
+                          }
+                        />
+                      </div>
+
+                      <div className={styles.rowInfo}>
+                        <div className={styles.rowTitleLine}>
+                          <span className={styles.rowTitle}>{game.title}</span>
+                          <span className={styles.bestBadge}>
+                            BEST {String(bestScores[game.id]).padStart(4, '0')}
+                          </span>
+                        </div>
+                        <p className={styles.rowDesc}>{game.desc}</p>
+                      </div>
+
+                      <button
+                        type="button"
+                        className={styles.playBtn}
+                        onClick={() => setActiveGame(game.id)}
+                      >
+                        PLAY →
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : activeGame === 'knock' ? (
             <CatKnockGame onBestChange={handleKnockBest} />

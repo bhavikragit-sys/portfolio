@@ -8,7 +8,7 @@ export interface GameMeta {
   controls: string;
 }
 
-export const PLAYGROUND_GAMES: readonly GameMeta[] = [
+export const ARCADE_GAMES: readonly GameMeta[] = [
   {
     id: 'knock',
     file: 'cat.knock',
@@ -61,13 +61,13 @@ export function writeBestScore(id: GameId, score: number): number {
   return best;
 }
 
-export const PLAYGROUND_GRID_CELL = 20;
+export const ARCADE_GRID_CELL = 20;
 
 export function drawDraftingGrid(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  cell = PLAYGROUND_GRID_CELL
+  cell = ARCADE_GRID_CELL
 ): void {
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
   ctx.lineWidth = 1;
@@ -89,7 +89,7 @@ export function drawDraftingBackdrop(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  cell = PLAYGROUND_GRID_CELL
+  cell = ARCADE_GRID_CELL
 ): void {
   ctx.fillStyle = '#0a0a0a';
   ctx.fillRect(0, 0, w, h);

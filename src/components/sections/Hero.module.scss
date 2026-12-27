@@ -107,7 +107,7 @@
   padding-top: 4px;
 }
 
-.playgroundLauncher {
+.arcadeLauncher {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -129,20 +129,20 @@
     color: t.$ink;
     transform: translateY(-1px);
 
-    .playgroundDot {
+    .arcadeDot {
       opacity: 1;
     }
   }
 }
 
-.playgroundIcon {
+.arcadeIcon {
   display: block;
-  width: 28px;
-  height: 22px;
+  width: 24px;
+  height: 28px;
   image-rendering: pixelated;
 }
 
-.playgroundLabel {
+.arcadeLabel {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -151,7 +151,7 @@
   text-transform: lowercase;
 }
 
-.playgroundDot {
+.arcadeDot {
   width: 4px;
   height: 4px;
   background: t.$green;
