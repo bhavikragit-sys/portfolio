@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { PETS, getPetColor, type PetId } from '@/data/pets';
 import { usePortfolioUi } from '@/components/interactive/ResumeContext';
 import styles from './PetPreloader.module.scss';
@@ -13,6 +14,8 @@ const TOTAL_MS = RUN_MS + FINISH_MS; // ~1.14s total
 const MAX_WAIT_MS = 1800;
 
 export function PetPreloader() {
+  const pathname = usePathname();
+  const isHome = pathname === '/';
   const { markLoaderDone } = usePortfolioUi();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -20,6 +23,10 @@ export function PetPreloader() {
   const [phase, setPhase] = useState<'boot' | 'reduced' | 'quick' | 'exiting' | 'gone'>('boot');
 
   useEffect(() => {
+    if (!isHome) {
+      markLoaderDone();
+      return;
+    }
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let alreadyBooted = false;
     try {
@@ -248,9 +255,9 @@ export function PetPreloader() {
       window.clearTimeout(failsafeTimer);
       window.cancelAnimationFrame(rafId);
     };
-  }, [markLoaderDone]);
+  }, [isHome, markLoaderDone]);
 
-  if (phase === 'gone') return null;
+  if (!isHome || phase === 'gone') return null;
 
   return (
     <div

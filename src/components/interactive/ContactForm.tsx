@@ -6,6 +6,7 @@ import { submitContactForm, type ContactActionState } from '@/actions/contact';
 import { SITE } from '@/data/site';
 import { CONTACT_LIMITS } from '@/lib/validation/contact';
 import { usePortfolioUi } from './ResumeContext';
+import { useContactSend } from './ContactSendContext';
 import styles from './ContactForm.module.scss';
 
 const INITIAL_STATE: ContactActionState = {
@@ -52,6 +53,14 @@ export function ContactForm() {
     INITIAL_STATE
   );
   const { markPlaneSent } = usePortfolioUi();
+  const {
+    submitBtnRef,
+    phase,
+    startPending,
+    triggerSuccess,
+    triggerFailure,
+    resetSendState,
+  } = useContactSend();
   const prefersReducedMotion = useReducedMotion();
 
   const [name, setName] = useState('');
@@ -62,9 +71,24 @@ export function ContactForm() {
 
   const [dismissedId, setDismissedId] = useState<number | null>(null);
   const sentIdRef = useRef<number | null>(null);
+  const failedStateRef = useRef<ContactActionState | null>(null);
+  const wasPendingRef = useRef(false);
 
+  const isAnimating = phase === 'flying';
   const showSuccess =
-    state.status === 'success' && state.submissionId !== dismissedId;
+    state.status === 'success' &&
+    state.submissionId !== dismissedId &&
+    phase === 'delivered';
+
+  // Launch looping paper plane while real send request is pending
+  useEffect(() => {
+    if (isPending && !wasPendingRef.current) {
+      wasPendingRef.current = true;
+      startPending();
+    } else if (!isPending && wasPendingRef.current) {
+      wasPendingRef.current = false;
+    }
+  }, [isPending, startPending]);
 
   useEffect(() => {
     if (
@@ -73,9 +97,17 @@ export function ContactForm() {
       sentIdRef.current !== state.submissionId
     ) {
       sentIdRef.current = state.submissionId;
-      markPlaneSent();
+      triggerSuccess(() => {
+        markPlaneSent();
+      });
+    } else if (
+      state.status === 'error' &&
+      failedStateRef.current !== state
+    ) {
+      failedStateRef.current = state;
+      triggerFailure();
     }
-  }, [state.status, state.submissionId, markPlaneSent]);
+  }, [state, triggerSuccess, triggerFailure, markPlaneSent]);
 
   const handleSendAnother = () => {
     setName('');
@@ -84,6 +116,7 @@ export function ContactForm() {
     setDetails('');
     setShowDetails(false);
     setDismissedId(state.submissionId ?? null);
+    resetSendState();
   };
 
   const nameError = state.fieldErrors?.name;
@@ -131,8 +164,15 @@ export function ContactForm() {
           ) : (
             <motion.form
               key="ping-form"
-              className={styles.form}
+              className={`${styles.form} ${
+                isPending || isAnimating ? styles.formSending : ''
+              }`}
               action={formAction}
+              onSubmit={(e) => {
+                if (isPending || isAnimating) {
+                  e.preventDefault();
+                }
+              }}
               noValidate
               initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -349,11 +389,12 @@ export function ContactForm() {
               {/* Bottom action bar aligned cleanly inside module */}
               <div className={styles.bottomBar}>
                 <button
+                  ref={submitBtnRef}
                   type="submit"
                   className={styles.submit}
-                  disabled={isPending}
+                  disabled={isPending || isAnimating}
                 >
-                  {isPending ? 'TRANSMITTING...' : 'SEND IT'}
+                  {isPending || isAnimating ? 'SENDING…' : 'SEND IT'}
                 </button>
                 <span className={styles.privacy}>{SITE.contact.privacyNote}</span>
               </div>

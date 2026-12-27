@@ -7,12 +7,22 @@ import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
 import { ensureGsapPlugins, gsap, useGSAP } from '@/lib/motion/gsap';
 import { ResumeStamp } from './ResumeStamp';
 import { usePortfolioUi } from './ResumeContext';
+import { useContactSend } from './ContactSendContext';
 import styles from './ContactBoard.module.scss';
 
 type PieceId = 'gh' | 'in' | 'lc' | 'mail' | 'rs' | 'call' | 'plane';
 
 export function ContactBoard() {
   const { planeSentCount, markEmailCopied } = usePortfolioUi();
+  const {
+    deskRef,
+    planeNoteRef,
+    cardVisible,
+    stampVisible,
+    deskShakeKey,
+    cardUnfoldKey,
+    stampSlamKey,
+  } = useContactSend();
   const stageRef = useRef<HTMLDivElement>(null);
   const zRef = useRef(1);
   const movedMapRef = useRef<Record<string, boolean>>({});
@@ -243,7 +253,15 @@ export function ContactBoard() {
 
   return (
     <div className={styles.boardStage} ref={stageRef}>
-      <div className={styles.board} id="board" data-board-shell>
+      <div
+        ref={deskRef}
+        key={`board-shake-${deskShakeKey}`}
+        className={`${styles.board} ${
+          deskShakeKey > 0 ? styles.boardShake : ''
+        }`}
+        id="board"
+        data-board-shell
+      >
         {isDesktop &&
           Object.entries(ghosts).map(([gid, g]) => (
             <div
@@ -412,15 +430,18 @@ export function ContactBoard() {
           EMAIL ME
         </motion.a>
 
-        {planeSentCount > 0 && (
+        {(planeSentCount > 0 || cardVisible) && (
           <motion.div
-            key={`plane-${planeSentCount}-${resetTick}`}
-            className={`${styles.item} ${styles.planeNote}`}
+            ref={planeNoteRef}
+            key={`plane-${planeSentCount}-${cardUnfoldKey}-${resetTick}`}
+            className={`${styles.item} ${styles.planeNote} ${
+              cardUnfoldKey > 0 ? styles.planeNoteUnfold : ''
+            }`}
             drag={isDesktop}
             dragMomentum={false}
             dragElastic={0.12}
             whileDrag={isDesktop ? { scale: 1.05 } : undefined}
-            initial={{ y: 24, opacity: 0 }}
+            initial={cardUnfoldKey > 0 ? false : { y: 24, opacity: 0 }}
             animate={
               isDesktop
                 ? { x: 0, y: 0, scale: 1, rotate: -6, opacity: 1 }
@@ -439,11 +460,21 @@ export function ContactBoard() {
             <span>
               Note received
               <small>
-                {planeSentCount === 1
+                {planeSentCount <= 1
                   ? '1 plane on desk'
                   : `${planeSentCount} planes on desk`}
               </small>
             </span>
+            {stampVisible && (
+              <span
+                key={`stamp-${stampSlamKey}`}
+                className={`${styles.deliveredStamp} ${
+                  stampSlamKey > 0 ? styles.deliveredStampSlam : ''
+                }`}
+              >
+                DELIVERED
+              </span>
+            )}
           </motion.div>
         )}
 
