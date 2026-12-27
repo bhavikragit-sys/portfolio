@@ -368,7 +368,7 @@ export function BunDrawGame({ onBestChange }: Props) {
       col = '#f5f0e6'
     ) {
       ctx!.fillStyle = col;
-      ctx!.font = 'bold ' + n + 'px monospace';
+      ctx!.font = '600 ' + n + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx!.textAlign = al;
       ctx!.fillText(String(v), a, y);
     }
@@ -413,9 +413,9 @@ export function BunDrawGame({ onBestChange }: Props) {
         ctx!.translate(Math.random() * 8 - 4, Math.random() * 8 - 4);
       }
       for (let i = -((s.d * 0.5) % 25); i < 400; i += 25) {
-        box('#181818', i, 0, 1, 400);
+        box('#141414', i, 0, 1, 400);
       }
-      for (let i = 0; i < 400; i += 25) box('#181818', 0, i, 400, 1);
+      for (let i = 0; i < 400; i += 25) box('#141414', 0, i, 400, 1);
       for (let i = 0; i < 30; i++) {
         box(
           '#57534e',
@@ -486,12 +486,15 @@ export function BunDrawGame({ onBestChange }: Props) {
           );
           text(
             o.type === 'gap'
-              ? 'Draw a bridge'
+              ? 'DRAW A BRIDGE'
               : o.type === 'spike'
-              ? 'Draw a ramp'
-              : 'Block the bird',
+              ? 'DRAW A RAMP'
+              : 'BLOCK THE BIRD',
             80,
-            18
+            11,
+            200,
+            'center',
+            'rgba(236,233,225,0.8)'
           );
         }
       }
@@ -514,27 +517,42 @@ export function BunDrawGame({ onBestChange }: Props) {
       for (const p of s.pops) text(p.v, p.y, 14, p.x - s.d);
 
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      text(score(), 30, 22, 14, 'left');
-      text('Best ' + Math.max(best, score()), 28, 13, 386, 'right');
-      if (s.combo > 1) text('Carrot streak ' + s.combo, 48, 12, 14, 'left', '#fb923c');
-      text('Ink', 385, 11, 14, 'left');
-      box('#333', 40, 376, 150, 9);
-      box(s.ink < 60 ? '#ef4444' : '#fecdd3', 40, 376, s.ink / 2, 9);
+      // Theme-matched drafting HUD
+      text('SCORE', 18, 9, 14, 'left', 'rgba(236,233,225,0.5)');
+      text(score(), 18, 12, 56, 'left', '#ece9e1');
+      text('BEST', 18, 9, 344, 'right', 'rgba(236,233,225,0.5)');
+      text(Math.max(best, score()), 18, 11, 386, 'right', '#35f26a');
+      if (s.combo > 1) text('STREAK x' + s.combo, 38, 9, 14, 'left', '#fb923c');
+      text('INK', 383, 9, 14, 'left', 'rgba(236,233,225,0.5)');
+      box('#0a0a0a', 40, 375, 150, 9);
+      box(s.ink < 60 ? '#ff2b24' : '#fecdd3', 40, 375, s.ink / 2, 9);
+      ctx!.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx!.lineWidth = 1;
+      ctx!.strokeRect(39.5, 374.5, 151, 10);
 
       if (!s.on) {
-        box('rgba(0,0,0,.6)', 0, 90, 400, 120);
-        text('Draw the Way', 140, 32);
-        text('Touch to start, then draw for BUN', 180, 15);
+        box('rgba(10,10,10,0.85)', 24, 96, 352, 108);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(24.5, 96.5, 351, 107);
+        text('DRAW THE WAY', 140, 22, 200, 'center', '#ece9e1');
+        text('TOUCH TO START, THEN DRAW FOR BUN', 174, 10, 200, 'center', 'rgba(236,233,225,0.65)');
       }
       if (s.over) {
-        box('rgba(0,0,0,.65)', 0, 90, 400, 140);
-        text('Game over', 130, 28);
-        text(score(), 175, 36);
-        text('Tap to run again', 210, 14);
+        box('rgba(10,10,10,0.88)', 24, 92, 352, 132);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(24.5, 92.5, 351, 131);
+        text('GAME OVER', 124, 14, 200, 'center', '#ff2b24');
+        text(score(), 168, 32, 200, 'center', '#ece9e1');
+        text('TAP TO RUN AGAIN', 202, 10, 200, 'center', 'rgba(236,233,225,0.7)');
       }
       if (pausedRef.current) {
-        box('rgba(0,0,0,.65)', 100, 160, 200, 72);
-        text('PAUSED', 204, 22);
+        box('rgba(10,10,10,0.85)', 110, 164, 180, 64);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(110.5, 164.5, 179, 63);
+        text('PAUSED', 201, 14, 200, 'center', '#ece9e1');
       }
     }
 
@@ -655,6 +673,7 @@ export function BunDrawGame({ onBestChange }: Props) {
           aspectRatio: '1 / 1',
           width: 'min(100%, 560px, 68vh)',
           margin: '0 auto',
+          border: '1px solid rgba(255,255,255,0.08)',
           overscrollBehavior: 'contain',
           touchAction: 'none',
         }}

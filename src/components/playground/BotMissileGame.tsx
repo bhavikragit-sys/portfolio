@@ -405,11 +405,44 @@ export function BotMissileGame({ onBestChange }: Props) {
       ctx!.fillRect(a, b, w, h);
     }
 
-    function text(v: string, a: number, y: number, n: number, col?: string) {
-      ctx!.fillStyle = col || '#ece9e1';
-      ctx!.font = 'bold ' + n + 'px monospace';
-      ctx!.textAlign = 'center';
+    function text(
+      v: string,
+      a: number,
+      y: number,
+      n: number,
+      col = '#ece9e1',
+      al: CanvasTextAlign = 'center'
+    ) {
+      ctx!.fillStyle = col;
+      ctx!.font = '600 ' + n + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx!.textAlign = al;
       ctx!.fillText(v, a, y);
+    }
+
+    function drawBrackets(bx: number, by: number, bw: number, bh: number) {
+      const cLen = 6;
+      ctx!.fillStyle = 'rgba(34,211,238,0.08)';
+      ctx!.fillRect(bx, by, bw, bh);
+      ctx!.strokeStyle = '#22d3ee';
+      ctx!.lineWidth = 2;
+      ctx!.beginPath();
+      // Top-left
+      ctx!.moveTo(bx, by + cLen);
+      ctx!.lineTo(bx, by);
+      ctx!.lineTo(bx + cLen, by);
+      // Top-right
+      ctx!.moveTo(bx + bw - cLen, by);
+      ctx!.lineTo(bx + bw, by);
+      ctx!.lineTo(bx + bw, by + cLen);
+      // Bottom-left
+      ctx!.moveTo(bx, by + bh - cLen);
+      ctx!.lineTo(bx, by + bh);
+      ctx!.lineTo(bx + cLen, by + bh);
+      // Bottom-right
+      ctx!.moveTo(bx + bw - cLen, by + bh);
+      ctx!.lineTo(bx + bw, by + bh);
+      ctx!.lineTo(bx + bw, by + bh - cLen);
+      ctx!.stroke();
     }
 
     function draw() {
@@ -419,10 +452,19 @@ export function BotMissileGame({ onBestChange }: Props) {
         ctx!.translate(Math.random() * 10 - 5, Math.random() * 10 - 5);
       }
       for (let i = 0; i < 400; i += 25) {
-        box('#181818', i, 0, 1, 400);
-        box('#181818', 0, i, 400, 1);
+        box('#141414', i, 0, 1, 400);
+        box('#141414', 0, i, 400, 1);
       }
-      box('#3f1d1d', 0, 340, 400, 2);
+      // Sleek 1px dashed red defense line at y = 340
+      ctx!.strokeStyle = 'rgba(255,43,36,0.55)';
+      ctx!.lineWidth = 1;
+      ctx!.setLineDash([6, 4]);
+      ctx!.beginPath();
+      ctx!.moveTo(0, 340.5);
+      ctx!.lineTo(400, 340.5);
+      ctx!.stroke();
+      ctx!.setLineDash([]);
+
       const core = s.foes.find((f) => f.boss);
       if (core) {
         const a = core.x - (core.ox || 0);
@@ -436,30 +478,37 @@ export function BotMissileGame({ onBestChange }: Props) {
           ctx!.stroke();
         }
         box('#4c1d95', a - 34, b - 26, 68, 52);
+        box('#6d28d9', a - 34, b - 26, 68, 4);
+        box('#3b0764', a - 34, b + 22, 68, 4);
         box('#ef4444', a - 20, b - 8, 12, 10);
+        box('#fca5a5', a - 18, b - 6, 4, 3);
         box('#ef4444', a + 8, b - 8, 12, 10);
+        box('#fca5a5', a + 10, b - 6, 4, 3);
       }
       for (const f of s.foes) {
         if (f.bomb) {
-          box('#f97316', f.x - 7, f.y - 7, 14, 14);
+          box('#ea580c', f.x - 7, f.y - 7, 14, 14);
+          box('#f97316', f.x - 6, f.y - 6, 12, 10);
+          box('rgba(255,255,255,0.45)', f.x - 5, f.y - 5, 4, 3);
           box('#fef08a', f.x - 2, f.y - 13, 4, 6);
+          box('#ff2b24', f.x - 1, f.y - 14, 2, 2);
           if (f.locks) {
-            ctx!.strokeStyle = '#22d3ee';
-            ctx!.lineWidth = 2;
-            ctx!.strokeRect(f.x - 12, f.y - 12, 24, 24);
+            drawBrackets(f.x - 12, f.y - 12, 24, 24);
           }
           continue;
         }
         const r = f.big ? 18 : 11;
-        box(f.big ? '#c084fc' : '#fb7185', f.x - r, f.y - r * 0.7, r * 2, r * 1.4);
-        box('#fb7185', f.x - r - 4, f.y, 4, r);
-        box('#fb7185', f.x + r, f.y, 4, r);
+        box(f.big ? '#a855f7' : '#f43f5e', f.x - r, f.y - r * 0.7, r * 2, r * 1.4);
+        box(f.big ? '#c084fc' : '#fb7185', f.x - r + 2, f.y - r * 0.7, r * 2 - 4, r * 0.9);
+        box('rgba(255,255,255,0.28)', f.x - r + 3, f.y - r * 0.7 + 1, r - 2, 2);
+        box(f.big ? '#9333ea' : '#e11d48', f.x - r - 4, f.y, 4, r);
+        box(f.big ? '#9333ea' : '#e11d48', f.x + r, f.y, 4, r);
         box('#0a0a0a', f.x - r / 2 - 2, f.y - 3, 4, 4);
         box('#0a0a0a', f.x + r / 2 - 2, f.y - 3, 4, 4);
+        box('#fef08a', f.x - r / 2 - 1, f.y - 2, 1, 1);
+        box('#fef08a', f.x + r / 2 - 1, f.y - 2, 1, 1);
         if (f.locks) {
-          ctx!.strokeStyle = '#22d3ee';
-          ctx!.lineWidth = 2;
-          ctx!.strokeRect(f.x - r - 7, f.y - r - 4, r * 2 + 14, r * 2 + 8);
+          drawBrackets(f.x - r - 7, f.y - r - 4, r * 2 + 14, r * 2 + 8);
         }
       }
       for (const m of s.mis) {
@@ -469,7 +518,7 @@ export function BotMissileGame({ onBestChange }: Props) {
         if (m.t >= 0) box('#fff', m.x - 3, m.y - 3, 6, 6);
       }
       for (const p of s.fx) box(p.col, p.x, p.y, 4, 4);
-      for (const p of s.pops) text(p.v, p.x, p.y, 13);
+      for (const p of s.pops) text(p.v, p.x, p.y, 11, '#ece9e1');
       box('#ece9e1', 186, 356, 28, 24);
       box('#22d3ee', 191, 362, 18, 6);
       box('#ece9e1', 178, 362, 8, 14);
@@ -479,8 +528,9 @@ export function BotMissileGame({ onBestChange }: Props) {
       if (finger) {
         box('rgba(34,211,238,.06)', 0, 0, 400, 400);
         box('#22d3ee', finger.x - 3, finger.y - 3, 6, 6);
-        text('Locked ' + total() + ' / 20', 200, 330, 15, '#22d3ee');
-        box('#22d3ee', 100, 336, Math.max(0, 1 - (s.aim || 0) / 1.6) * 200, 3);
+        text('LOCKED ' + total() + ' / 20', 200, 329, 10, '#22d3ee');
+        box('rgba(255,255,255,0.12)', 100, 334, 200, 3);
+        box('#22d3ee', 100, 334, Math.max(0, 1 - (s.aim || 0) / 1.6) * 200, 3);
       }
       if (s.flash && !calm) box('rgba(239,68,68,.25)', 0, 0, 400, 400);
       if (s.flashW && !calm) box(`rgba(255,255,255,${s.flashW})`, 0, 0, 400, 400);
@@ -495,24 +545,41 @@ export function BotMissileGame({ onBestChange }: Props) {
           const gx = a.x + (b.x - a.x) * (q - i);
           const gy = a.y + (b.y - a.y) * (q - i);
           box('rgba(255,255,255,.8)', gx - 7, gy - 7, 14, 14);
-          text('Swipe across them, then let go', 200, 300, 14);
+          text('SWIPE ACROSS THEM, THEN LET GO', 200, 300, 10, 'rgba(236,233,225,0.75)');
         }
       }
-      text(`Score ${s.score}   Wave ${s.wave}   Lives ${s.lives}`, 200, 20, 14);
-      text('Best ' + Math.max(best, s.score), 360, 396, 11);
+      // Theme-matched drafting HUD
+      text('SCORE', 14, 18, 9, 'rgba(236,233,225,0.5)', 'left');
+      text(String(s.score), 54, 18, 11, '#ece9e1', 'left');
+      text('WAVE', 178, 18, 9, 'rgba(236,233,225,0.5)', 'left');
+      text(String(s.wave), 212, 18, 11, '#22d3ee', 'left');
+      text('LIVES', 348, 18, 9, 'rgba(236,233,225,0.5)', 'right');
+      text(String(s.lives), 386, 18, 11, s.lives <= 1 ? '#ff2b24' : '#ece9e1', 'right');
+      text('BEST', 346, 392, 9, 'rgba(236,233,225,0.45)', 'right');
+      text(String(Math.max(best, s.score)), 386, 392, 10, '#35f26a', 'right');
+
       if (!s.on) {
-        box('rgba(0,0,0,.7)', 0, 150, 400, 100);
-        text('Missile Lock', 200, 190, 28);
-        text('Swipe over enemies, then let go', 200, 225, 14);
+        box('rgba(10,10,10,0.85)', 24, 148, 352, 98);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(24.5, 148.5, 351, 97);
+        text('MISSILE LOCK', 200, 188, 22, '#ece9e1');
+        text('SWIPE OVER ENEMIES, THEN LET GO', 200, 220, 10, 'rgba(236,233,225,0.65)');
       }
       if (s.over) {
-        box('rgba(0,0,0,.75)', 0, 150, 400, 100);
-        text(s.won ? 'Boss destroyed' : 'Base overrun', 200, 190, 28);
-        text('Score ' + s.score + '. Tap to retry', 200, 225, 14);
+        box('rgba(10,10,10,0.88)', 24, 148, 352, 102);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(24.5, 148.5, 351, 101);
+        text(s.won ? 'BOSS DESTROYED' : 'BASE OVERRUN', 200, 188, 20, s.won ? '#35f26a' : '#ff2b24');
+        text('SCORE ' + s.score + ' · TAP TO RETRY', 200, 222, 10, 'rgba(236,233,225,0.75)');
       }
       if (pausedRef.current) {
-        box('rgba(0,0,0,.65)', 100, 160, 200, 72);
-        text('PAUSED', 200, 204, 22);
+        box('rgba(10,10,10,0.85)', 110, 164, 180, 64);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(110.5, 164.5, 179, 63);
+        text('PAUSED', 200, 201, 14, '#ece9e1');
       }
     }
 
@@ -625,6 +692,7 @@ export function BotMissileGame({ onBestChange }: Props) {
           aspectRatio: '1 / 1',
           width: 'min(100%, 560px, 68vh)',
           margin: '0 auto',
+          border: '1px solid rgba(255,255,255,0.08)',
           overscrollBehavior: 'contain',
           touchAction: 'none',
         }}

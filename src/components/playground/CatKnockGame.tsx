@@ -320,11 +320,147 @@ export function CatKnockGame({ onBestChange }: Props) {
       ctx!.fillRect(a, b, w, h);
     }
 
-    function text(v: string, a: number, y: number, n: number) {
-      ctx!.fillStyle = '#f5f0e6';
-      ctx!.font = 'bold ' + n + 'px monospace';
-      ctx!.textAlign = 'center';
+    function text(
+      v: string,
+      a: number,
+      y: number,
+      n: number,
+      col = '#ece9e1',
+      al: CanvasTextAlign = 'center'
+    ) {
+      ctx!.fillStyle = col;
+      ctx!.font = '600 ' + n + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx!.textAlign = al;
       ctx!.fillText(v, a, y);
+    }
+
+    function drawItemSprite(o: Item) {
+      const hw = o.w / 2;
+      const hh = o.h / 2;
+      const w = o.w;
+      const h = o.h;
+      switch (o.name) {
+        case 'Mug':
+          // Handle on right
+          box('#d6d3c9', hw - 3, -hh + 6, 4, 8);
+          box('#0a0a0a', hw - 2, -hh + 8, 2, 4);
+          // Cream mug body
+          box('#f5f0e6', -hw, -hh + 3, w - 3, h - 3);
+          box('#d6d3c9', -hw + w - 6, -hh + 3, 3, h - 3);
+          // Dark coffee rim + highlight
+          box('#4a2c1d', -hw + 2, -hh + 3, w - 7, 3);
+          box('#ffffff', -hw + 2, -hh + 7, 2, 9);
+          // Tiny steam pixel
+          box('rgba(236,233,225,0.45)', -hw + 5, -hh, 2, 2);
+          box('rgba(236,233,225,0.28)', -hw + 8, -hh - 2, 2, 2);
+          break;
+        case 'Book':
+          // Main cover
+          box(o.col, -hw, -hh, w, h);
+          // Spine shadow on left
+          box('rgba(0,0,0,0.28)', -hw, -hh, 3, h);
+          // Page edge highlight on right
+          box('#ece9e1', hw - 2, -hh + 2, 2, h - 4);
+          // Title bands
+          box('rgba(255,255,255,0.55)', -hw + 4, -hh + 5, w - 7, 2);
+          box('rgba(255,255,255,0.35)', -hw + 4, -hh + 9, w - 8, 2);
+          box('rgba(255,255,255,0.35)', -hw + 4, hh - 7, w - 7, 2);
+          break;
+        case 'Plant':
+          // Layered pixel leaves
+          box('#15803d', -hw + 5, -hh + 2, w - 10, 12);
+          box('#22c55e', -hw + 2, -hh + 6, w - 4, 9);
+          box('#4ade80', -hw + 6, -hh, 4, 6);
+          box('#4ade80', hw - 10, -hh + 2, 4, 6);
+          box('#16a34a', -hw, -hh + 9, 5, 5);
+          box('#16a34a', hw - 5, -hh + 9, 5, 5);
+          // Terracotta pot rim & base
+          box('#c2410c', -hw + 3, hh - 13, w - 6, 4);
+          box('#9a3412', -hw + 5, hh - 9, w - 10, 9);
+          box('#ea580c', -hw + 5, hh - 9, 3, 8);
+          break;
+        case 'Lamp':
+          // Base & slim stand
+          box('#525252', -hw + 4, hh - 4, w - 8, 4);
+          box('#a3a3a3', -2, -hh + 14, 4, h - 18);
+          // Glowing amber shade
+          box('#fbbf24', -hw + 2, -hh, w - 4, 15);
+          box('#f59e0b', -hw, -hh + 6, w, 9);
+          box('#fef08a', -hw + 4, -hh + 2, 4, 11);
+          box('#d97706', -hw, -hh + 14, w, 2);
+          break;
+        case 'Clock':
+          // Rounded-pixel casing
+          box('#f87171', -hw + 2, -hh, w - 4, h);
+          box('#f87171', -hw, -hh + 2, w, h - 4);
+          box('#991b1b', -hw + 2, hh - 2, w - 4, 2);
+          // Light face
+          box('#f5f0e6', -hw + 4, -hh + 4, w - 8, h - 8);
+          // Clock hands
+          box('#0a0a0a', -1, -hh + 6, 2, 7);
+          box('#0a0a0a', -1, -1, 6, 2);
+          box('#ff2b24', -1, -1, 2, 2);
+          break;
+        case 'Vase':
+          // Narrow neck & lip
+          box('#f0abfc', -hw + 5, -hh, w - 10, 3);
+          box('#e879f9', -hw + 6, -hh + 3, w - 12, 9);
+          // Wider body
+          box('#e879f9', -hw + 2, -hh + 12, w - 4, h - 16);
+          box('#c026d3', -hw, -hh + 16, w, h - 22);
+          // Base
+          box('#86198f', -hw + 4, hh - 4, w - 8, 4);
+          // Highlight stripe
+          box('rgba(255,255,255,0.55)', -hw + 5, -hh + 13, 3, h - 19);
+          break;
+        case 'Frame':
+          // Dark outer border
+          box('#78716c', -hw, -hh, w, h);
+          box('#292524', -hw + 2, -hh + 2, w - 4, h - 4);
+          // Inner canvas mat
+          box('#ece9e1', -hw + 4, -hh + 4, w - 8, h - 8);
+          // Minimal pixel landscape inside
+          box('#60a5fa', -hw + 5, -hh + 5, w - 10, 9);
+          box('#22c55e', -hw + 5, hh - 11, w - 10, 6);
+          box('#ff2b24', hw - 10, -hh + 7, 3, 3);
+          break;
+        case 'Fishbowl':
+          // Glass rim & outer bowl
+          box('#e0f2fe', -hw + 6, -hh, w - 12, 3);
+          box('#bae6fd', -hw + 2, -hh + 3, w - 4, h - 5);
+          box('#7dd3fc', -hw, -hh + 7, w, h - 12);
+          // Cyan water fill
+          box('#0284c7', -hw + 3, -hh + 10, w - 6, h - 13);
+          box('#38bdf8', -hw + 3, -hh + 10, w - 6, 4);
+          // Tiny orange pixel fish
+          box('#f97316', -5, 1, 7, 4);
+          box('#fb923c', 2, 0, 3, 6);
+          box('#0a0a0a', -4, 2, 1, 1);
+          // Glass highlight & flat base
+          box('rgba(255,255,255,0.65)', -hw + 5, -hh + 6, 2, 12);
+          box('#0369a1', -hw + 7, hh - 2, w - 14, 2);
+          break;
+        case 'TV':
+          // Dark bezel
+          box('#334155', -hw, -hh, w, h - 5);
+          box('#1e293b', -hw + 2, -hh + 2, w - 4, h - 9);
+          // Screen panel
+          box('#0f172a', -hw + 4, -hh + 4, w - 8, h - 13);
+          // Subtle screen reflection stripe
+          box('rgba(148,163,184,0.22)', -hw + 7, -hh + 6, 10, h - 17);
+          box('rgba(236,233,225,0.12)', -hw + 20, -hh + 6, 4, h - 17);
+          // Power LED
+          box('#ff2b24', hw - 7, hh - 8, 2, 2);
+          // Stand feet
+          box('#475569', -hw + 12, hh - 5, 6, 5);
+          box('#475569', hw - 18, hh - 5, 6, 5);
+          box('#64748b', -hw + 9, hh - 2, 12, 2);
+          box('#64748b', hw - 21, hh - 2, 12, 2);
+          break;
+        default:
+          box(o.col, -hw, -hh, w, h);
+          box('rgba(0,0,0,.35)', -hw + 4, -hh + 5, w - 8, 4);
+      }
     }
 
     function draw() {
@@ -334,10 +470,14 @@ export function CatKnockGame({ onBestChange }: Props) {
         ctx!.translate(Math.random() * 8 - 4, Math.random() * 8 - 4);
       }
       for (let i = 0; i < 400; i += 25) {
-        box('#181818', i, 0, 1, 400);
-        box('#181818', 0, i, 400, 1);
+        box('#141414', i, 0, 1, 400);
+        box('#141414', 0, i, 400, 1);
       }
-      for (const [a, b, y] of SHELVES) box('#8b6b4a', a, y, b - a, 7);
+      for (const [a, b, y] of SHELVES) {
+        box('#785a3a', a, y, b - a, 2);
+        box('#5c452d', a, y + 2, b - a, 3);
+        box('#4a3724', a, y + 5, b - a, 2);
+      }
       box('#f97316', 24, 108, 28, 22);
       box('#f97316', 30, 94, 24, 20);
       box('#f97316', 30, 87, 7, 8);
@@ -352,12 +492,11 @@ export function CatKnockGame({ onBestChange }: Props) {
         ctx!.save();
         ctx!.translate(o.x, o.y);
         if (o.air) ctx!.rotate(o.x / 40);
-        box(o.col, -o.w / 2, -o.h / 2, o.w, o.h);
-        box('rgba(0,0,0,.35)', -o.w / 2 + 4, -o.h / 2 + 5, o.w - 8, 4);
+        drawItemSprite(o);
         ctx!.restore();
       }
       for (const p of s.fx) box(p.col, p.x, p.y, 4, 4);
-      for (const p of s.pops) text(p.v, p.x, p.y, 13);
+      for (const p of s.pops) text(p.v, p.x, p.y, 11, '#ece9e1');
 
       if (drag) {
         const v = aim();
@@ -373,17 +512,29 @@ export function CatKnockGame({ onBestChange }: Props) {
         }
       }
 
-      text('Damage $' + s.bill, 200, 22, 16);
-      text('Best $' + Math.max(best, s.bill), 200, 40, 12);
-      if (!s.swiped && !drag) text('Drag right to swipe the mug', 200, 180, 15);
+      // Theme-matched drafting HUD
+      text('DAMAGE', 14, 18, 9, 'rgba(236,233,225,0.5)', 'left');
+      text('$' + s.bill, 58, 18, 11, '#ece9e1', 'left');
+      text('BEST', 330, 18, 9, 'rgba(236,233,225,0.5)', 'right');
+      text('$' + Math.max(best, s.bill), 386, 18, 11, '#35f26a', 'right');
+      if (!s.swiped && !drag) {
+        text('DRAG RIGHT TO SWIPE THE MUG', 200, 184, 11, 'rgba(236,233,225,0.75)');
+      }
       if (s.done) {
-        box('rgba(0,0,0,.75)', 50, 140, 300, 110);
-        text('You owe $' + s.bill, 200, 185, 28);
-        text('Tap to try again', 200, 225, 14);
+        box('rgba(10,10,10,0.88)', 56, 140, 288, 108);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(56.5, 140.5, 287, 107);
+        text('RECEIPT', 200, 162, 9, 'rgba(236,233,225,0.5)');
+        text('You owe $' + s.bill, 200, 194, 24, '#ff2b24');
+        text('TAP TO TRY AGAIN', 200, 224, 10, 'rgba(236,233,225,0.7)');
       }
       if (pausedRef.current) {
-        box('rgba(0,0,0,.65)', 100, 160, 200, 72);
-        text('PAUSED', 200, 204, 22);
+        box('rgba(10,10,10,0.85)', 110, 164, 180, 64);
+        ctx!.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx!.lineWidth = 1;
+        ctx!.strokeRect(110.5, 164.5, 179, 63);
+        text('PAUSED', 200, 201, 14, '#ece9e1');
       }
     }
 
@@ -506,6 +657,7 @@ export function CatKnockGame({ onBestChange }: Props) {
           aspectRatio: '1 / 1',
           width: 'min(100%, 560px, 68vh)',
           margin: '0 auto',
+          border: '1px solid rgba(255,255,255,0.08)',
           overscrollBehavior: 'contain',
           touchAction: 'none',
         }}
