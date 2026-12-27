@@ -25,8 +25,8 @@
   padding: 20px 18px 16px;
   color: t.$ink;
 
-  @include m.phone {
-    padding: 18px 14px 14px;
+  @media (max-width: 640px) {
+    padding: 12px 10px 10px;
   }
 
   @include m.desktop {
@@ -111,9 +111,9 @@
   width: 100%;
   min-width: 0;
 
-  @include m.phone {
-    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-    gap: 6px;
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 4px;
   }
 }
 
@@ -140,6 +140,11 @@
     border-color 0.16s ease,
     background-color 0.16s ease,
     color 0.16s ease;
+
+  @media (max-width: 640px) {
+    padding: 4px 2px;
+    aspect-ratio: 1 / 0.92;
+  }
 
   &:hover,
   &:focus-visible {
@@ -199,10 +204,10 @@
   letter-spacing: 0.04em;
   transition: color 0.16s ease;
 
-  @include m.phone {
-    top: 4px;
-    left: 4px;
-    font-size: 7.5px;
+  @media (max-width: 640px) {
+    top: 3px;
+    left: 3px;
+    font-size: 6.5px;
   }
 }
 
@@ -213,8 +218,9 @@
   margin-top: 2px;
   transition: color 0.16s ease;
 
-  @include m.phone {
-    font-size: 16px;
+  @media (max-width: 640px) {
+    font-size: 13px;
+    margin-top: 1px;
   }
 }
 
@@ -227,8 +233,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  @include m.phone {
-    font-size: 7px;
+  @media (max-width: 640px) {
+    margin-top: 2px;
+    font-size: 6px;
   }
 }
 
@@ -241,6 +248,12 @@
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
+
+  @media (max-width: 640px) {
+    gap: 6px 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+  }
 }
 
 .filterRow {
@@ -268,10 +281,10 @@
     border-color: rgba(255, 255, 255, 0.5);
   }
 
-  @include m.phone {
-    min-height: 36px;
-    padding: 0 10px;
-    font-size: 10px;
+  @media (max-width: 640px) {
+    min-height: 30px;
+    padding: 0 7px;
+    font-size: 8.5px;
   }
 }
 
@@ -302,8 +315,8 @@
   color: t.$dim;
   white-space: nowrap;
 
-  @include m.phone {
+  @media (max-width: 640px) {
     white-space: normal;
-    font-size: 9px;
+    font-size: 8px;
   }
 }

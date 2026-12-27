@@ -316,6 +316,13 @@
     cursor: pointer;
     touch-action: pan-x;
 
+    // On touch/coarse pointers, ignore accidental track taps while scrolling:
+    // vertical scroll passes straight through; only dragging the thumb changes values.
+    @media (pointer: coarse) {
+      touch-action: pan-y;
+      pointer-events: none;
+    }
+
     @include m.phone {
       height: 28px;
     }
@@ -340,6 +347,11 @@
       border: 1px solid #0a0a0a;
       border-radius: 0;
       transition: background-color 0.14s ease, border-color 0.14s ease;
+
+      @media (pointer: coarse) {
+        pointer-events: auto;
+        touch-action: pan-x;
+      }
 
       @include m.phone {
         width: 16px;
@@ -372,6 +384,11 @@
       border: 1px solid #0a0a0a;
       border-radius: 0;
       transition: background-color 0.14s ease, border-color 0.14s ease;
+
+      @media (pointer: coarse) {
+        pointer-events: auto;
+        touch-action: pan-x;
+      }
 
       @include m.phone {
         width: 16px;
