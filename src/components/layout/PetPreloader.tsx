@@ -7,19 +7,17 @@ import styles from './PetPreloader.module.scss';
 
 const SESSION_KEY = 'portfolio_pet_booted';
 const PET_STORAGE_KEY = 'portfolio_pet_id';
-const MIN_RUN_MS = 1050;
-const MAX_WAIT_MS = 2000;
-
-interface TrailDot {
-  x: number;
-  y: number;
-  bornAt: number;
-}
+const RUN_MS = 960;
+const FINISH_MS = 180;
+const TOTAL_MS = RUN_MS + FINISH_MS; // ~1.14s total
+const MAX_WAIT_MS = 1800;
 
 export function PetPreloader() {
   const { markLoaderDone } = usePortfolioUi();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [phase, setPhase] = useState<'boot' | 'quick' | 'exiting' | 'gone'>('boot');
+  const gridRef = useRef<HTMLDivElement>(null);
+  const readoutRef = useRef<HTMLElement>(null);
+  const [phase, setPhase] = useState<'boot' | 'reduced' | 'quick' | 'exiting' | 'gone'>('boot');
 
   useEffect(() => {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,8 +28,8 @@ export function PetPreloader() {
       alreadyBooted = false;
     }
 
-    // Subsequent refreshes in the same tab or reduced-motion: quick 0.15s fade
-    if (calm || alreadyBooted) {
+    // Subsequent refreshes in the same tab: fast 0.16s fade
+    if (alreadyBooted) {
       const t1 = window.setTimeout(() => setPhase('quick'), 0);
       const t2 = window.setTimeout(() => {
         setPhase('gone');
@@ -49,7 +47,7 @@ export function PetPreloader() {
       // ignore storage errors
     }
 
-    // Pick visitor's saved pet from localStorage (fallback: cat)
+    // Pick visitor's last-used pet from localStorage (fallback: cat)
     let chosen: PetId = 'cat';
     try {
       const saved = window.localStorage.getItem(PET_STORAGE_KEY) as PetId | null;
@@ -64,8 +62,97 @@ export function PetPreloader() {
     const ctx = canvas?.getContext('2d');
     const W = 380;
     const H = 96;
-    const BASELINE_Y = 72;
-    const PX = 3; // Crisp 3px sprite blocks sized cleanly for upgraded 12-13px tall sprites
+    const TRACK_L = 16;
+    const TRACK_R = W - 20;
+    const BASELINE_Y = 70;
+    const PX = 3;
+
+    const drawSprite = (frame: readonly string[], drawX: number, baselineY: number, hopY: number) => {
+      if (!ctx || frame.length === 0) return;
+      let lastSolid = frame.length - 1;
+      for (let r = frame.length - 1; r >= 0; r -= 1) {
+        if (/[a-z]/i.test(frame[r] ?? '')) {
+          lastSolid = r;
+          break;
+        }
+      }
+      const startY = Math.round(baselineY - (lastSolid + 1) * PX + hopY);
+      const startX = Math.round(drawX);
+      for (let r = 0; r < frame.length; r += 1) {
+        const row = frame[r];
+        if (!row) continue;
+        for (let c = 0; c < row.length; c += 1) {
+          const ch = row[c] ?? '.';
+          if (ch === '.') continue;
+          ctx.fillStyle = getPetColor(chosen, ch);
+          ctx.fillRect(startX + c * PX, startY + r * PX, PX, PX);
+        }
+      }
+    };
+
+    const drawTrackAndMarker = (fillX: number, scanProgress = -1) => {
+      if (!ctx) return;
+      // Faint dashed baseline
+      ctx.save();
+      ctx.strokeStyle = 'rgba(236, 233, 225, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(TRACK_L, BASELINE_Y);
+      ctx.lineTo(TRACK_R, BASELINE_Y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Solid red filled track laid behind the pet
+      const clampedFill = Math.max(TRACK_L, Math.min(TRACK_R, fillX));
+      ctx.fillStyle = '#ff2b24';
+      ctx.fillRect(TRACK_L, BASELINE_Y - 1, Math.round(clampedFill - TRACK_L), 2);
+
+      // Finish marker square
+      ctx.fillStyle = scanProgress >= 0 && chosen === 'bot' ? '#22d3ee' : '#ff2b24';
+      ctx.fillRect(TRACK_R - 4, BASELINE_Y - 4, 8, 8);
+
+      // BOT cyan scan pulse on finish
+      if (scanProgress >= 0 && chosen === 'bot') {
+        const r = 6 + scanProgress * 20;
+        const alpha = Math.max(0, 1 - scanProgress);
+        ctx.save();
+        ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(
+          Math.round(TRACK_R - r),
+          Math.round(BASELINE_Y - r),
+          Math.round(r * 2),
+          Math.round(r * 2)
+        );
+        ctx.restore();
+      }
+    };
+
+    // Reduced motion: show completed grid + still pet at 100%, then fade smoothly out
+    if (calm) {
+      const t0 = window.setTimeout(() => {
+        setPhase('reduced');
+        if (gridRef.current) gridRef.current.style.clipPath = 'inset(0 0% 0 0)';
+        if (readoutRef.current) readoutRef.current.textContent = '100%';
+        if (ctx) {
+          ctx.clearRect(0, 0, W, H);
+          drawTrackAndMarker(TRACK_R);
+          const idleFrame = pet.frames.idle[0];
+          if (idleFrame) drawSprite(idleFrame, TRACK_R - pet.width * PX, BASELINE_Y - 2, 0);
+        }
+      }, 0);
+      const t1 = window.setTimeout(() => setPhase('exiting'), 220);
+      const t2 = window.setTimeout(() => {
+        setPhase('gone');
+        markLoaderDone();
+      }, 500);
+      return () => {
+        window.clearTimeout(t0);
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
 
     const start = performance.now();
     let fontsReady = false;
@@ -73,10 +160,9 @@ export function PetPreloader() {
       fontsReady = true;
     });
 
-    const trails: TrailDot[] = [];
-    let lastTrailAt = 0;
     let rafId = 0;
     let finished = false;
+    let lastPct = -1;
 
     const triggerExit = () => {
       if (finished) return;
@@ -85,84 +171,70 @@ export function PetPreloader() {
       window.setTimeout(() => {
         setPhase('gone');
         markLoaderDone();
-      }, 400);
+      }, 300);
     };
 
-    // Hard failsafe outside rAF so mobile browsers can never stay stuck on black
+    // Hard failsafe outside rAF so mobile browsers never get stuck
     const failsafeTimer = window.setTimeout(triggerExit, MAX_WAIT_MS);
 
     const draw = (now: number) => {
       const elapsed = now - start;
-      const t = Math.min(1, elapsed / MIN_RUN_MS);
+      const runT = Math.min(1, elapsed / RUN_MS);
+      const inFinish = elapsed >= RUN_MS;
+      const finishT = inFinish ? Math.min(1, (elapsed - RUN_MS) / FINISH_MS) : 0;
+
+      const pct = Math.round(runT * 100);
+      if (pct !== lastPct) {
+        lastPct = pct;
+        if (readoutRef.current) readoutRef.current.textContent = `${pct}%`;
+      }
+
+      // Lay down drafting-grid tiles seamlessly behind the running pet
+      if (gridRef.current) {
+        const rightInset = Math.max(0, 100 - runT * 100);
+        gridRef.current.style.clipPath = `inset(0 ${rightInset.toFixed(2)}% 0 0)`;
+      }
 
       if (ctx) {
         ctx.clearRect(0, 0, W, H);
+        const petW = pet.width * PX;
+        const maxPetX = TRACK_R - petW - 4;
+        const petX = TRACK_L + runT * (maxPetX - TRACK_L);
+        const fillX = petX + petW * 0.72;
 
-        // Subtle 1px dashed horizontal baseline across track
-        ctx.save();
-        ctx.strokeStyle = 'rgba(236, 233, 225, 0.24)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([4, 5]);
-        ctx.beginPath();
-        ctx.moveTo(12, BASELINE_Y);
-        ctx.lineTo(W - 12, BASELINE_Y);
-        ctx.stroke();
-        ctx.restore();
+        drawTrackAndMarker(inFinish ? TRACK_R : fillX, inFinish ? finishT : -1);
 
-        // Pet starts visibly at the left edge of the track and runs right
-        const petH = pet.height * PX;
-        const x = 12 + t * (W - 20);
-
-        // One crisp micro-hop near the right side of the track
         let hopY = 0;
-        if (t > 0.72 && t < 0.94) {
-          const hp = (t - 0.72) / 0.22;
-          hopY = -Math.sin(hp * Math.PI) * 16;
-        } else if (pet.hopWalk) {
-          hopY = -Math.abs(Math.sin(elapsed * 0.015)) * 7;
-        }
+        let frame: readonly string[] | undefined;
 
-        // Drop a subtle 6x6px red/orange pixel trail behind each step
-        if (now - lastTrailAt > 48 && x > 8 && x < W - 18) {
-          lastTrailAt = now;
-          trails.push({ x: x + 2, y: BASELINE_Y - 6, bornAt: now });
-        }
-
-        for (let i = trails.length - 1; i >= 0; i -= 1) {
-          const dot = trails[i]!;
-          const age = now - dot.bornAt;
-          if (age > 420) {
-            trails.splice(i, 1);
-            continue;
+        if (inFinish) {
+          // Personal pet-specific finish (~180ms at 100%)
+          if (chosen === 'cat') {
+            hopY = -Math.sin(finishT * Math.PI) * 14;
+            frame = pet.frames.happy[0] ?? pet.frames.idle[0];
+          } else if (chosen === 'bun') {
+            hopY = -Math.sin(finishT * Math.PI) * 18;
+            frame = pet.frames.happy[0] ?? pet.frames.idle[0];
+          } else {
+            frame = pet.frames.happy[0] ?? pet.frames.idle[0];
           }
-          const alpha = (1 - age / 420) * 0.78;
-          ctx.fillStyle = age < 140 ? `rgba(255, 43, 36, ${alpha.toFixed(3)})` : `rgba(255, 79, 36, ${(alpha * 0.7).toFixed(3)})`;
-          ctx.fillRect(Math.round(dot.x), Math.round(dot.y), 6, 6);
-        }
-
-        // Draw crisp pixel pet sprite frame
-        if (runFrames.length > 0) {
-          const frameIdx = Math.floor(elapsed / 95) % runFrames.length;
-          const frame = runFrames[frameIdx];
           if (frame) {
-            const drawY = Math.round(BASELINE_Y - petH + hopY);
-            const drawX = Math.round(x);
-
-            for (let r = 0; r < frame.length; r += 1) {
-              const row = frame[r];
-              if (!row) continue;
-              for (let c = 0; c < row.length; c += 1) {
-                const ch = row[c] ?? '.';
-                if (ch === '.') continue;
-                ctx.fillStyle = getPetColor(chosen, ch);
-                ctx.fillRect(drawX + c * PX, drawY + r * PX, PX, PX);
-              }
-            }
+            const targetX = chosen === 'bot' ? maxPetX : maxPetX + 6 * finishT;
+            drawSprite(frame, targetX, BASELINE_Y - 2, hopY);
+          }
+        } else {
+          if (pet.hopWalk) {
+            hopY = -Math.abs(Math.sin(elapsed * 0.016)) * 8;
+          }
+          const frameIdx = Math.floor(elapsed / 100) % runFrames.length;
+          frame = runFrames[frameIdx] ?? pet.frames.idle[0];
+          if (frame) {
+            drawSprite(frame, petX, BASELINE_Y - 2, hopY);
           }
         }
       }
 
-      if ((elapsed >= MIN_RUN_MS && fontsReady) || elapsed >= MAX_WAIT_MS) {
+      if ((elapsed >= TOTAL_MS && fontsReady) || elapsed >= MAX_WAIT_MS) {
         triggerExit();
         return;
       }
@@ -186,18 +258,25 @@ export function PetPreloader() {
         phase === 'exiting'
           ? styles.exiting
           : phase === 'quick'
-            ? styles.quickFade
-            : ''
+          ? styles.quickFade
+          : ''
       }`}
       aria-hidden="true"
     >
+      <div ref={gridRef} className={styles.gridLayer} />
+
       {phase !== 'quick' && (
-        <canvas
-          ref={canvasRef}
-          width={380}
-          height={96}
-          className={styles.track}
-        />
+        <div className={styles.stage}>
+          <canvas
+            ref={canvasRef}
+            width={380}
+            height={96}
+            className={styles.track}
+          />
+          <div className={styles.readout}>
+            BOOT.SYS · <strong ref={readoutRef}>0%</strong>
+          </div>
+        </div>
       )}
     </div>
   );

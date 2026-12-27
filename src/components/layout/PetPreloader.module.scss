@@ -1,3 +1,5 @@
+@use '../../styles/tokens' as t;
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -5,39 +7,67 @@
   background: #0a0a0a;
   display: grid;
   place-items: center;
-  clip-path: inset(0 0 0% 0);
   opacity: 1;
-  transition: clip-path 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.15s ease;
-  will-change: clip-path, opacity;
-
-  // Avoid Android Chrome clip-path compositor stalls on mobile
-  @media (max-width: 767px) {
-    clip-path: none;
-    will-change: opacity;
-    transition: opacity 0.22s ease;
-  }
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 
 .exiting {
-  clip-path: inset(0 0 100% 0);
+  opacity: 0;
   pointer-events: none;
-
-  @media (max-width: 767px) {
-    clip-path: none;
-    opacity: 0;
-  }
 }
 
 .quickFade {
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+// Drafting grid revealed left-to-right behind the running pet
+.gridLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
+  clip-path: inset(0 100% 0 0);
+  will-change: clip-path;
+
+  @media (max-width: 640px) {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.075) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.075) 1px, transparent 1px);
+  }
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .track {
   display: block;
-  width: min(380px, 84vw);
+  width: min(380px, 86vw);
   height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.readout {
+  font: 600 9.5px/1 t.$font-mono;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8d8a84;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: t.$ink;
+    font-weight: 700;
+  }
 }
