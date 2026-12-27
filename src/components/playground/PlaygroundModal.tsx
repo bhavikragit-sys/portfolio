@@ -184,7 +184,7 @@ export function PlaygroundModal() {
             )}
             <span id="playground-modal-title" className={styles.fileTag}>
               <i className={styles.fileDot} aria-hidden="true" />
-              {activeMeta ? activeMeta.file : 'playground.sys · 3 pet mini-games'}
+              {activeMeta ? activeMeta.file : 'arcade.sys · 3 pet mini-games'}
             </span>
           </div>
 

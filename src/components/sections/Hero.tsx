@@ -117,26 +117,42 @@ export function Hero() {
           type="button"
           className={styles.playgroundLauncher}
           onClick={openPlayground}
-          aria-label="Open playground arcade"
+          aria-label="Open arcade"
         >
           <svg
-            viewBox="0 0 11 8"
-            width="28"
+            viewBox="0 0 14 16"
+            width="24"
             height="28"
             shapeRendering="crispEdges"
             aria-hidden="true"
             className={styles.playgroundIcon}
           >
-            <path
-              fill="currentColor"
-              d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v1H0zM2 5h7v1H2zM10 5h1v1h-1zM0 6h1v1H0zM2 6h1v1H2zM8 6h1v1H8zM10 6h1v1h-1zM3 7h2v1H3zM6 7h2v1H6z"
-            />
-            <rect x="3" y="3" width="1" height="1" fill="#ff2b24" />
-            <rect x="7" y="3" width="1" height="1" fill="#ff2b24" />
+            {/* Muted cabinet shell */}
+            <rect x="2" y="0" width="10" height="1" fill="#6b6b6b" />
+            <rect x="1" y="1" width="12" height="3" fill="#6b6b6b" />
+            <rect x="2" y="1" width="10" height="2" fill="#1f1f1f" />
+            {/* Subtle marquee accent */}
+            <rect x="3" y="2" width="4" height="1" fill="#ece9e1" />
+            <rect x="8" y="2" width="2" height="1" fill="#ff2b24" />
+            {/* Screen bezel */}
+            <rect x="2" y="4" width="10" height="6" fill="#6b6b6b" />
+            <rect x="3" y="5" width="8" height="4" fill="#0a0a0a" />
+            <rect x="4" y="6" width="2" height="1" fill="#ece9e1" />
+            <rect x="8" y="7" width="1" height="1" fill="#6b6b6b" />
+            {/* Control deck */}
+            <rect x="1" y="10" width="12" height="2" fill="#ece9e1" />
+            <rect x="3" y="10" width="1" height="1" fill="#0a0a0a" />
+            <rect x="4" y="9" width="1" height="1" fill="#ff2b24" />
+            <rect x="9" y="10" width="1" height="1" fill="#ff2b24" />
+            <rect x="11" y="10" width="1" height="1" fill="#6b6b6b" />
+            {/* Base */}
+            <rect x="2" y="12" width="10" height="4" fill="#6b6b6b" />
+            <rect x="3" y="12" width="8" height="3" fill="#171717" />
+            <rect x="6" y="13" width="2" height="2" fill="#2c2c2c" />
           </svg>
           <span className={styles.playgroundLabel}>
             <i className={styles.playgroundDot} aria-hidden="true" />
-            playground
+            arcade
           </span>
         </button>
 

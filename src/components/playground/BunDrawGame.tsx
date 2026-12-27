@@ -671,9 +671,7 @@ export function BunDrawGame({ onBestChange }: Props) {
         className={styles.canvasWrap}
         style={{
           aspectRatio: '1 / 1',
-          width: 'min(100%, 560px, 68vh)',
-          margin: '0 auto',
-          border: '1px solid rgba(255,255,255,0.08)',
+          width: '100%',
           overscrollBehavior: 'contain',
           touchAction: 'none',
         }}
