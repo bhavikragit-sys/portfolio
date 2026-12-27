@@ -1,129 +1,116 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PETS, getPetColor } from '@/data/pets';
+import { isSfxMuted, unlockSfx } from './sfx';
 import {
-  drawDraftingBackdrop,
   prefersReducedMotion,
   readBestScore,
   writeBestScore,
 } from './types';
-import {
-  playBirdBonk,
-  playCarrot,
-  playMiss,
-  playPenGlide,
-} from './sfx';
 import styles from './PlaygroundModal.module.scss';
 
-const W = 640;
-const H = 400;
-const GROUND_Y = 310;
-const GRAVITY = 880;
-const MAX_INK = 300;
-const INK_REFILL = 100;
+interface Props {
+  onBestChange: (score: number) => void;
+}
 
 interface Pt {
   x: number;
   y: number;
 }
-interface StrokeLine {
-  pts: Pt[];
-  life: number;
-  maxLife: number;
-  hp: number;
+
+interface Line {
+  a: Pt;
+  b: Pt;
 }
-interface GroundSeg {
-  x1: number;
-  x2: number;
-}
-interface Spike {
+
+interface Obs {
+  type: 'gap' | 'spike' | 'bird';
   x: number;
   w: number;
-  h: number;
+  y: number;
+  n: number;
+  dead?: number;
 }
+
 interface Carrot {
   x: number;
   y: number;
-  taken: boolean;
+  got?: number;
+  miss?: number;
 }
-interface Bird {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  stun: number;
-  spin: number;
-  alive: boolean;
-}
-interface Particle {
+
+interface Fx {
   x: number;
   y: number;
   vx: number;
   vy: number;
   life: number;
-  color: string;
+  col: string;
 }
 
-function chaikinSmooth(raw: Pt[]): Pt[] {
-  if (raw.length < 3) return raw;
-  const out: Pt[] = [raw[0]!];
-  for (let i = 0; i < raw.length - 1; i += 1) {
-    const a = raw[i]!;
-    const b = raw[i + 1]!;
-    out.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 });
-    out.push({ x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
-  }
-  out.push(raw[raw.length - 1]!);
-  return out;
+interface Pop {
+  x: number;
+  y: number;
+  v: string;
+  life: number;
 }
 
-function closestPointOnSeg(
-  px: number,
-  py: number,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number
-) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len2 = dx * dx + dy * dy;
-  if (len2 < 0.0001) return { x: x1, y: y1, t: 0 };
-  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
-  return { x: x1 + t * dx, y: y1 + t * dy, t };
+interface State {
+  d: number;
+  t: number;
+  y: number;
+  vy: number;
+  ink: number;
+  lines: Line[];
+  obs: Obs[];
+  car: Carrot[];
+  fx: Fx[];
+  pops: Pop[];
+  next: number;
+  n: number;
+  score: number;
+  combo: number;
+  squash: number;
+  shake: number;
+  ground: boolean;
+  on: boolean;
+  over: boolean;
+  wait: number;
 }
 
-export function BunDrawGame({ onBestChange }: { onBestChange: (best: number) => void }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+const BUN_SPRITE = [
+  '.....ww.ww..',
+  '.....wp.wp..',
+  '.....wp.wp..',
+  '.....wwwww..',
+  '....wwwwkww.',
+  '.wwwwwwwwwwp',
+  'twwwwwwwwww.',
+  'twwwwwwwww..',
+  '.wwwwwwww...',
+];
+
+const BUN_PAL: Record<string, string> = {
+  w: '#f5f0e6',
+  p: '#fda4af',
+  k: '#0a0a0a',
+  t: '#fecdd3',
+};
+
+export function BunDrawGame({ onBestChange }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onBestRef = useRef(onBestChange);
-  const [hud, setHud] = useState({ score: 0, best: 0, ink: MAX_INK, mult: 1 });
-  const [status, setStatus] = useState<'playing' | 'paused' | 'over'>('playing');
-  const [isTouch, setIsTouch] = useState(false);
-
-  const statusRef = useRef<'playing' | 'paused' | 'over'>('playing');
-  const restartRef = useRef<() => void>(() => {});
+  const pausedRef = useRef(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     onBestRef.current = onBestChange;
   }, [onBestChange]);
 
-  useEffect(() => {
-    statusRef.current = status;
-  }, [status]);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px), (pointer: coarse)');
-    const sync = () => setIsTouch(mq.matches);
-    const t = window.setTimeout(sync, 0);
-    mq.addEventListener('change', sync);
-    return () => {
-      window.clearTimeout(t);
-      mq.removeEventListener('change', sync);
-    };
+  const togglePause = useCallback(() => {
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
   }, []);
-
-  const handleRestart = useCallback(() => restartRef.current(), []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -132,701 +119,563 @@ export function BunDrawGame({ onBestChange }: { onBestChange: (best: number) => 
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = 400 * dpr;
+    canvas.height = 400 * dpr;
 
     const calm = prefersReducedMotion();
-    const runFrames = PETS.bun.frames.chase.length > 0 ? PETS.bun.frames.chase : PETS.bun.frames.walk;
-
     let best = readBestScore('bun_draw');
-    let score = 0;
-    let dist = 0;
-    let ink = MAX_INK;
-    let carrotStreak = 0;
-    let lastCarrotAt = -10;
-    let shake = 0;
-    let animTime = 0;
+    let last = 0;
+    let raf = 0;
+    let pen: Pt | null = null;
+    let ac: AudioContext | null = null;
+    let s: State;
 
-    let bx = 132;
-    let by = GROUND_Y;
-    let bvx = 175;
-    let bvy = 0;
-    let camX = 0;
-    let grounded = true;
-    let squash = 1;
-
-    let segments: GroundSeg[] = [];
-    let spikes: Spike[] = [];
-    let carrots: Carrot[] = [];
-    let birds: Bird[] = [];
-    let lines: StrokeLine[] = [];
-    let activeStroke: Pt[] | null = null;
-    let particles: Particle[] = [];
-    let worldGenX = 0;
-    let lastPenSfxAt = 0;
-
-    // 3-step slow-mo tutorial: Gap -> Spike -> Bird
-    let tutStep: 0 | 1 | 2 | 3 = 0;
-    let tutActive = false;
-
-    const syncHud = () => {
-      if (score > best) {
-        best = writeBestScore('bun_draw', score);
-        onBestRef.current(best);
+    function beep(
+      f: number,
+      to: number,
+      len: number,
+      type: OscillatorType = 'square',
+      vol = 0.05
+    ) {
+      if (isSfxMuted() || !ac) return;
+      try {
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        const t = ac.currentTime;
+        o.type = type;
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(to, t + len);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        o.connect(g).connect(ac.destination);
+        o.start(t);
+        o.stop(t + len);
+      } catch {
+        // ignore audio errors
       }
-      const mult = Math.min(4, 1 + Math.floor(carrotStreak / 2));
-      setHud({ score, best, ink: Math.round(ink), mult });
-    };
+    }
 
-    const burst = (x: number, y: number, color: string, count = 8) => {
-      for (let i = 0; i < count; i += 1) {
-        particles.push({
-          x,
+    function reset() {
+      pen = null;
+      s = {
+        d: 0,
+        t: 0,
+        y: 300,
+        vy: 0,
+        ink: 300,
+        lines: [],
+        obs: [],
+        car: [],
+        fx: [],
+        pops: [],
+        next: 480,
+        n: 0,
+        score: 0,
+        combo: 0,
+        squash: 0,
+        shake: 0,
+        ground: true,
+        on: false,
+        over: false,
+        wait: 0,
+      };
+    }
+
+    function burst(a: number, y: number, col: string, n: number) {
+      for (let i = 0; i < n; i++) {
+        s.fx.push({
+          x: a,
           y,
-          vx: (Math.random() - 0.5) * 140,
-          vy: -30 - Math.random() * 110,
-          life: 0.35 + Math.random() * 0.2,
-          color,
+          vx: Math.random() * 160 - 80,
+          vy: -Math.random() * 140,
+          life: 0.3 + Math.random() * 0.3,
+          col,
         });
       }
-    };
+    }
 
-    const generateAhead = () => {
-      while (worldGenX < camX + W + 420) {
-        if (worldGenX === 0) {
-          // Safe runway + Tutorial Step 1 (Gap), Step 2 (Spike), Step 3 (Bird)
-          segments.push({ x1: 0, x2: 360 });
-          // Gap at 360..470
-          carrots.push({ x: 415, y: GROUND_Y - 38, taken: false });
-          segments.push({ x1: 470, x2: 760 });
-          // Spike at 660
-          spikes.push({ x: 660, w: 30, h: 28 });
-          carrots.push({ x: 675, y: GROUND_Y - 78, taken: false });
-          segments.push({ x1: 760, x2: 1120 });
-          // Homing bird spawns near 920
-          birds.push({ x: 1090, y: GROUND_Y - 120, vx: -120, vy: 0, stun: 0, spin: 0, alive: true });
-          carrots.push({ x: 960, y: GROUND_Y - 46, taken: false });
-          worldGenX = 1120;
-          continue;
+    function point(e: PointerEvent): Pt {
+      const r = canvas!.getBoundingClientRect();
+      let y = ((e.clientY - r.top) / r.height) * 400;
+      if (Math.abs(y - 300) < 12) y = 300;
+      return { x: ((e.clientX - r.left) / r.width) * 400 + s.d, y };
+    }
+
+    const score = () => ((s.d / 10) | 0) + s.score;
+
+    function end() {
+      s.over = true;
+      s.wait = 0.5;
+      s.shake = 0.35;
+      pen = null;
+      burst(s.d + 100, Math.min(s.y, 390) - 12, '#f5f0e6', 30);
+      beep(220, 40, 0.4, 'sawtooth', 0.08);
+      const cur = score();
+      if (cur > best) {
+        best = writeBestScore('bun_draw', cur);
+        onBestRef.current(best);
+      }
+    }
+
+    function at(l: Line, w: number): number | null {
+      const { a, b } = l;
+      if (a.x === b.x || w < Math.min(a.x, b.x) || w > Math.max(a.x, b.x)) {
+        return null;
+      }
+      return a.y + ((b.y - a.y) * (w - a.x)) / (b.x - a.x);
+    }
+
+    function spawn() {
+      const n = s.n++;
+      const types: ReadonlyArray<'gap' | 'spike' | 'bird'> = ['gap', 'spike', 'bird'];
+      const type: 'gap' | 'spike' | 'bird' =
+        (n < 3 ? types[n] : types[(Math.random() * 3) | 0]) ?? 'gap';
+      const w = type === 'gap' ? (n ? 70 + Math.random() * 70 : 70) : 26;
+      s.obs.push({ type, x: s.next, w, y: 150, n });
+      for (let i = 0; i < 3; i++) {
+        s.car.push({
+          x: s.next + w / 2 - 30 + i * 30,
+          y:
+            type === 'spike'
+              ? 235 - (i === 1 ? 18 : 0)
+              : type === 'gap'
+              ? 270
+              : 200 + i * 12,
+        });
+      }
+      s.next += w + 220 + Math.random() * 100;
+    }
+
+    function step(t: number) {
+      if (pausedRef.current) return;
+      s.shake = Math.max(0, s.shake - t);
+      s.squash *= Math.pow(0.002, t);
+      for (const p of s.fx) {
+        p.x += p.vx * t;
+        p.y += p.vy * t;
+        p.vy += 400 * t;
+        p.life -= t;
+      }
+      for (const p of s.pops) {
+        p.y -= 30 * t;
+        p.life -= t;
+      }
+      s.fx = s.fx.filter((p) => p.life > 0);
+      s.pops = s.pops.filter((p) => p.life > 0);
+      if (s.over) {
+        s.wait -= t;
+        return;
+      }
+      if (!s.on) return;
+
+      const first = s.obs.find((o) => o.n < 3 && o.x + o.w > s.d + 100);
+      const slow =
+        first && first.x - s.d < 260 && first.x - s.d > 110 ? 0.45 : 1;
+      const k = t * slow;
+      s.t += k;
+      s.d += Math.min(220, 100 + s.d / 70) * k;
+      s.ink = Math.min(300, s.ink + 100 * t);
+      while (s.d + 600 > s.next) spawn();
+
+      const w = s.d + 100;
+      const old = s.y;
+      s.vy += 900 * k;
+      let ny = old + s.vy * k;
+      const floors = s.lines
+        .map((l) => at(l, w))
+        .filter((v): v is number => v !== null);
+      if (!s.obs.some((o) => o.type === 'gap' && w > o.x && w < o.x + o.w)) {
+        floors.push(300);
+      }
+      const hit = floors.filter((f) => old <= f + 14 && ny >= f);
+      const was = s.ground;
+      s.ground = hit.length > 0;
+      if (s.ground) {
+        const impact = s.vy;
+        ny = Math.min(...hit);
+        s.vy = Math.max(-340, Math.min(0, (ny - old) / k));
+        if (!was && impact > 150) {
+          s.squash = 0.35;
+          burst(w, ny, '#a8a29e', 8);
+          beep(160, 80, 0.08, 'triangle');
         }
+        if (Math.random() < k * 8) burst(w - 10, ny, '#57534e', 1);
+      }
+      s.y = ny;
 
-        const roll = Math.random();
-        if (roll < 0.36) {
-          // Gap with optional high carrots
-          const gapW = 90 + Math.random() * 55;
-          carrots.push({ x: worldGenX + gapW * 0.5, y: GROUND_Y - 44, taken: false });
-          worldGenX += gapW;
-          const runW = 210 + Math.random() * 120;
-          segments.push({ x1: worldGenX, x2: worldGenX + runW });
-          worldGenX += runW;
-        } else if (roll < 0.72) {
-          const runW = 240 + Math.random() * 120;
-          segments.push({ x1: worldGenX, x2: worldGenX + runW });
-          spikes.push({ x: worldGenX + 100, w: 28, h: 28 + Math.random() * 10 });
-          carrots.push({ x: worldGenX + 114, y: GROUND_Y - 82, taken: false });
-          worldGenX += runW;
-        } else {
-          const runW = 260 + Math.random() * 110;
-          segments.push({ x1: worldGenX, x2: worldGenX + runW });
-          birds.push({
-            x: worldGenX + 260,
-            y: GROUND_Y - 110 - Math.random() * 40,
-            vx: -135,
-            vy: 0,
-            stun: 0,
-            spin: 0,
-            alive: true,
-          });
-          carrots.push({ x: worldGenX + 120, y: GROUND_Y - 52, taken: false });
-          worldGenX += runW;
+      for (const a of s.car) {
+        if (!a.got && Math.hypot(a.x - w, a.y - (s.y - 16)) < 22) {
+          a.got = 1;
+          s.combo++;
+          const v = 5 * Math.min(s.combo, 6);
+          s.score += v;
+          s.ink = Math.min(300, s.ink + 25);
+          s.pops.push({ x: a.x, y: a.y, v: '+' + v, life: 0.7 });
+          burst(a.x, a.y, '#fb923c', 7);
+          beep(500 + Math.min(s.combo, 10) * 80, 1200 + s.combo * 60, 0.1);
+        } else if (!a.got && !a.miss && a.x < w - 30) {
+          a.miss = 1;
+          s.combo = 0;
         }
       }
-    };
 
-    const resetAll = () => {
-      score = 0;
-      dist = 0;
-      ink = MAX_INK;
-      carrotStreak = 0;
-      lastCarrotAt = -10;
-      bx = 132;
-      by = GROUND_Y;
-      bvx = 175;
-      bvy = 0;
-      camX = 0;
-      grounded = true;
-      squash = 1;
-      segments = [];
-      spikes = [];
-      carrots = [];
-      birds = [];
-      lines = [];
-      activeStroke = null;
-      particles = [];
-      worldGenX = 0;
-      tutStep = 0;
-      tutActive = false;
-      generateAhead();
-      statusRef.current = 'playing';
-      setStatus('playing');
-      syncHud();
-    };
+      for (const o of s.obs) {
+        if (o.type === 'spike' && Math.abs(o.x + 13 - w) < 18 && s.y > 282) {
+          end();
+        }
+        if (o.type === 'bird' && !o.dead && o.x - s.d < 400) {
+          o.x -= 50 * k;
+          const dx = w - o.x;
+          const dy = s.y - 12 - o.y;
+          const h = Math.hypot(dx, dy) || 1;
+          o.x += (dx / h) * 30 * k;
+          o.y += (dy / h) * 90 * k;
+          if (
+            s.lines.some((l) => {
+              const v = at(l, o.x);
+              return v !== null && Math.abs(v - o.y) < 14;
+            })
+          ) {
+            o.dead = 1;
+            s.score += 25;
+            s.pops.push({ x: o.x, y: o.y, v: 'Blocked +25', life: 0.8 });
+            burst(o.x, o.y, '#22d3ee', 16);
+            s.shake = 0.15;
+            beep(900, 200, 0.15);
+          } else if (h < 18 && !s.over) {
+            end();
+          }
+        }
+      }
 
-    restartRef.current = resetAll;
-    resetAll();
+      if (s.y > 420 && !s.over) end();
+      s.obs = s.obs.filter((o) => !o.dead && o.x + o.w > s.d - 20);
+      s.car = s.car.filter((a) => !a.got && a.x > s.d - 20);
+      s.lines = s.lines.filter((l) => Math.max(l.a.x, l.b.x) > s.d - 20);
+    }
 
-    const getWorldPos = (clientX: number, clientY: number): Pt => {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((clientX - rect.left) / Math.max(1, rect.width)) * W + camX,
-        y: ((clientY - rect.top) / Math.max(1, rect.height)) * H,
-      };
-    };
+    function box(col: string, a: number, b: number, w: number, h: number) {
+      ctx!.fillStyle = col;
+      ctx!.fillRect(a | 0, b | 0, w, h);
+    }
+
+    function text(
+      v: string | number,
+      y: number,
+      n: number,
+      a = 200,
+      al: CanvasTextAlign = 'center',
+      col = '#f5f0e6'
+    ) {
+      ctx!.fillStyle = col;
+      ctx!.font = 'bold ' + n + 'px monospace';
+      ctx!.textAlign = al;
+      ctx!.fillText(String(v), a, y);
+    }
+
+    function hero() {
+      const sq = calm ? 0 : s.squash;
+      const y = s.y;
+      ctx!.save();
+      ctx!.translate(100, y);
+      ctx!.scale(1 + sq, 1 - sq);
+      BUN_SPRITE.forEach((r, j) =>
+        [...r].forEach((ch, i) => {
+          if (BUN_PAL[ch]) box(BUN_PAL[ch], -18 + i * 3, -33 + j * 3, 3, 3);
+        })
+      );
+      const f = s.ground ? (((s.t * 12) | 0) % 2) * 6 : 3;
+      box('#f5f0e6', -12 + f, -6, 6, 6);
+      box('#f5f0e6', 9 - f, -6, 6, 6);
+      ctx!.restore();
+    }
+
+    function line(
+      col: string,
+      w: number,
+      pts: ReadonlyArray<readonly [number, number, number, number]>
+    ) {
+      ctx!.strokeStyle = col;
+      ctx!.lineWidth = w;
+      ctx!.lineCap = 'round';
+      ctx!.beginPath();
+      for (const [a, b, c2, d] of pts) {
+        ctx!.moveTo(a, b);
+        ctx!.lineTo(c2, d);
+      }
+      ctx!.stroke();
+    }
+
+    function draw() {
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      box('#0a0a0a', 0, 0, 400, 400);
+      if (s.shake && !calm) {
+        ctx!.translate(Math.random() * 8 - 4, Math.random() * 8 - 4);
+      }
+      for (let i = -((s.d * 0.5) % 25); i < 400; i += 25) {
+        box('#181818', i, 0, 1, 400);
+      }
+      for (let i = 0; i < 400; i += 25) box('#181818', 0, i, 400, 1);
+      for (let i = 0; i < 30; i++) {
+        box(
+          '#57534e',
+          (i * 137 - ((s.d * 0.1) % 400) + 800) % 400,
+          40 + ((i * 53) % 170),
+          2,
+          2
+        );
+      }
+      box('#f5f0e6', 320, 60, 30, 30);
+      box('#0a0a0a', 312, 54, 28, 28);
+      for (const [sp, col, h] of [
+        [0.2, '#141418', 90],
+        [0.45, '#1c1b22', 55],
+      ] as const) {
+        for (let i = -1; i < 8; i++) {
+          const a = i * 70 - ((s.d * sp) % 70);
+          const k = Math.floor((s.d * sp) / 70) + i;
+          box(col, a, 300 - h - (((k * 37) % 40) + 40) % 40, 71, h + 40);
+        }
+      }
+      box('#1c1917', 0, 300, 400, 100);
+      box('#a8a29e', 0, 300, 400, 4);
+      for (let i = -(s.d % 40); i < 400; i += 40) {
+        box('#44403c', i, 314, 14, 4);
+      }
+      for (const o of s.obs) {
+        const a = o.x - s.d;
+        if (o.type === 'gap') {
+          box('#000', a, 300, o.w, 100);
+          box('#a8a29e', a - 3, 300, 3, 14);
+          box('#a8a29e', a + o.w, 300, 3, 14);
+        }
+        if (o.type === 'spike') {
+          for (let i = 0; i < 2; i++) {
+            ctx!.fillStyle = '#ef4444';
+            ctx!.beginPath();
+            ctx!.moveTo(a + i * 13, 300);
+            ctx!.lineTo(a + i * 13 + 6.5, 278);
+            ctx!.lineTo(a + i * 13 + 13, 300);
+            ctx!.fill();
+          }
+        }
+        if (o.type === 'bird') {
+          const f = (((s.t * 10) | 0) % 2) * 8;
+          box('#22d3ee', a - 9, o.y - 6, 18, 12);
+          box('#22d3ee', a - 21, o.y - 10 + f, 12, 5);
+          box('#22d3ee', a + 9, o.y - 10 + f, 12, 5);
+          box('#0a0a0a', a - 6, o.y - 2, 4, 4);
+        }
+        if (o.n < 3 && a > 60 && a < 400) {
+          const g: readonly [number, number, number, number] =
+            o.type === 'gap'
+              ? [a - 15, 300, a + o.w + 15, 300]
+              : o.type === 'spike'
+              ? [a - 70, 300, a + 10, 250]
+              : [a - 60, 120, a + 10, 190];
+          ctx!.setLineDash([6, 6]);
+          line('#777', 3, [g]);
+          ctx!.setLineDash([]);
+          const p = (performance.now() / 900) % 1;
+          box(
+            '#fff',
+            g[0] + (g[2] - g[0]) * p - 4,
+            g[1] + (g[3] - g[1]) * p - 4,
+            8,
+            8
+          );
+          text(
+            o.type === 'gap'
+              ? 'Draw a bridge'
+              : o.type === 'spike'
+              ? 'Draw a ramp'
+              : 'Block the bird',
+            80,
+            18
+          );
+        }
+      }
+      for (const a of s.car) {
+        const q = a.x - s.d;
+        const b = a.y + Math.sin(performance.now() / 200 + a.x) * 2;
+        box('#22c55e', q - 2, b - 10, 4, 6);
+        box('#fb923c', q - 5, b - 4, 10, 6);
+        box('#fb923c', q - 3, b + 2, 6, 5);
+        box('#fb923c', q - 1, b + 7, 2, 3);
+      }
+      const l = s.lines.map(
+        (ln) =>
+          [ln.a.x - s.d, ln.a.y, ln.b.x - s.d, ln.b.y] as const
+      );
+      line('rgba(253,164,175,.3)', 12, l);
+      line('#fecdd3', 4, l);
+      if (!(s.over && s.y < 420)) hero();
+      for (const p of s.fx) box(p.col, p.x - s.d, p.y, 3, 3);
+      for (const p of s.pops) text(p.v, p.y, 14, p.x - s.d);
+
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      text(score(), 30, 22, 14, 'left');
+      text('Best ' + Math.max(best, score()), 28, 13, 386, 'right');
+      if (s.combo > 1) text('Carrot streak ' + s.combo, 48, 12, 14, 'left', '#fb923c');
+      text('Ink', 385, 11, 14, 'left');
+      box('#333', 40, 376, 150, 9);
+      box(s.ink < 60 ? '#ef4444' : '#fecdd3', 40, 376, s.ink / 2, 9);
+
+      if (!s.on) {
+        box('rgba(0,0,0,.6)', 0, 90, 400, 120);
+        text('Draw the Way', 140, 32);
+        text('Touch to start, then draw for BUN', 180, 15);
+      }
+      if (s.over) {
+        box('rgba(0,0,0,.65)', 0, 90, 400, 140);
+        text('Game over', 130, 28);
+        text(score(), 175, 36);
+        text('Tap to run again', 210, 14);
+      }
+      if (pausedRef.current) {
+        box('rgba(0,0,0,.65)', 100, 160, 200, 72);
+        text('PAUSED', 204, 22);
+      }
+    }
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch' && e.button !== 0) return;
-      if (statusRef.current !== 'playing') return;
-      canvas.setPointerCapture?.(e.pointerId);
-      activeStroke = [getWorldPos(e.clientX, e.clientY)];
+      unlockSfx();
+      if (!isSfxMuted()) {
+        try {
+          ac = ac || new AudioContext();
+          void ac.resume().catch(() => {});
+        } catch {
+          // ignore
+        }
+      }
+      if (pausedRef.current) {
+        pausedRef.current = false;
+        setPaused(false);
+        return;
+      }
+      if (s.over) {
+        if (s.wait <= 0) reset();
+        return;
+      }
+      s.on = true;
+      canvas.setPointerCapture(e.pointerId);
+      pen = point(e);
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!activeStroke || statusRef.current !== 'playing') return;
-      if (ink <= 1) return;
-      const p = getWorldPos(e.clientX, e.clientY);
-      const prev = activeStroke[activeStroke.length - 1]!;
-      const d = Math.hypot(p.x - prev.x, p.y - prev.y);
-      // Point resampling (~8px spacing)
-      if (d >= 8) {
-        const cost = Math.min(ink, d * 0.52);
-        ink -= cost;
-        activeStroke.push(p);
-        const nowMs = performance.now();
-        if (nowMs - lastPenSfxAt > 65) {
-          lastPenSfxAt = nowMs;
-          playPenGlide(d / 30);
+      if (!pen || s.over) return;
+      const p = point(e);
+      const l = Math.hypot(p.x - pen.x, p.y - pen.y);
+      if (l < 6) return;
+      if (l <= s.ink) {
+        s.lines.push({ a: pen, b: p });
+        s.ink -= l;
+        burst(p.x, p.y, '#fecdd3', 1);
+        if (s.lines.length % 4 === 0) beep(500 + s.ink, 700, 0.04, 'sine', 0.02);
+      }
+      pen = p;
+    };
+
+    const onPointerUp = () => {
+      pen = null;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      e.preventDefault();
+    };
+
+    const onBlur = () => {
+      pen = null;
+      if (s) {
+        s.on = false;
+        if (!s.over && !pausedRef.current) {
+          pausedRef.current = true;
+          setPaused(true);
         }
       }
     };
 
-    const finishStroke = () => {
-      if (!activeStroke) return;
-      if (activeStroke.length >= 2) {
-        lines.push({
-          pts: chaikinSmooth(activeStroke),
-          life: 3.6,
-          maxLife: 3.6,
-          hp: 2,
-        });
-        if (tutActive) {
-          tutActive = false;
-          tutStep = (Math.min(3, tutStep + 1) as 0 | 1 | 2 | 3);
-        }
-      }
-      activeStroke = null;
-    };
-
-    const onTouchMovePrevent = (e: TouchEvent) => e.preventDefault();
-
-    const autoPause = () => {
-      finishStroke();
-      if (statusRef.current === 'playing') {
-        statusRef.current = 'paused';
-        setStatus('paused');
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.hidden) autoPause();
+    const onVisibilityChange = () => {
+      if (document.hidden) onBlur();
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      const lower = e.key.toLowerCase();
-      if (lower === 'p' && !e.repeat && statusRef.current !== 'over') {
-        const next = statusRef.current === 'paused' ? 'playing' : 'paused';
-        statusRef.current = next;
-        setStatus(next);
-      } else if (lower === 'r' && !e.repeat && (statusRef.current !== 'playing' || e.shiftKey)) {
-        resetAll();
+      if (e.key === 'p' || e.key === 'P') {
+        if (!e.repeat) togglePause();
+      } else if ((e.key === 'r' || e.key === 'R') && !e.repeat) {
+        if (s.over || pausedRef.current) {
+          pausedRef.current = false;
+          setPaused(false);
+          reset();
+        }
       }
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerup', finishStroke);
-    canvas.addEventListener('pointercancel', finishStroke);
-    canvas.addEventListener('touchmove', onTouchMovePrevent, { passive: false });
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('blur', onBlur);
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('blur', autoPause);
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
-    let rafId = 0;
-    let last = performance.now();
+    function loop(n: number) {
+      const t = Math.min(0.033, (n - last) / 1000) || 0.016;
+      last = n;
+      step(t);
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
 
-    const loop = (now: number) => {
-      const rawDt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
+    reset();
+    raf = requestAnimationFrame(loop);
 
-      if (statusRef.current === 'playing' && !document.hidden) {
-        // Trigger slow-mo 3-step tutorial near first gap, spike, and bird
-        if (tutStep === 0 && bx > 240 && bx < 360) tutActive = true;
-        else if (tutStep === 1 && bx > 540 && bx < 660) tutActive = true;
-        else if (tutStep === 2 && bx > 820 && bx < 980) tutActive = true;
-        else tutActive = false;
-
-        const dt = rawDt * (tutActive ? 0.35 : 1);
-        animTime += dt;
-
-        // Refill ink steadily
-        ink = Math.min(MAX_INK, ink + INK_REFILL * dt);
-
-        const prevX = bx;
-        const prevY = by;
-
-        const baseSpeed = Math.min(260, 175 + dist * 0.045);
-        if (grounded) bvx += (baseSpeed - bvx) * Math.min(1, dt * 6);
-        bvy += GRAVITY * dt;
-        bx += bvx * dt;
-        by += bvy * dt;
-
-        let landed = false;
-        let slopeAngle = 0;
-
-        // Ground segments
-        for (const seg of segments) {
-          if (bx >= seg.x1 - 8 && bx <= seg.x2 + 8) {
-            if (prevY <= GROUND_Y + 6 && by >= GROUND_Y && bvy >= 0) {
-              if (!grounded && bvy > 220) {
-                squash = 0.72;
-                burst(bx, GROUND_Y, '#fecdd3', 6);
-              }
-              by = GROUND_Y;
-              bvy = 0;
-              landed = true;
-            }
-          }
-        }
-
-        // Continuous swept collision against all drawn lines (anti-tunneling)
-        const allLines: StrokeLine[] = activeStroke && activeStroke.length >= 2
-          ? [...lines, { pts: activeStroke, life: 1, maxLife: 1, hp: 2 }]
-          : lines;
-
-        for (const ln of allLines) {
-          for (let i = 0; i < ln.pts.length - 1; i += 1) {
-            const p1 = ln.pts[i]!;
-            const p2 = ln.pts[i + 1]!;
-            const minX = Math.min(p1.x, p2.x) - 10;
-            const maxX = Math.max(p1.x, p2.x) + 10;
-            if (bx < minX || bx > maxX) continue;
-
-            const cp = closestPointOnSeg(bx, by, p1.x, p1.y, p2.x, p2.y);
-            const prevCp = closestPointOnSeg(prevX, prevY, p1.x, p1.y, p2.x, p2.y);
-            const wasAbove = prevY <= prevCp.y + 8;
-            const nowBelow = by >= cp.y - 2 && by <= cp.y + 24;
-
-            if (wasAbove && nowBelow && bvy >= -80) {
-              if (!grounded && bvy > 200) {
-                squash = 0.74;
-                burst(bx, cp.y, '#fecdd3', 5);
-              }
-              by = cp.y;
-              slopeAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-              // Slope-aware running + ramp launch preservation
-              const slopeFactor = Math.sin(slopeAngle);
-              bvx = Math.max(120, Math.min(310, bvx + slopeFactor * 180 * dt));
-              if (slopeAngle < -0.18) {
-                bvy = Math.tan(slopeAngle) * bvx * 0.96;
-              } else {
-                bvy = 0;
-              }
-              landed = true;
-              break;
-            }
-          }
-          if (landed) break;
-        }
-
-        if (grounded && !landed && bvy < -60) {
-          squash = 1.24;
-          burst(bx, by, '#fda4af', 5);
-        }
-        grounded = landed;
-        squash += (1 - squash) * Math.min(1, rawDt * 10);
-
-        camX = bx - 140;
-        dist = Math.max(dist, Math.floor((bx - 132) / 18));
-        score = Math.max(score, dist + Math.floor(carrotStreak * 5));
-        generateAhead();
-
-        // Fade old lines behind BUN
-        for (let i = lines.length - 1; i >= 0; i -= 1) {
-          lines[i]!.life -= rawDt;
-          if (lines[i]!.life <= 0 || lines[i]!.hp <= 0) lines.splice(i, 1);
-        }
-
-        // Fall into gap -> Game Over
-        if (by > H + 40) {
-          playMiss();
-          statusRef.current = 'over';
-          setStatus('over');
-          syncHud();
-        }
-
-        // Spike collisions
-        for (const sp of spikes) {
-          if (bx + 8 > sp.x + 3 && bx - 8 < sp.x + sp.w - 3 && by > GROUND_Y - sp.h + 4) {
-            playMiss();
-            shake = calm ? 0 : 4.5;
-            burst(bx, by - 12, '#ff2b24', 18);
-            statusRef.current = 'over';
-            setStatus('over');
-            syncHud();
-          }
-        }
-
-        // Carrots
-        for (const c of carrots) {
-          if (c.taken) continue;
-          if (Math.hypot(bx - c.x, by - 14 - c.y) < 26) {
-            c.taken = true;
-            ink = Math.min(MAX_INK, ink + 25);
-            carrotStreak = animTime - lastCarrotAt < 4 ? carrotStreak + 1 : 1;
-            lastCarrotAt = animTime;
-            const mult = Math.min(4, 1 + Math.floor(carrotStreak / 2));
-            score += 40 * mult;
-            playCarrot(carrotStreak);
-            burst(c.x, c.y, '#f97316', 8);
-            syncHud();
-          }
-        }
-
-        // Homing birds + physical deflection off drawn lines
-        for (const b of birds) {
-          if (!b.alive) continue;
-          if (b.stun > 0) {
-            b.stun -= dt;
-            b.vy += 420 * dt;
-            b.spin += 12 * dt;
-          } else {
-            const ang = Math.atan2(by - 16 - b.y, bx - b.x);
-            b.vx += (Math.cos(ang) * 165 - b.vx) * Math.min(1, dt * 3);
-            b.vy += (Math.sin(ang) * 165 - b.vy) * Math.min(1, dt * 3);
-          }
-          b.x += b.vx * dt;
-          b.y += b.vy * dt;
-
-          // Deflect off drawn lines!
-          if (b.stun <= 0) {
-            for (const ln of lines) {
-              for (let i = 0; i < ln.pts.length - 1; i += 1) {
-                const p1 = ln.pts[i]!;
-                const p2 = ln.pts[i + 1]!;
-                const cp = closestPointOnSeg(b.x, b.y, p1.x, p1.y, p2.x, p2.y);
-                if (Math.hypot(b.x - cp.x, b.y - cp.y) < 15) {
-                  b.stun = 1.2;
-                  b.vx = 180;
-                  b.vy = -190;
-                  ln.hp -= 1;
-                  score += 75;
-                  playBirdBonk();
-                  burst(b.x, b.y, '#22d3ee', 10);
-                  if (!calm) shake = 2.4;
-                  syncHud();
-                  break;
-                }
-              }
-              if (b.stun > 0) break;
-            }
-          }
-
-          if (b.stun <= 0 && Math.hypot(b.x - bx, b.y - (by - 14)) < 20) {
-            playMiss();
-            shake = calm ? 0 : 4.5;
-            burst(bx, by - 14, '#ff2b24', 18);
-            statusRef.current = 'over';
-            setStatus('over');
-            syncHud();
-          }
-
-          if (b.x < camX - 80 || b.y > H + 60) b.alive = false;
-        }
-
-        // Prune offscreen world items
-        segments = segments.filter((s) => s.x2 > camX - 100);
-        spikes = spikes.filter((s) => s.x + s.w > camX - 100);
-        carrots = carrots.filter((c) => !c.taken && c.x > camX - 80);
-        birds = birds.filter((b) => b.alive);
-        syncHud();
-      }
-
-      for (let i = particles.length - 1; i >= 0; i -= 1) {
-        const pt = particles[i]!;
-        pt.x += pt.vx * rawDt;
-        pt.y += pt.vy * rawDt;
-        pt.vy += 320 * rawDt;
-        pt.life -= rawDt;
-        if (pt.life <= 0) particles.splice(i, 1);
-      }
-      shake = Math.max(0, shake - rawDt * 18);
-
-      // Render
-      ctx.save();
-      if (!calm && shake > 0.1) {
-        ctx.translate(
-          (Math.random() - 0.5) * shake * 2,
-          (Math.random() - 0.5) * shake * 2
-        );
-      }
-
-      drawDraftingBackdrop(ctx, W, H);
-
-      ctx.save();
-      ctx.translate(-camX, 0);
-
-      // Ground segments
-      ctx.fillStyle = '#181818';
-      ctx.strokeStyle = 'rgba(236, 233, 225, 0.45)';
-      ctx.lineWidth = 1;
-      for (const seg of segments) {
-        ctx.fillRect(seg.x1, GROUND_Y, seg.x2 - seg.x1, H - GROUND_Y);
-        ctx.beginPath();
-        ctx.moveTo(seg.x1, GROUND_Y + 0.5);
-        ctx.lineTo(seg.x2, GROUND_Y + 0.5);
-        ctx.stroke();
-      }
-
-      // Tutorial dashed guide lines
-      if (tutActive) {
-        ctx.save();
-        ctx.strokeStyle = '#fda4af';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        if (tutStep === 0) {
-          ctx.moveTo(350, GROUND_Y - 6);
-          ctx.lineTo(480, GROUND_Y - 6);
-        } else if (tutStep === 1) {
-          ctx.moveTo(600, GROUND_Y - 4);
-          ctx.lineTo(720, GROUND_Y - 68);
-        } else if (tutStep === 2) {
-          ctx.moveTo(920, GROUND_Y - 160);
-          ctx.lineTo(960, GROUND_Y - 40);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Spikes
-      for (const sp of spikes) {
-        ctx.fillStyle = '#0a0a0a';
-        ctx.fillRect(sp.x, GROUND_Y - sp.h, sp.w, sp.h);
-        ctx.strokeStyle = '#ff2b24';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(sp.x + 0.5, GROUND_Y - sp.h + 0.5, sp.w - 1, sp.h - 1);
-      }
-
-      // Carrots
-      for (const c of carrots) {
-        if (c.taken) continue;
-        ctx.fillStyle = '#f97316';
-        ctx.fillRect(c.x - 4, c.y - 6, 8, 12);
-        ctx.fillStyle = '#35f26a';
-        ctx.fillRect(c.x - 3, c.y - 10, 6, 4);
-      }
-
-      // Birds
-      for (const b of birds) {
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(b.spin);
-        ctx.strokeStyle = b.stun > 0 ? '#8d8a84' : '#22d3ee';
-        ctx.fillStyle = '#0a0a0a';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-12, 0);
-        ctx.lineTo(0, -8);
-        ctx.lineTo(12, 0);
-        ctx.lineTo(0, 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Drawn lines
-      const lowInk = ink < MAX_INK * 0.25;
-      for (const ln of lines) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, ln.life / ln.maxLife);
-        ctx.strokeStyle = ln.hp < 2 ? '#fda4af' : '#f5f0e6';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ln.pts.forEach((p, idx) => {
-          if (idx === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
-        });
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (activeStroke && activeStroke.length >= 2) {
-        ctx.strokeStyle = lowInk ? '#fbbf24' : '#fda4af';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        activeStroke.forEach((p, idx) => {
-          if (idx === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
-        });
-        ctx.stroke();
-      }
-
-      // BUN sprite with squash & stretch
-      if (runFrames.length > 0) {
-        const frame = runFrames[Math.floor(animTime * 11) % runFrames.length]!;
-        const px = 2.8;
-        const fh = frame.length * px * squash;
-        const fw = (frame[0]?.length ?? 0) * px * (2 - squash);
-        const ox = bx - fw / 2;
-        const oy = by - fh;
-        for (let r = 0; r < frame.length; r += 1) {
-          const row = frame[r]!;
-          for (let c = 0; c < row.length; c += 1) {
-            const ch = row[c] ?? '.';
-            if (ch === '.') continue;
-            ctx.fillStyle = getPetColor('bun', ch);
-            ctx.fillRect(
-              ox + c * px * (2 - squash),
-              oy + r * px * squash,
-              px * (2 - squash),
-              Math.max(1.5, px * squash)
-            );
-          }
-        }
-      }
-
-      // Particles
-      for (const pt of particles) {
-        ctx.globalAlpha = Math.max(0, pt.life / 0.5);
-        ctx.fillStyle = pt.color;
-        ctx.fillRect(pt.x, pt.y, 3, 3);
-      }
-      ctx.globalAlpha = 1;
-      ctx.restore();
-
-      // Tutorial label
-      if (tutActive) {
-        const labels = [
-          'DRAW A BRIDGE ACROSS THE GAP',
-          'DRAW A RAMP OVER THE SPIKE',
-          'DRAW A SHIELD TO BONK THE BIRD',
-        ];
-        ctx.font = '700 11px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fda4af';
-        ctx.fillText(labels[tutStep] ?? '', W / 2, 42);
-      }
-
-      // Ink bar along top edge
-      const inkFrac = Math.max(0, Math.min(1, ink / MAX_INK));
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(16, 12, 120, 5);
-      ctx.fillStyle = lowInk ? '#fbbf24' : '#fda4af';
-      ctx.fillRect(16, 12, Math.round(120 * inkFrac), 5);
-
-      ctx.restore();
-      rafId = window.requestAnimationFrame(loop);
-    };
-
-    rafId = window.requestAnimationFrame(loop);
     return () => {
-      window.cancelAnimationFrame(rafId);
+      cancelAnimationFrame(raf);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
-      canvas.removeEventListener('pointerup', finishStroke);
-      canvas.removeEventListener('pointercancel', finishStroke);
-      canvas.removeEventListener('touchmove', onTouchMovePrevent);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('blur', autoPause);
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (ac) {
+        void ac.close().catch(() => {});
+      }
     };
-  }, []);
+  }, [togglePause]);
 
   return (
     <div className={styles.gameShell}>
-      <div className={styles.hud}>
-        <div className={styles.hudGroup}>
-          <span className={styles.hudItem}>
-            SCORE<strong>{String(hud.score).padStart(5, '0')}</strong>
-          </span>
-          <span className={`${styles.hudItem} ${styles.hudGreen}`}>
-            BEST<strong>{String(hud.best).padStart(5, '0')}</strong>
-          </span>
-        </div>
-        <div className={styles.hudGroup}>
-          <span className={styles.hudItem}>
-            INK<strong>{hud.ink}</strong>
-          </span>
-          <span className={`${styles.hudItem} ${styles.hudGreen}`}>
-            MULT<strong>x{hud.mult}</strong>
-          </span>
-        </div>
-      </div>
-
-      <div className={styles.canvasWrap}>
+      <div
+        className={styles.canvasWrap}
+        style={{
+          aspectRatio: '1 / 1',
+          width: 'min(100%, 560px, 68vh)',
+          margin: '0 auto',
+          overscrollBehavior: 'contain',
+          touchAction: 'none',
+        }}
+      >
         <canvas
           ref={canvasRef}
           className={styles.canvas}
           style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
-          tabIndex={0}
+          aria-label="BUN: Draw the Way game"
         />
-        {status !== 'playing' && (
-          <div className={styles.overlayMsg}>
-            <div className={styles.overlayTitle}>
-              {status === 'paused' ? 'PAUSED' : 'OFF THE GRID'}
-            </div>
-            <div className={styles.overlaySub}>
-              {status === 'paused'
-                ? 'Press P to resume'
-                : `SCORE ${hud.score} · BEST ${hud.best}`}
-            </div>
-            <button
-              type="button"
-              className={styles.playBtn}
-              onClick={() => {
-                if (status === 'paused') {
-                  statusRef.current = 'playing';
-                  setStatus('playing');
-                } else {
-                  handleRestart();
-                }
-              }}
-            >
-              {status === 'paused' ? 'RESUME' : 'RETRY'}
-            </button>
-          </div>
-        )}
       </div>
-
       <div className={styles.legend}>
-        <span>{isTouch ? 'DRAG TO DRAW' : 'DRAG TO DRAW · P PAUSE · R RETRY'}</span>
-        {status !== 'over' && (
-          <button
-            type="button"
-            className={styles.pauseBtn}
-            onClick={() => {
-              const next = statusRef.current === 'paused' ? 'playing' : 'paused';
-              statusRef.current = next;
-              setStatus(next);
-            }}
-          >
-            {status === 'paused' ? 'RESUME' : 'PAUSE'}
-          </button>
-        )}
+        <span>Touch to start, then draw bridges, ramps &amp; shields for BUN.</span>
+        <button
+          type="button"
+          className={styles.pauseBtn}
+          onClick={togglePause}
+          aria-pressed={paused}
+        >
+          {paused ? 'RESUME' : 'PAUSE'}
+        </button>
       </div>
     </div>
   );
