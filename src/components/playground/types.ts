@@ -1,4 +1,4 @@
-export type GameId = 'cat' | 'stellar' | 'bun';
+export type GameId = 'knock' | 'missile' | 'bun_draw';
 
 export interface GameMeta {
   id: GameId;
@@ -10,33 +10,38 @@ export interface GameMeta {
 
 export const PLAYGROUND_GAMES: readonly GameMeta[] = [
   {
-    id: 'cat',
-    file: 'cat.pounce',
-    title: 'CAT.POUNCE',
-    desc: 'Dash and pounce laser dots with the cat, dodge roombas, grab catnip.',
-    controls: 'WASD / ←→↑↓ MOVE · SPACE POUNCE · P PAUSE',
+    id: 'knock',
+    file: 'cat.knock',
+    title: 'CAT: Knock It Off',
+    desc: 'Swipe a mug into a physics chain reaction across destructible shelves.',
+    controls: 'DRAG & RELEASE TO SWAT · P PAUSE · R RETRY',
   },
   {
-    id: 'stellar',
-    file: 'bot.blast',
-    title: 'BOT.BLAST',
-    desc: 'Tactical invader shooter starring BOT with shields, UFO drops, and auto-fire.',
-    controls: '←→ / AD MOVE · SPACE FIRE · P PAUSE · SHIFT+R RESTART',
+    id: 'missile',
+    file: 'bot.missile',
+    title: 'BOT: Missile Lock',
+    desc: 'Slow-mo swipe over targets to lock up to 20 homing missiles and clear the boss.',
+    controls: 'DRAG TO LOCK · RELEASE TO FIRE · P PAUSE',
   },
   {
-    id: 'bun',
-    file: 'bun.hop',
-    title: 'BUN.HOP',
-    desc: 'Rhythmic endless runner with double-jump, fast-fall stomp, and 404 barriers.',
-    controls: 'SPACE / ↑ JUMP (×2) · ↓ DUCK / STOMP · P PAUSE',
+    id: 'bun_draw',
+    file: 'bun.draw',
+    title: 'BUN: Draw the Way',
+    desc: 'Draw smooth bridges, ramps, and shields while BUN auto-runs and chases carrots.',
+    controls: 'DRAG TO DRAW · P PAUSE · R RETRY',
   },
 ] as const;
+
+const STORAGE_KEYS: Record<GameId, string> = {
+  knock: 'portfolio_pg_best_knock',
+  missile: 'portfolio_pg_best_missile',
+  bun_draw: 'portfolio_pg_best_bun_draw',
+};
 
 export function readBestScore(id: GameId): number {
   if (typeof window === 'undefined') return 0;
   try {
-    const key = id === 'stellar' ? 'portfolio_pg_best_stellar' : `portfolio_pg_best_${id}`;
-    const raw = window.localStorage.getItem(key);
+    const raw = window.localStorage.getItem(STORAGE_KEYS[id]);
     const num = Number(raw);
     return Number.isFinite(num) && num > 0 ? Math.floor(num) : 0;
   } catch {
@@ -45,11 +50,10 @@ export function readBestScore(id: GameId): number {
 }
 
 export function writeBestScore(id: GameId, score: number): number {
-  const key = id === 'stellar' ? 'portfolio_pg_best_stellar' : `portfolio_pg_best_${id}`;
   const best = Math.max(readBestScore(id), Math.floor(score));
   if (typeof window !== 'undefined') {
     try {
-      window.localStorage.setItem(key, String(best));
+      window.localStorage.setItem(STORAGE_KEYS[id], String(best));
     } catch {
       // ignore storage errors
     }
@@ -96,5 +100,14 @@ export function drawDraftingBackdrop(
   ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
   for (let y = 0; y < h; y += 3) {
     ctx.fillRect(0, y, w, 1);
+  }
+}
+
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
   }
 }

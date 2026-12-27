@@ -9,16 +9,16 @@ import { PLAYGROUND_GAMES, readBestScore, type GameId } from './types';
 import { isSfxMuted, setSfxMuted, unlockSfx } from './sfx';
 import styles from './PlaygroundModal.module.scss';
 
-const CatPounceGame = dynamic(
-  () => import('./CatPounceGame').then((m) => m.CatPounceGame),
+const CatKnockGame = dynamic(
+  () => import('./CatKnockGame').then((m) => m.CatKnockGame),
   { ssr: false }
 );
-const StellarGame = dynamic(
-  () => import('./StellarGame').then((m) => m.StellarGame),
+const BotMissileGame = dynamic(
+  () => import('./BotMissileGame').then((m) => m.BotMissileGame),
   { ssr: false }
 );
-const BunHopGame = dynamic(
-  () => import('./BunHopGame').then((m) => m.BunHopGame),
+const BunDrawGame = dynamic(
+  () => import('./BunDrawGame').then((m) => m.BunDrawGame),
   { ssr: false }
 );
 
@@ -55,9 +55,9 @@ export function PlaygroundModal() {
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [muted, setMuted] = useState(false);
   const [bestScores, setBestScores] = useState<Record<GameId, number>>({
-    cat: 0,
-    stellar: 0,
-    bun: 0,
+    knock: 0,
+    missile: 0,
+    bun_draw: 0,
   });
 
   // Lock background scroll, pause Lenis, and restore exact scrollY + focus on close
@@ -97,9 +97,9 @@ export function PlaygroundModal() {
     const t = window.setTimeout(() => {
       setMuted(isSfxMuted());
       setBestScores({
-        cat: readBestScore('cat'),
-        stellar: readBestScore('stellar'),
-        bun: readBestScore('bun'),
+        knock: readBestScore('knock'),
+        missile: readBestScore('missile'),
+        bun_draw: readBestScore('bun_draw'),
       });
     }, 0);
     return () => window.clearTimeout(t);
@@ -128,16 +128,16 @@ export function PlaygroundModal() {
     );
   }, []);
 
-  const handleCatBest = useCallback(
-    (s: number) => handleBestChange('cat', s),
+  const handleKnockBest = useCallback(
+    (s: number) => handleBestChange('knock', s),
     [handleBestChange]
   );
-  const handleStellarBest = useCallback(
-    (s: number) => handleBestChange('stellar', s),
+  const handleMissileBest = useCallback(
+    (s: number) => handleBestChange('missile', s),
     [handleBestChange]
   );
-  const handleBunBest = useCallback(
-    (s: number) => handleBestChange('bun', s),
+  const handleBunDrawBest = useCallback(
+    (s: number) => handleBestChange('bun_draw', s),
     [handleBestChange]
   );
 
@@ -220,9 +220,9 @@ export function PlaygroundModal() {
                   <div className={styles.thumb}>
                     <PetThumb
                       petId={
-                        game.id === 'cat'
+                        game.id === 'knock'
                           ? 'cat'
-                          : game.id === 'stellar'
+                          : game.id === 'missile'
                           ? 'bot'
                           : 'bun'
                       }
@@ -249,12 +249,12 @@ export function PlaygroundModal() {
                 </div>
               ))}
             </div>
-          ) : activeGame === 'cat' ? (
-            <CatPounceGame onBestChange={handleCatBest} />
-          ) : activeGame === 'stellar' ? (
-            <StellarGame onBestChange={handleStellarBest} />
+          ) : activeGame === 'knock' ? (
+            <CatKnockGame onBestChange={handleKnockBest} />
+          ) : activeGame === 'missile' ? (
+            <BotMissileGame onBestChange={handleMissileBest} />
           ) : (
-            <BunHopGame onBestChange={handleBunBest} />
+            <BunDrawGame onBestChange={handleBunDrawBest} />
           )}
         </div>
       </div>

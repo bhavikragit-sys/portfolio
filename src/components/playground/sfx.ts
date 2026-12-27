@@ -185,3 +185,64 @@ export function playDoubleJump(): void {
 export function playStomp(): void {
   tone('sawtooth', 220, 72, 0.08, 0.05);
 }
+
+// --- CAT: Knock It Off ---
+export function playClink(): void {
+  tone('triangle', 1180, 920, 0.045, 0.032);
+  tone('sine', 1640, 1520, 0.035, 0.02, 0.01);
+}
+
+export function playCeramicBreak(): void {
+  tone('sawtooth', 520, 160, 0.09, 0.045);
+  tone('triangle', 1240, 380, 0.075, 0.04, 0.015);
+  tone('square', 220, 85, 0.11, 0.035, 0.02);
+}
+
+export function playGlassShatter(): void {
+  tone('sine', 2400, 1480, 0.06, 0.03, 0);
+  tone('triangle', 1860, 940, 0.075, 0.032, 0.018);
+  tone('sine', 3100, 1950, 0.05, 0.025, 0.032);
+}
+
+export function playSpark(): void {
+  tone('sawtooth', 920, 210, 0.12, 0.045);
+  tone('square', 1400, 480, 0.06, 0.03, 0.02);
+}
+
+export function playSwat(): void {
+  tone('triangle', 290, 120, 0.075, 0.045);
+}
+
+// --- BOT: Missile Lock ---
+export function playLock(count: number): void {
+  const idx = Math.min(PENTATONIC.length - 1, Math.max(0, (count - 1) % PENTATONIC.length));
+  const octave = count > PENTATONIC.length ? 2 : 1;
+  const f = (PENTATONIC[idx] ?? 440) * octave;
+  tone('sine', f, f * 1.04, 0.065, 0.035);
+}
+
+export function playMissileWhoosh(): void {
+  tone('sawtooth', 320, 640, 0.08, 0.024);
+}
+
+export function playVolleyHit(): void {
+  tone('sawtooth', 140, 42, 0.24, 0.065);
+  tone('triangle', 523.25, 783.99, 0.16, 0.045, 0.04);
+}
+
+// --- BUN: Draw the Way ---
+export function playPenGlide(speedNorm = 0.5): void {
+  const freq = 420 + Math.min(1, Math.max(0, speedNorm)) * 340;
+  tone('sine', freq, freq * 1.03, 0.024, 0.012);
+}
+
+export function playCarrot(streak: number): void {
+  const idx = Math.min(PENTATONIC.length - 1, Math.max(0, streak - 1));
+  const f = PENTATONIC[idx] ?? 440;
+  tone('triangle', f, f * 1.25, 0.11, 0.048);
+}
+
+export function playBirdBonk(): void {
+  tone('square', 340, 140, 0.085, 0.042);
+  tone('triangle', 560, 280, 0.06, 0.028, 0.02);
+}
