@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PETS, getPetColor } from '@/data/pets';
 import { isSfxMuted, unlockSfx } from './sfx';
 import {
   prefersReducedMotion,
@@ -77,25 +78,6 @@ interface State {
   over: boolean;
   wait: number;
 }
-
-const BUN_SPRITE = [
-  '.....ww.ww..',
-  '.....wp.wp..',
-  '.....wp.wp..',
-  '.....wwwww..',
-  '....wwwwkww.',
-  '.wwwwwwwwwwp',
-  'twwwwwwwwww.',
-  'twwwwwwwww..',
-  '.wwwwwwww...',
-];
-
-const BUN_PAL: Record<string, string> = {
-  w: '#f5f0e6',
-  p: '#fda4af',
-  k: '#0a0a0a',
-  t: '#fecdd3',
-};
 
 export function BunDrawGame({ onBestChange }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -376,17 +358,22 @@ export function BunDrawGame({ onBestChange }: Props) {
     function hero() {
       const sq = calm ? 0 : s.squash;
       const y = s.y;
+      const walkFrames = PETS.bun.frames.walk;
+      const idx = s.ground ? (((s.t * 10) | 0) % walkFrames.length) : 0;
+      const bunFrame = walkFrames[idx] ?? PETS.bun.frames.idle[0];
       ctx!.save();
       ctx!.translate(100, y);
       ctx!.scale(1 + sq, 1 - sq);
-      BUN_SPRITE.forEach((r, j) =>
-        [...r].forEach((ch, i) => {
-          if (BUN_PAL[ch]) box(BUN_PAL[ch], -18 + i * 3, -33 + j * 3, 3, 3);
-        })
-      );
-      const f = s.ground ? (((s.t * 12) | 0) % 2) * 6 : 3;
-      box('#f5f0e6', -12 + f, -6, 6, 6);
-      box('#f5f0e6', 9 - f, -6, 6, 6);
+      if (bunFrame) {
+        const px = 3;
+        const ox = -Math.floor((PETS.bun.width * px) / 2);
+        const oy = -bunFrame.length * px;
+        bunFrame.forEach((r, j) =>
+          [...r].forEach((ch, i) => {
+            if (ch !== '.') box(getPetColor('bun', ch), ox + i * px, oy + j * px, px, px);
+          })
+        );
+      }
       ctx!.restore();
     }
 

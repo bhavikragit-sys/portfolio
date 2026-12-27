@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PETS, getPetColor } from '@/data/pets';
 import { isSfxMuted, unlockSfx } from './sfx';
 import {
   prefersReducedMotion,
@@ -519,12 +520,20 @@ export function BotMissileGame({ onBestChange }: Props) {
       }
       for (const p of s.fx) box(p.col, p.x, p.y, 4, 4);
       for (const p of s.pops) text(p.v, p.x, p.y, 11, '#ece9e1');
-      box('#ece9e1', 186, 356, 28, 24);
-      box('#22d3ee', 191, 362, 18, 6);
-      box('#ece9e1', 178, 362, 8, 14);
-      box('#ece9e1', 214, 362, 8, 14);
-      box('#ece9e1', 190, 380, 7, 7);
-      box('#ece9e1', 203, 380, 7, 7);
+      // Shared shaded BOT sprite at bottom defense position
+      const botFrame = s.banner
+        ? PETS.bot.frames.happy[0] ?? PETS.bot.frames.idle[0]
+        : PETS.bot.frames.idle[0];
+      if (botFrame) {
+        const px = 3;
+        const startX = 200 - Math.floor((PETS.bot.width * px) / 2);
+        const startY = 349;
+        botFrame.forEach((row, r) => {
+          [...row].forEach((ch, c) => {
+            if (ch !== '.') box(getPetColor('bot', ch), startX + c * px, startY + r * px, px, px);
+          });
+        });
+      }
       if (finger) {
         box('rgba(34,211,238,.06)', 0, 0, 400, 400);
         box('#22d3ee', finger.x - 3, finger.y - 3, 6, 6);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PETS, getPetColor } from '@/data/pets';
 import { isSfxMuted, unlockSfx } from './sfx';
 import {
   prefersReducedMotion,
@@ -478,14 +479,24 @@ export function CatKnockGame({ onBestChange }: Props) {
         box('#5c452d', a, y + 2, b - a, 3);
         box('#4a3724', a, y + 5, b - a, 2);
       }
-      box('#f97316', 24, 108, 28, 22);
-      box('#f97316', 30, 94, 24, 20);
-      box('#f97316', 30, 87, 7, 8);
-      box('#f97316', 47, 87, 7, 8);
-      box('#fef08a', 37, 100, 4, 4);
-      box('#fef08a', 47, 100, 4, 4);
-      box('#c2410c', 17, 100, 7, 26);
-      box('#f97316', 52, s.swiped ? 108 : 118, s.swiped ? 18 : 8, 8);
+      // Shared shaded CAT perched on top shelf (y = 130)
+      const catFrame = s.swiped
+        ? PETS.cat.frames.happy[0] ?? PETS.cat.frames.idle[0]
+        : PETS.cat.frames.idle[0];
+      if (catFrame) {
+        const px = 3;
+        const startX = 19;
+        const startY = 130 - catFrame.length * px;
+        catFrame.forEach((row, r) => {
+          [...row].forEach((ch, c) => {
+            if (ch !== '.') box(getPetColor('cat', ch), startX + c * px, startY + r * px, px, px);
+          });
+        });
+      }
+      if (s.swiped) {
+        box('#f97316', 54, 109, 10, 6);
+        box('#fdba74', 58, 109, 4, 3);
+      }
 
       for (const o of s.items) {
         if (o.dead) continue;
