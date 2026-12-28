@@ -75,7 +75,16 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${instrumentSans.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname==='/'&&sessionStorage.getItem('portfolio_pet_booted')==='1'){document.documentElement.dataset.booted='1';}}catch(e){}",
+          }}
+        />
+      </head>
       <body>
         <JsonLd />
         <PortfolioUiProvider>

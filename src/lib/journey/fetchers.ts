@@ -12,8 +12,6 @@ import type {
   WeeklyRung,
 } from './types';
 
-const ONE_DAY_SEC = 86400;
-
 export interface JourneyFetchOptions {
   forceFailGithub?: boolean;
   forceFailLeetcode?: boolean;
@@ -174,7 +172,7 @@ async function fetchGitHubYear(opts?: JourneyFetchOptions): Promise<{
           to: now.toISOString(),
         },
       }),
-      next: { revalidate: ONE_DAY_SEC },
+      cache: 'no-store',
     });
 
     if (!res.ok) {
@@ -263,7 +261,7 @@ async function fetchLeetCodeCalendar(opts?: JourneyFetchOptions): Promise<{
         query,
         variables: { username: JOURNEY_ACCOUNTS.leetcode },
       }),
-      next: { revalidate: ONE_DAY_SEC },
+      cache: 'no-store',
     });
 
     if (!res.ok) {

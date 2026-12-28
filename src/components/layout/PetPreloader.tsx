@@ -23,28 +23,40 @@ export function PetPreloader() {
   const [phase, setPhase] = useState<'boot' | 'reduced' | 'quick' | 'exiting' | 'gone'>('boot');
 
   useEffect(() => {
+    if (!isHome || phase !== 'boot') return;
+    if (document.documentElement.dataset.booted === '1') return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isHome, phase]);
+
+  useEffect(() => {
     if (!isHome) {
       markLoaderDone();
       return;
     }
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let alreadyBooted = false;
-    try {
-      alreadyBooted = window.sessionStorage.getItem(SESSION_KEY) === '1';
-    } catch {
-      alreadyBooted = false;
+    let alreadyBooted = document.documentElement.dataset.booted === '1';
+    if (!alreadyBooted) {
+      try {
+        alreadyBooted = window.sessionStorage.getItem(SESSION_KEY) === '1';
+      } catch {
+        alreadyBooted = false;
+      }
     }
 
-    // Subsequent refreshes in the same tab: fast 0.16s fade
+    // Subsequent refreshes in the same tab: skip immediately with zero flash
     if (alreadyBooted) {
-      const t1 = window.setTimeout(() => setPhase('quick'), 0);
-      const t2 = window.setTimeout(() => {
+      document.documentElement.dataset.booted = '1';
+      const t1 = window.setTimeout(() => {
         setPhase('gone');
         markLoaderDone();
-      }, 170);
+      }, 0);
       return () => {
         window.clearTimeout(t1);
-        window.clearTimeout(t2);
       };
     }
 
@@ -168,6 +180,7 @@ export function PetPreloader() {
     });
 
     let rafId = 0;
+    let exitTimer = 0;
     let finished = false;
     let lastPct = -1;
 
@@ -175,7 +188,7 @@ export function PetPreloader() {
       if (finished) return;
       finished = true;
       setPhase('exiting');
-      window.setTimeout(() => {
+      exitTimer = window.setTimeout(() => {
         setPhase('gone');
         markLoaderDone();
       }, 300);
@@ -253,6 +266,7 @@ export function PetPreloader() {
 
     return () => {
       window.clearTimeout(failsafeTimer);
+      window.clearTimeout(exitTimer);
       window.cancelAnimationFrame(rafId);
     };
   }, [isHome, markLoaderDone]);
@@ -261,6 +275,13 @@ export function PetPreloader() {
 
   return (
     <div
+      data-preloader="true"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 9999,
+        backgroundColor: '#0a0a0a',
+      }}
       className={`${styles.overlay} ${
         phase === 'exiting'
           ? styles.exiting

@@ -7,8 +7,8 @@ import { Journey } from '@/components/sections/Journey';
 import { Contact } from '@/components/sections/Contact';
 import { Footer } from '@/components/sections/Footer';
 
-// Prerendered and refreshed daily on the server for GitHub/LeetCode Journey data
-export const revalidate = 86400;
+// Prerendered and refreshed every 5 minutes via ISR (client also refreshes silently via /api/activity)
+export const revalidate = 300;
 
 export default function HomePage() {
   return (

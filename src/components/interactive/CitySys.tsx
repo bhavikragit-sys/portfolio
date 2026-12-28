@@ -455,8 +455,29 @@ export function CitySys({ data, loading = false }: Props) {
     if (selected === busiestIndex) {
       parts.push('busiest week');
     }
+    const cachedSources: string[] = [];
+    if (filter !== 'lc' && data.github.cached && data.github.message) {
+      cachedSources.push(`gh: ${data.github.message.toLowerCase()}`);
+    }
+    if (filter !== 'gh' && data.leetcode.cached && data.leetcode.message) {
+      cachedSources.push(`lc: ${data.leetcode.message.toLowerCase()}`);
+    }
+    if (cachedSources.length > 0) {
+      parts.push(`cached (${cachedSources.join(', ')})`);
+    }
     return parts.join('  ·  ');
-  }, [loading, bothUnavailable, activeWeek, filter, selected, busiestIndex]);
+  }, [
+    loading,
+    bothUnavailable,
+    activeWeek,
+    filter,
+    selected,
+    busiestIndex,
+    data.github.cached,
+    data.github.message,
+    data.leetcode.cached,
+    data.leetcode.message,
+  ]);
 
   return (
     <div className={styles.root}>

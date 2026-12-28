@@ -39,6 +39,10 @@ html {
   @include m.pixel-scrollbar(10px);
 }
 
+html[data-booted='1'] [data-preloader] {
+  display: none !important;
+}
+
 body {
   position: relative;
   min-height: 100vh;
